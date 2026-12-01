@@ -15,7 +15,6 @@ export function criarCenarioEstradaSertao(scene) {
   scene.background = new THREE.Color(0x0b1222);
   scene.fog = new THREE.FogExp2(0x0b1222, 0.022);
 
-  // Iluminacao com luar e contra-luz para recortar silhuetas sem breu
   const luzLuar = new THREE.HemisphereLight(0x6e8ec4, 0x222b3d, 1.25);
   grupo.add(luzLuar);
 
@@ -29,8 +28,8 @@ export function criarCenarioEstradaSertao(scene) {
   rimLight.position.set(-6, 9, -18);
   grupo.add(rimLight);
 
-  // Luz suave de rosto para o close/dolly_zoom nao ficar escuro
-  const luzRosto = new THREE.PointLight(0x93c5fd, 2.8, 4.5);
+  // Luz suave frontal para deixar o rosto neutro nitido nos closes
+  const luzRosto = new THREE.PointLight(0xbfd7ff, 3.2, 4.5);
   grupo.add(luzRosto);
 
   const geoChao = new THREE.PlaneGeometry(70, 90, 32, 40);
@@ -129,18 +128,18 @@ export function criarCenarioEstradaSertao(scene) {
   cabana.add(telhado);
 
   const janela = new THREE.Mesh(
-    new THREE.BoxGeometry(0.78, 0.78, 0.12),
+    new THREE.BoxGeometry(0.56, 0.56, 0.12),
     new THREE.MeshStandardMaterial({
-      color: 0x990000,
-      emissive: 0xff1e1e,
-      emissiveIntensity: 1.85,
+      color: 0x7f1d1d,
+      emissive: 0xb91c1c,
+      emissiveIntensity: 0.95,
       flatShading: true
     })
   );
   janela.position.set(1.0, 1.5, 1.81);
   cabana.add(janela);
 
-  const luzCabana = new THREE.PointLight(0xff2424, 15, 20);
+  const luzCabana = new THREE.PointLight(0xdc2626, 9, 16);
   luzCabana.position.set(1.0, 1.7, 3.1);
   cabana.add(luzCabana);
 
@@ -191,18 +190,18 @@ export function criarCenarioEstradaSertao(scene) {
     protagonista.raiz.position.set(0, 0, zAtual);
     protagonista.raiz.rotation.y = 0;
     animarCaminhada(protagonista, t, andando, 6.5);
-    aplicarExpressao(protagonista, cena.expressao || "neutro", t);
+    aplicarExpressao(protagonista);
 
     vulto.raiz.position.set(-2.35, 0, -13.1);
     vulto.raiz.rotation.y = -1.15;
     animarCaminhada(vulto, t, false, 6.5);
-    aplicarExpressao(vulto, "sombrio", t);
+    aplicarExpressao(vulto);
 
-    luzRosto.position.set(-0.25, 1.75, zAtual - 0.85);
+    luzRosto.position.set(-0.25, 1.78, zAtual - 0.95);
 
-    const flicker = 0.85 + 0.15 * Math.sin(t * 29) * Math.cos(t * 11);
-    luzCabana.intensity = 15 * flicker;
-    const intLanterna = 75 * (0.92 + 0.08 * Math.sin(t * 37));
+    const flicker = 0.88 + 0.12 * Math.sin(t * 29) * Math.cos(t * 11);
+    luzCabana.intensity = 9 * flicker;
+    const intLanterna = 75 * (0.94 + 0.06 * Math.sin(t * 37));
 
     const p = progressoCena(t, cena);
     const pSmooth = easeInOutCubic(p);
@@ -215,7 +214,7 @@ export function criarCenarioEstradaSertao(scene) {
 
     let camX = 0, camY = 1.6, camZ = 0;
     let alvoX = 0, alvoY = 1.2, alvoZ = -5;
-    let nivelTremor = 0.025;
+    let nivelTremor = 0.015;
     let fov = 48;
 
     if (cena.camera === "vista_aerea" || cena.camera === "aerea") {
@@ -230,7 +229,7 @@ export function criarCenarioEstradaSertao(scene) {
       alvoX = 0;
       alvoY = 1.0;
       alvoZ = zAtual - 6.5;
-      nivelTremor = 0.012;
+      nivelTremor = 0.010;
       fov = 50;
     } else if (cena.camera === "corpo_inteiro" || cena.camera === "plano_medio") {
       if (protagonista.lanterna) {
@@ -243,7 +242,7 @@ export function criarCenarioEstradaSertao(scene) {
       alvoX = -0.05;
       alvoY = 1.02;
       alvoZ = zAtual - 1.5;
-      nivelTremor = 0.022;
+      nivelTremor = 0.016;
     } else if (cena.camera === "angulo_baixo_vulto") {
       protagonista.cabeca.rotation.y = 0.65 * fatorOlhar;
       if (protagonista.lanterna) {
@@ -260,34 +259,33 @@ export function criarCenarioEstradaSertao(scene) {
       alvoX = -1.95;
       alvoY = 1.55;
       alvoZ = -13.1;
-      nivelTremor = 0.048;
+      nivelTremor = 0.025;
     } else if (cena.camera === "dolly_zoom" || cena.camera === "close") {
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = 45;
         protagonista.alvoLanterna.position.set(-1.5, 1.0, zAtual - 5.0);
       }
-      const dist = lerp(0.95, 2.25, pSmooth);
-      fov = cena.camera === "dolly_zoom" ? lerp(52, 28, pSmooth) : 45;
-      camX = -0.32;
-      camY = 1.68;
+      const dist = lerp(1.05, 2.25, pSmooth);
+      fov = cena.camera === "dolly_zoom" ? lerp(50, 28, pSmooth) : 45;
+      camX = -0.28;
+      camY = 1.66;
       camZ = zAtual - dist;
       alvoX = 0.0;
-      alvoY = 1.64;
+      alvoY = 1.63;
       alvoZ = zAtual;
-      nivelTremor = 0.038;
+      nivelTremor = 0.005;
     } else {
-      // Close da cabana mantendo a silhueta e o telhado visiveis
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = 25;
         protagonista.alvoLanterna.position.set(0.4, 0.0, zAtual - 4.5);
       }
-      camX = -1.65;
-      camY = 1.85;
-      camZ = lerp(-15.5, -17.2, pSmooth);
-      alvoX = 0.15;
-      alvoY = 1.65;
+      camX = -2.1;
+      camY = 2.05;
+      camZ = lerp(-14.2, -16.0, pSmooth);
+      alvoX = 0.1;
+      alvoY = 1.75;
       alvoZ = -24.8;
-      nivelTremor = 0.022;
+      nivelTremor = 0.015;
     }
 
     aplicarCameraCinematografica({
@@ -336,9 +334,9 @@ export function criarCenarioEstradaSertao(scene) {
       const dyCab = py - 1.7;
       const dzCab = pz - (-22.1);
       const distCab = Math.sqrt(dxCab * dxCab + dyCab * dyCab + dzCab * dzCab);
-      const fatorCabana = distCab < 11.0 ? (1 - distCab / 11.0) * 0.9 * flicker : 0;
+      const fatorCabana = distCab < 11.0 ? (1 - distCab / 11.0) * 0.7 * flicker : 0;
 
-      corParticulas[i * 3] = Math.min(1, 0.09 + fatorLanterna * 1.15 + fatorCabana * 1.1);
+      corParticulas[i * 3] = Math.min(1, 0.09 + fatorLanterna * 1.15 + fatorCabana * 1.0);
       corParticulas[i * 3 + 1] = Math.min(1, 0.11 + fatorLanterna * 1.25 + fatorCabana * 0.12);
       corParticulas[i * 3 + 2] = Math.min(1, 0.16 + fatorLanterna * 1.35 + fatorCabana * 0.12);
     }
