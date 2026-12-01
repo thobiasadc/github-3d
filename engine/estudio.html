@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <title>Estudio Interativo de Personagens - github-3d</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/node_modules/three/build/three.module.js",
+      "three/addons/": "/node_modules/three/examples/jsm/"
+    }
+  }
+  </script>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -60,6 +68,15 @@
   </style>
 </head>
 <body>
+  <script>
+    window.addEventListener("error", (e) => {
+      const d = document.createElement("div");
+      d.style.cssText = "position:fixed;top:14px;left:340px;right:14px;z-index:99999;background:#7f1d1d;color:#fff;padding:12px;font:13px monospace;border-radius:8px;";
+      d.textContent = "ERRO NO ESTUDIO: " + (e.message || e.error);
+      document.body.appendChild(d);
+    });
+  </script>
+
   <div id="painel">
     <h1>Estudio 3D - Personagens</h1>
 
@@ -128,22 +145,6 @@
     <span>CRIATURA (2.35m)</span>
   </div>
 
-    <script type="importmap">
-    {
-      "imports": {
-        "three": "three",
-        "three/addons/": "/node_modules/three/examples/jsm/"
-      }
-    }
-  </script>
-  <script>
-    window.addEventListener("error", (e) => {
-      const d = document.createElement("div");
-      d.style.cssText = "position:fixed;top:14px;left:340px;right:14px;z-index:99999;background:#7f1d1d;color:#fff;padding:12px;font:13px monospace;border-radius:8px;";
-      d.textContent = "ERRO NO ESTUDIO: " + (e.message || e.error);
-      document.body.appendChild(d);
-    });
-  </script>
   <script type="module">
     import * as THREE from "three";
     import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -175,7 +176,6 @@
     controls.dampingFactor = 0.07;
     controls.target.set(0.4, 1.0, 0);
 
-    // Iluminacao de estudio
     scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 1.3));
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
     keyLight.position.set(3.5, 6.0, 5.0);
@@ -189,7 +189,6 @@
     const luzClose = new THREE.PointLight(0xfff3d6, 2.2, 6.0);
     scene.add(luzClose);
 
-    // Piso e marcas de posicao
     const piso = new THREE.Mesh(
       new THREE.CircleGeometry(7.0, 48),
       new THREE.MeshStandardMaterial({ color: 0x131c31, roughness: 0.85 })
@@ -214,7 +213,6 @@
 
     await Promise.all([protag.pronto, mulher.pronto, criatura.pronto]);
 
-    // Carrega lista completa de clipes nativos do GLB para o dropdown
     let clipesNativos = [];
     const mixersNativos = new Map();
     const gltfInfo = await new Promise((res) => new GLTFLoader().load(MODELO_URL, res, undefined, () => res(null)));
@@ -248,7 +246,7 @@
 
     function aplicarEnquadramento() {
       const alvoObj = estado.foco === "todos" ? null : mapaPersonagens[estado.foco];
-      const offsetPainel = 0.35; // Compensa painel lateral esquerdo
+      const offsetPainel = 0.35;
 
       if (!alvoObj) {
         if (estado.cam === "close") {
@@ -356,7 +354,6 @@
       luzClose.position.copy(camera.position);
     }
 
-    // Eventos da UI
     document.querySelectorAll("#btns-foco button").forEach((btn) => {
       btn.onclick = () => {
         document.querySelectorAll("#btns-foco button").forEach((b) => b.classList.remove("ativo"));
@@ -435,7 +432,6 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // API para renderizacao automatizada de closes e poses no GitHub Actions
     window.renderizarEstudio = ({ foco = "todos", cam = "corpo", pose = "parado", clipNativo = "", rotacao = 0, tempo = 0.45 } = {}) => {
       estado.foco = foco;
       estado.cam = cam;
