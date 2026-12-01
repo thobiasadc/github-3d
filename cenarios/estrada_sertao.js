@@ -15,7 +15,7 @@ export function criarCenarioEstradaSertao(scene) {
   scene.background = new THREE.Color(0x0b1222);
   scene.fog = new THREE.FogExp2(0x0b1222, 0.022);
 
-  const luzLuar = new THREE.HemisphereLight(0x6e8ec4, 0x222b3d, 1.25);
+  const luzLuar = new THREE.HemisphereLight(0x6e8ec4, 0x26211b, 1.25);
   grupo.add(luzLuar);
 
   const dirLuar = new THREE.DirectionalLight(0x9ec0f5, 1.35);
@@ -28,17 +28,17 @@ export function criarCenarioEstradaSertao(scene) {
   rimLight.position.set(-6, 9, -18);
   grupo.add(rimLight);
 
-  // Luz suave frontal para deixar o rosto neutro nitido nos closes
-  const luzRosto = new THREE.PointLight(0xbfd7ff, 3.2, 4.5);
+  const luzRosto = new THREE.PointLight(0xbfd7ff, 3.0, 4.5);
   grupo.add(luzRosto);
 
+  // Solo do sertão (terra seca avermelhada/pedregosa fora da trilha)
   const geoChao = new THREE.PlaneGeometry(70, 90, 32, 40);
   geoChao.rotateX(-Math.PI / 2);
   const pos = geoChao.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const z = pos.getZ(i);
-    if (Math.abs(x) > 2.6) {
+    if (Math.abs(x) > 2.8) {
       const relevo = Math.abs(Math.sin(x * 0.75 + z * 0.45) * Math.cos(z * 0.35)) * 1.15;
       pos.setY(i, relevo);
     }
@@ -46,23 +46,25 @@ export function criarCenarioEstradaSertao(scene) {
   geoChao.computeVertexNormals();
   const chao = new THREE.Mesh(
     geoChao,
-    new THREE.MeshStandardMaterial({ color: 0x232d40, roughness: 0.9, flatShading: true })
+    new THREE.MeshStandardMaterial({ color: 0x2b241d, roughness: 0.94, flatShading: true })
   );
   chao.receiveShadow = true;
   grupo.add(chao);
 
+  // Estrada de barro batido
   const trilha = new THREE.Mesh(
     new THREE.BoxGeometry(2.8, 0.05, 90),
-    new THREE.MeshStandardMaterial({ color: 0x3f342b, roughness: 0.92, flatShading: true })
+    new THREE.MeshStandardMaterial({ color: 0x4a3828, roughness: 0.92, flatShading: true })
   );
   trilha.position.set(0, 0.01, -20);
   trilha.receiveShadow = true;
   grupo.add(trilha);
 
-  const matPedra = new THREE.MeshStandardMaterial({ color: 0x3b4457, roughness: 0.92, flatShading: true });
+  // Pedras da caatinga
+  const matPedra = new THREE.MeshStandardMaterial({ color: 0x47433e, roughness: 0.92, flatShading: true });
   const pedras = [
-    [-1.65, -2.5, 0.35], [1.75, -5.8, 0.45], [-1.8, -9.2, 0.30],
-    [1.6, -14.0, 0.42], [-1.7, -18.5, 0.38]
+    [-1.75, -2.5, 0.35], [1.85, -5.8, 0.45], [-1.9, -9.2, 0.30],
+    [1.7, -14.0, 0.42], [-2.1, -18.5, 0.38], [2.2, -10.5, 0.32]
   ];
   pedras.forEach(([x, z, r]) => {
     const pedra = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), matPedra);
@@ -72,24 +74,72 @@ export function criarCenarioEstradaSertao(scene) {
     grupo.add(pedra);
   });
 
+  // Cerca de estacas de madeira rústica beirando a estrada do sertão
+  const matEstaca = new THREE.MeshStandardMaterial({ color: 0x332419, roughness: 0.95, flatShading: true });
+  for (let z = 2; z >= -24; z -= 3.2) {
+    [-1.85, 1.85].forEach((ladoX, idx) => {
+      if (ladoX < 0 && z < -11 && z > -16) return; // Abertura na cerca onde o vulto espreita
+      const estaca = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.15, 5), matEstaca);
+      estaca.position.set(ladoX, 0.55, z);
+      estaca.rotation.z = (idx === 0 ? 1 : -1) * Math.sin(z) * 0.08;
+      estaca.castShadow = true;
+      grupo.add(estaca);
+    });
+  }
+
+  // Mandacarus (cactos típicos do sertão)
+  function criarMandacaru(x, z, escala, rotY) {
+    const cacto = new THREE.Group();
+    const matCacto = new THREE.MeshStandardMaterial({ color: 0x1e3826, roughness: 0.85, flatShading: true });
+
+    const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 2.7, 6), matCacto);
+    tronco.position.y = 1.35;
+    tronco.castShadow = true;
+    cacto.add(tronco);
+
+    const braco1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.1, 6), matCacto);
+    braco1.position.set(0.28, 1.65, 0);
+    braco1.rotation.z = -0.35;
+    braco1.castShadow = true;
+    cacto.add(braco1);
+
+    const braco2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.95, 6), matCacto);
+    braco2.position.set(-0.25, 1.35, 0.08);
+    braco2.rotation.z = 0.42;
+    braco2.castShadow = true;
+    cacto.add(braco2);
+
+    cacto.position.set(x, 0, z);
+    cacto.scale.setScalar(escala);
+    cacto.rotation.y = rotY;
+    grupo.add(cacto);
+  }
+
+  criarMandacaru(-2.55, -4.5, 1.05, 0.4);
+  criarMandacaru(2.75, -7.8, 1.20, 1.5);
+  criarMandacaru(-3.05, -13.1, 1.28, 0.2); // Cobertura parcial à frente do monstro
+  criarMandacaru(2.90, -16.8, 1.10, 2.3);
+  criarMandacaru(-2.80, -20.5, 1.15, 1.1);
+
+  // Árvores secas da caatinga (juremas retorcidas)
   function criarArvoreMorta(x, z, escala, rotacao) {
     const arv = new THREE.Group();
-    const matMadeira = new THREE.MeshStandardMaterial({ color: 0x2b231d, roughness: 0.9, flatShading: true });
+    const matMadeira = new THREE.MeshStandardMaterial({ color: 0x2b211a, roughness: 0.92, flatShading: true });
 
-    const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 3.8, 5), matMadeira);
-    tronco.position.y = 1.9;
+    const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.32, 3.9, 5), matMadeira);
+    tronco.position.y = 1.95;
     tronco.castShadow = true;
     tronco.receiveShadow = true;
     arv.add(tronco);
 
-    const galho1 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.09, 1.5, 4), matMadeira);
-    galho1.position.set(0.45, 2.8, 0);
+    const galho1 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.09, 1.6, 4), matMadeira);
+    galho1.position.set(0.48, 2.85, 0);
     galho1.rotation.z = -0.75;
     galho1.castShadow = true;
     arv.add(galho1);
 
-    const galho2 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.08, 1.3, 4), matMadeira);
-    galho2.position.set(-0.4, 2.4, 0.2);
+    const galho2 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.08, 1.4, 4), matMadeira);
+    galho2.position.set(-0.42, 2.45, 0.2);
     galho2.rotation.z = 0.85;
     galho2.rotation.x = 0.3;
     galho2.castShadow = true;
@@ -102,16 +152,17 @@ export function criarCenarioEstradaSertao(scene) {
   }
 
   const arvores = [
-    [-3.3, 1.5, 1.1, 0.3], [3.5, -2.5, 1.25, 1.2], [-3.8, -6.5, 1.3, 2.1],
-    [3.3, -9.5, 1.05, 0.8], [-3.5, -13.0, 1.45, 1.7], [3.8, -15.5, 1.2, 2.8],
-    [-3.6, -19.5, 1.15, 0.5], [3.4, -22.5, 1.35, 1.9], [-4.2, -25.5, 1.3, 2.4]
+    [-3.4, 1.5, 1.1, 0.3], [3.5, -2.5, 1.25, 1.2], [-3.8, -6.5, 1.3, 2.1],
+    [3.3, -9.5, 1.05, 0.8], [-3.25, -13.3, 1.45, 0.9], [3.8, -15.5, 1.2, 2.8],
+    [-3.7, -19.5, 1.15, 0.5], [3.4, -22.5, 1.35, 1.9], [-4.2, -25.5, 1.3, 2.4]
   ];
   arvores.forEach(([x, z, s, r]) => criarArvoreMorta(x, z, s, r));
 
+  // Casa de taipa / sítio ao fundo
   const cabana = new THREE.Group();
   const parede = new THREE.Mesh(
     new THREE.BoxGeometry(4.4, 2.7, 3.6),
-    new THREE.MeshStandardMaterial({ color: 0x261d18, roughness: 0.92, flatShading: true })
+    new THREE.MeshStandardMaterial({ color: 0x2e2119, roughness: 0.92, flatShading: true })
   );
   parede.position.y = 1.35;
   parede.castShadow = true;
@@ -120,7 +171,7 @@ export function criarCenarioEstradaSertao(scene) {
 
   const telhado = new THREE.Mesh(
     new THREE.ConeGeometry(3.5, 1.7, 4),
-    new THREE.MeshStandardMaterial({ color: 0x17110e, roughness: 0.9, flatShading: true })
+    new THREE.MeshStandardMaterial({ color: 0x1a120e, roughness: 0.9, flatShading: true })
   );
   telhado.position.y = 3.55;
   telhado.rotation.y = Math.PI / 4;
@@ -146,6 +197,7 @@ export function criarCenarioEstradaSertao(scene) {
   cabana.position.set(0, 0, -25);
   grupo.add(cabana);
 
+  // Poeira seca em suspensão iluminada pelo facho da lanterna
   const totalParticulas = 260;
   const particulasMeta = [];
   const posParticulas = new Float32Array(totalParticulas * 3);
@@ -192,8 +244,9 @@ export function criarCenarioEstradaSertao(scene) {
     animarCaminhada(protagonista, t, andando, 6.5);
     aplicarExpressao(protagonista);
 
-    vulto.raiz.position.set(-2.35, 0, -13.1);
-    vulto.raiz.rotation.y = -1.15;
+    // Monstro ereto parcialmente escondido atrás do tronco e do mandacaru (-3.55, -14.1)
+    vulto.raiz.position.set(-3.55, 0, -14.1);
+    vulto.raiz.rotation.y = -1.05;
     animarCaminhada(vulto, t, false, 6.5);
     aplicarExpressao(vulto);
 
@@ -201,7 +254,7 @@ export function criarCenarioEstradaSertao(scene) {
 
     const flicker = 0.88 + 0.12 * Math.sin(t * 29) * Math.cos(t * 11);
     luzCabana.intensity = 9 * flicker;
-    const intLanterna = 75 * (0.94 + 0.06 * Math.sin(t * 37));
+    const intLanterna = 80 * (0.94 + 0.06 * Math.sin(t * 37));
 
     const p = progressoCena(t, cena);
     const pSmooth = easeInOutCubic(p);
@@ -244,22 +297,22 @@ export function criarCenarioEstradaSertao(scene) {
       alvoZ = zAtual - 1.5;
       nivelTremor = 0.016;
     } else if (cena.camera === "angulo_baixo_vulto") {
-      protagonista.cabeca.rotation.y = 0.65 * fatorOlhar;
+      protagonista.cabeca.rotation.y = 0.68 * fatorOlhar;
       if (protagonista.lanterna) {
-        protagonista.lanterna.intensity = intLanterna;
+        protagonista.lanterna.intensity = intLanterna * 1.15;
         protagonista.alvoLanterna.position.set(
-          lerp(0, -2.35, fatorOlhar),
-          lerp(0.35, 1.55, fatorOlhar),
-          lerp(zAtual - 7.5, -13.1, fatorOlhar)
+          lerp(0, -3.55, fatorOlhar),
+          lerp(0.35, 1.75, fatorOlhar),
+          lerp(zAtual - 7.5, -14.1, fatorOlhar)
         );
       }
-      camX = lerp(1.35, 1.15, pSmooth);
-      camY = 1.15;
+      camX = lerp(1.35, 1.05, pSmooth);
+      camY = 1.25;
       camZ = zAtual - 0.55;
-      alvoX = -2.25;
-      alvoY = 1.48;
-      alvoZ = -13.1;
-      nivelTremor = 0.025;
+      alvoX = -3.15;
+      alvoY = 1.65;
+      alvoZ = -14.1;
+      nivelTremor = 0.024;
     } else if (cena.camera === "dolly_zoom" || cena.camera === "close") {
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = 45;
