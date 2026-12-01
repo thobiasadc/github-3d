@@ -60,6 +60,23 @@ export function criarPersonagem({
     raiz.add(grupoLanterna);
   }
 
+  // Cobertura facial neutra para esconder o sorriso pintado na malha do GLB
+  let bocaNeutraGrupo = null;
+  if (!ehCriatura) {
+    bocaNeutraGrupo = new THREE.Group();
+    const tampaPele = new THREE.Mesh(
+      new THREE.BoxGeometry(0.068, 0.028, 0.016),
+      new THREE.MeshStandardMaterial({ color: 0x594033, roughness: 0.85, flatShading: true })
+    );
+    const linhaBoca = new THREE.Mesh(
+      new THREE.BoxGeometry(0.044, 0.007, 0.018),
+      new THREE.MeshBasicMaterial({ color: 0x241610 })
+    );
+    linhaBoca.position.set(0, -0.002, -0.002);
+    bocaNeutraGrupo.add(tampaPele, linhaBoca);
+    raiz.add(bocaNeutraGrupo);
+  }
+
   let grupoOlhos = null;
   if (ehCriatura) {
     grupoOlhos = new THREE.Group();
@@ -85,6 +102,7 @@ export function criarPersonagem({
     ossoAntebracoD: null,
     ossoBracoD: null,
     grupoLanterna,
+    bocaNeutraGrupo,
     grupoOlhos,
     bracoD: bracoDProxy,
     lanterna,
@@ -127,6 +145,8 @@ export function criarPersonagem({
             })
           : null;
 
+        const ossosEncontrados = [];
+
         cenaModelo.traverse((obj) => {
           if (obj.isMesh) {
             obj.castShadow = true;
@@ -139,20 +159,41 @@ export function criarPersonagem({
             }
           }
           if (obj.isBone) {
-            const n = obj.name;
-            if (!personagem.ossoCabeca && /^head$/i.test(n)) {
+            ossosEncontrados.push(obj.name);
+            const n = obj.name.toLowerCase();
+
+            if (!personagem.ossoCabeca && n.includes("head") && !n.includes("end") && !n.includes("top")) {
               personagem.ossoCabeca = obj;
             }
-            if (!personagem.ossoMaoD && /(hand\.r|righthand|r_hand)/i.test(n)) {
-              personagem.ossoMaoD = obj;
-            }
-            if (!personagem.ossoAntebracoD && /(lowerarm\.r|forearm\.r|rightforearm)/i.test(n)) {
-              personagem.ossoAntebracoD = obj;
-            }
-            if (!personagem.ossoBracoD && /(upperarm\.r|arm\.r|rightarm)/i.test(n) && !/lower|fore/i.test(n)) {
-              personagem.ossoBracoD = obj;
+
+            const ehDireito = /(\.|_|-)?r$|right/i.test(obj.name);
+            const ehDedo = /thumb|index|middle|ring|pinky|finger|end/i.test(obj.name);
+
+            if (ehDireito && !ehDedo) {
+              if (!personagem.ossoMaoD && /(hand|wrist|palm)/i.test(obj.name)) {
+                personagem.ossoMaoD = obj;
+              } else if (!personagem.ossoAntebracoD && /(lowerarm|forearm|elbow)/i.test(obj.name)) {
+                personagem.ossoAntebracoD = obj;
+              } else if (!personagem.ossoBracoD && /(upperarm|arm)/i.test(obj.name) && !/(lower|fore)/i.test(obj.name)) {
+                personagem.ossoBracoD = obj;
+              }
             }
           }
+        });
+
+        // Fallback pela hierarquia do braco caso o nome da mao seja diferente
+        if (personagem.ossoBracoD && !personagem.ossoAntebracoD) {
+          personagem.ossoAntebracoD = personagem.ossoBracoD.children.find((c) => c.isBone) || null;
+        }
+        if (personagem.ossoAntebracoD && !personagem.ossoMaoD) {
+          personagem.ossoMaoD = personagem.ossoAntebracoD.children.find((c) => c.isBone) || null;
+        }
+
+        console.log("[GLB] Ossos:", ossosEncontrados, {
+          cabeca: personagem.ossoCabeca?.name,
+          bracoD: personagem.ossoBracoD?.name,
+          antebracoD: personagem.ossoAntebracoD?.name,
+          maoD: personagem.ossoMaoD?.name
         });
 
         suporteModelo.add(cenaModelo);
@@ -199,11 +240,13 @@ export function criarPersonagem({
 }
 
 export function aplicarExpressao(p) {
-  // Mantem rosto totalmente neutro e estavel, aplicando apenas giro intencional da cabeca
   if (!p.ossoCabeca) return;
   p.ossoCabeca.rotation.y = p.cabeca.rotation.y;
   p.ossoCabeca.rotation.x = p.cabeca.rotation.x;
 }
+
+const _posOsso = new THREE.Vector3();
+const _quatOsso = new THREE.Quaternion();
 
 export function animarCaminhada(p, t, andando = true, freq = 6.5) {
   if (!p.mixer) return 0;
@@ -226,43 +269,53 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5) {
   const vel = alvoAcao === "run" ? 1.25 : alvoAcao === "walk" ? 1.05 : 1.0;
   p.mixer.setTime(t * vel);
 
-  // Flexiona o braco direito em L para segurar a lanterna firmemente a frente
+  // Dobra o braco direito (ombro + cotovelo) para segurar a lanterna a frente do corpo
   if (p.comLanterna) {
-    const balancoSutil = andando ? Math.sin(t * freq) * 0.04 : Math.sin(t * 2.0) * 0.015;
+    const respiro = andando ? Math.sin(t * freq) * 0.035 : Math.sin(t * 2.0) * 0.015;
     if (p.ossoBracoD) {
-      p.ossoBracoD.rotation.x = -0.32 + balancoSutil;
-      p.ossoBracoD.rotation.z = -0.12;
+      p.ossoBracoD.rotation.set(0.42 + respiro, 0.0, -0.18);
     }
     if (p.ossoAntebracoD) {
-      p.ossoAntebracoD.rotation.x = -1.18;
-      p.ossoAntebracoD.rotation.y = 0.15;
+      p.ossoAntebracoD.rotation.set(1.22, 0.0, 0.12);
     }
-
-    p.raiz.updateMatrixWorld(true);
-    if (p.grupoLanterna && p.ossoMaoD) {
-      const posMao = new THREE.Vector3();
-      p.ossoMaoD.getWorldPosition(posMao);
-      p.raiz.worldToLocal(posMao);
-      p.grupoLanterna.position.copy(posMao);
-      p.grupoLanterna.position.z -= 0.05;
-      if (p.alvoLanterna) {
-        p.grupoLanterna.lookAt(p.alvoLanterna.position);
-      }
-    }
-  }
-
-  // Sincroniza os olhos vermelhos do monstro na frente do rosto sem herdar escala do osso
-  if (p.grupoOlhos && p.ossoCabeca) {
-    p.raiz.updateMatrixWorld(true);
-    const posCabeca = new THREE.Vector3();
-    p.ossoCabeca.getWorldPosition(posCabeca);
-    p.raiz.worldToLocal(posCabeca);
-    p.grupoOlhos.position.set(posCabeca.x, posCabeca.y + 0.07, posCabeca.z - 0.145);
   }
 
   if (p.ossoCabeca) {
     p.ossoCabeca.rotation.y += p.cabeca.rotation.y;
     p.ossoCabeca.rotation.x += p.cabeca.rotation.x;
+  }
+
+  p.raiz.updateMatrixWorld(true);
+
+  // Gruda a lanterna exatamente na posicao mundial da mao direita
+  if (p.comLanterna && p.grupoLanterna && p.ossoMaoD) {
+    p.ossoMaoD.getWorldPosition(_posOsso);
+    p.raiz.worldToLocal(_posOsso);
+    p.grupoLanterna.position.copy(_posOsso);
+    p.grupoLanterna.position.y += 0.02;
+    p.grupoLanterna.position.z -= 0.06;
+    if (p.alvoLanterna) {
+      p.grupoLanterna.lookAt(p.alvoLanterna.position);
+    }
+  }
+
+  // Mantem a boca neutra colada no rosto acompanhando a cabeca
+  if (p.bocaNeutraGrupo && p.ossoCabeca) {
+    p.ossoCabeca.getWorldPosition(_posOsso);
+    p.ossoCabeca.getWorldQuaternion(_quatOsso);
+    p.raiz.worldToLocal(_posOsso);
+
+    const offsetBoca = new THREE.Vector3(0, 0.025, 0.106).applyQuaternion(_quatOsso);
+    p.bocaNeutraGrupo.position.copy(_posOsso).add(offsetBoca);
+    p.bocaNeutraGrupo.rotation.y = p.cabeca.rotation.y;
+    p.bocaNeutraGrupo.rotation.x = p.cabeca.rotation.x;
+  }
+
+  // Mantem os olhos vermelhos do monstro alinhados a cabeca
+  if (p.grupoOlhos && p.ossoCabeca) {
+    p.ossoCabeca.getWorldPosition(_posOsso);
+    p.raiz.worldToLocal(_posOsso);
+    p.grupoOlhos.position.set(_posOsso.x, _posOsso.y + 0.07, _posOsso.z - 0.145);
   }
 
   return 0;
