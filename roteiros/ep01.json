@@ -9,13 +9,13 @@
     "volume": 0.42
   },
   "fps": 30,
-  "duracaoTotal": 15,
+  "duracaoTotal": 19.5,
   "cenas": [
     {
       "id": 1,
       "inicio": 0,
       "fim": 4,
-      "camera": "camera_ombro",
+      "camera": "vista_aerea",
       "expressao": "neutro",
       "legenda": "02:14 - A ESTRADA PARA O SITIO",
       "sfx": [
@@ -25,31 +25,39 @@
     {
       "id": 2,
       "inicio": 4,
-      "fim": 8,
+      "fim": 8.5,
+      "camera": "corpo_inteiro",
+      "expressao": "neutro",
+      "legenda": "NINGUEM PASSAVA POR ALI DE MADRUGADA"
+    },
+    {
+      "id": 3,
+      "inicio": 8.5,
+      "fim": 12.5,
       "camera": "angulo_baixo_vulto",
       "andando": false,
       "expressao": "assustado",
       "legenda": "ALGO OBSERVAVA ENTRE AS ARVORES",
       "sfx": [
-        { "som": "galho_quebrando.wav", "em": 4.1, "volume": 0.95 }
+        { "som": "galho_quebrando.wav", "em": 8.6, "volume": 0.95 }
       ]
     },
     {
-      "id": 3,
-      "inicio": 8,
-      "fim": 11.5,
+      "id": 4,
+      "inicio": 12.5,
+      "fim": 16,
       "camera": "dolly_zoom",
       "andando": false,
       "expressao": "assustado",
       "legenda": "ELE NAO ESTAVA SOZINHO",
       "sfx": [
-        { "som": "batida_grave.wav", "em": 8.0, "volume": 1.0 }
+        { "som": "batida_grave.wav", "em": 12.5, "volume": 1.0 }
       ]
     },
     {
-      "id": 4,
-      "inicio": 11.5,
-      "fim": 15,
+      "id": 5,
+      "inicio": 16,
+      "fim": 19.5,
       "camera": "close_cabana",
       "expressao": "tenso",
       "legenda": "A LUZ VERMELHA AINDA ESTAVA ACESA"

@@ -175,7 +175,8 @@ export function criarCenarioEstradaSertao(scene) {
   const vecParticula = new THREE.Vector3();
 
   function atualizar(t, cena, { protagonista, vulto }, camera) {
-    const zAtual = Math.max(-15.5, 1.5 - t * 1.45);
+    // Caminhada calibrada: comeca em z = 2.5 a 1.05 u/s
+    const zAtual = Math.max(-15.5, 2.5 - t * 1.05);
     const andando = cena.andando !== undefined ? cena.andando : zAtual > -15.49;
 
     const quiqueY = animarCaminhada(protagonista, t, andando, 6.5);
@@ -194,7 +195,6 @@ export function criarCenarioEstradaSertao(scene) {
     luzCabana.intensity = 11.5 * flicker;
     const intLanterna = 58 * (0.92 + 0.08 * Math.sin(t * 37));
 
-    // Easing suave nos primeiros 0.65s da cena para movimentos de pescoco e lanterna
     const p = progressoCena(t, cena);
     const pSmooth = easeInOutCubic(p);
     const fatorOlhar = easeOutCubic(Math.min(1, (t - (cena.inicio || 0)) / 0.65));
@@ -203,12 +203,42 @@ export function criarCenarioEstradaSertao(scene) {
     protagonista.cabeca.rotation.x = 0;
     protagonista.bracoD.ombroPivo.rotation.y = 0;
 
+    // Neblina padrao; abre levemente na vista aerea para mostrar toda a cena
+    scene.fog.density = 0.036;
+
     let camX = 0, camY = 1.6, camZ = 0;
     let alvoX = 0, alvoY = 1.2, alvoZ = -5;
     let nivelTremor = 0.025;
     let fov = 48;
 
-    if (cena.camera === "camera_ombro") {
+    if (cena.camera === "vista_aerea") {
+      scene.fog.density = 0.024;
+      if (protagonista.lanterna) {
+        protagonista.lanterna.intensity = intLanterna * 1.25;
+        protagonista.alvoLanterna.position.set(0, 0.25, zAtual - 8.5);
+      }
+      camX = lerp(6.2, 3.6, pSmooth);
+      camY = lerp(11.5, 8.8, pSmooth);
+      camZ = lerp(6.8, 3.2, pSmooth);
+      alvoX = 0;
+      alvoY = 0.8;
+      alvoZ = -11.5;
+      nivelTremor = 0.015;
+      fov = 50;
+    } else if (cena.camera === "corpo_inteiro" || cena.camera === "seguir_costas") {
+      if (protagonista.lanterna) {
+        protagonista.lanterna.intensity = intLanterna;
+        protagonista.alvoLanterna.position.set(0, 0.25, zAtual - 8.0);
+      }
+      // Enquadramento completo de corpo inteiro (dos pes a cabeca + feixe da lanterna)
+      camX = lerp(1.45, 1.15, pSmooth);
+      camY = 1.65;
+      camZ = zAtual + lerp(4.85, 4.45, pSmooth);
+      alvoX = -0.1;
+      alvoY = 1.05;
+      alvoZ = zAtual - 2.4;
+      nivelTremor = 0.028;
+    } else if (cena.camera === "camera_ombro") {
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = intLanterna;
         protagonista.alvoLanterna.position.set(0, 0.35, zAtual - 8.5);
@@ -220,18 +250,6 @@ export function criarCenarioEstradaSertao(scene) {
       alvoY = 1.55;
       alvoZ = zAtual - 6.5;
       nivelTremor = 0.028;
-    } else if (cena.camera === "seguir_costas") {
-      if (protagonista.lanterna) {
-        protagonista.lanterna.intensity = intLanterna;
-        protagonista.alvoLanterna.position.set(0, 0.25, zAtual - 7.5);
-      }
-      camX = lerp(1.05, 0.82, pSmooth);
-      camY = 2.12;
-      camZ = zAtual + lerp(4.0, 3.4, pSmooth);
-      alvoX = 0;
-      alvoY = 1.2;
-      alvoZ = zAtual - 5.5;
-      nivelTremor = 0.032;
     } else if (cena.camera === "angulo_baixo_vulto") {
       protagonista.cabeca.rotation.y = 0.65 * fatorOlhar;
       protagonista.bracoD.ombroPivo.rotation.y = 0.45 * fatorOlhar;
@@ -251,30 +269,29 @@ export function criarCenarioEstradaSertao(scene) {
       alvoZ = -13.0;
       nivelTremor = 0.058;
     } else if (cena.camera === "dolly_zoom") {
-      // Efeito Vertigo: camera recua enquanto o FOV fecha, esticando o fundo
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = 42;
         protagonista.alvoLanterna.position.set(-1.5, 1.0, zAtual - 5.0);
       }
-      const dist = lerp(0.85, 2.35, pSmooth);
-      fov = lerp(56, 26, pSmooth);
-      camX = -0.38;
-      camY = 1.78;
+      const dist = lerp(0.95, 2.35, pSmooth);
+      fov = lerp(54, 27, pSmooth);
+      camX = -0.36;
+      camY = 1.79;
       camZ = zAtual - dist;
       alvoX = 0.0;
-      alvoY = 1.74;
+      alvoY = 1.76;
       alvoZ = zAtual;
-      nivelTremor = 0.052;
+      nivelTremor = 0.048;
     } else if (cena.camera === "rosto_protagonista") {
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = 42;
         protagonista.alvoLanterna.position.set(-1.5, 1.0, zAtual - 5.0);
       }
       camX = -0.42;
-      camY = 1.78;
+      camY = 1.79;
       camZ = zAtual - lerp(1.25, 0.95, pSmooth);
       alvoX = 0.0;
-      alvoY = 1.73;
+      alvoY = 1.75;
       alvoZ = zAtual;
       nivelTremor = 0.04;
     } else if (cena.camera === "espiando_fresta") {
@@ -290,7 +307,6 @@ export function criarCenarioEstradaSertao(scene) {
       alvoZ = zAtual;
       nivelTremor = 0.045;
     } else {
-      // close_cabana com push-in suave
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = 20;
         protagonista.alvoLanterna.position.set(0.4, 0.0, zAtual - 4.5);
