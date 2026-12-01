@@ -43,6 +43,24 @@ export function garantirSonsBase(raiz = process.cwd()) {
         "-f", "lavfi", "-i", "anoisesrc=color=brown:amplitude=0.55:d=1.8",
         "-filter_complex", "[0:a]asetrate=44100*0.55,aresample=44100,afade=t=out:st=0.2:d=1.6[boom];[1:a]lowpass=f=220,afade=t=out:st=0.1:d=1.5[impact];[boom][impact]amix=inputs=2:normalize=0"
       ]
+    },
+    {
+      arquivo: path.join(dirSfx, "passo_terra_1.wav"),
+      args: [
+        "-y",
+        "-f", "lavfi", "-i", "anoisesrc=color=brown:amplitude=0.75:d=0.18",
+        "-f", "lavfi", "-i", "sine=frequency=90:duration=0.12",
+        "-filter_complex", "[0:a]bandpass=f=680:width_type=h:w=850,afade=t=in:st=0:d=0.015,afade=t=out:st=0.03:d=0.15[terra];[1:a]asetrate=44100*0.7,aresample=44100,volume=0.5,afade=t=out:st=0.02:d=0.10[peso];[terra][peso]amix=inputs=2:normalize=0"
+      ]
+    },
+    {
+      arquivo: path.join(dirSfx, "passo_terra_2.wav"),
+      args: [
+        "-y",
+        "-f", "lavfi", "-i", "anoisesrc=color=brown:amplitude=0.72:d=0.17",
+        "-f", "lavfi", "-i", "sine=frequency=98:duration=0.12",
+        "-filter_complex", "[0:a]bandpass=f=820:width_type=h:w=900,afade=t=in:st=0:d=0.015,afade=t=out:st=0.03:d=0.14[terra];[1:a]asetrate=44100*0.75,aresample=44100,volume=0.45,afade=t=out:st=0.02:d=0.10[peso];[terra][peso]amix=inputs=2:normalize=0"
+      ]
     }
   ];
 
@@ -57,7 +75,7 @@ export function garantirSonsBase(raiz = process.cwd()) {
 if (process.argv[1] && process.argv[1].endsWith("gerar-sfx-base.js")) {
   try {
     garantirSonsBase();
-    console.log("Sons base prontos na pasta audio/ e audio/sfx/!");
+    console.log("Sons base (incluindo passos na terra) prontos em audio/sfx/!");
   } catch (err) {
     console.log("FFmpeg local nao encontrado no PATH — os sons serao gerados automaticamente no GitHub Actions.");
   }

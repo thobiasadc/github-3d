@@ -18,7 +18,6 @@ garantirSonsBase(raiz);
 const roteiro = JSON.parse(fs.readFileSync(caminhoRoteiro, "utf8"));
 const fps = roteiro.fps || 30;
 
-// Verifica se ha timestamps externos para ajustar a duracao automaticamente
 let duracaoTotal = roteiro.duracaoTotal || 12;
 const caminhoTimestamps = path.join(raiz, "audio", `${episodio}.timestamps.json`);
 if (fs.existsSync(caminhoTimestamps)) {
@@ -92,7 +91,6 @@ try {
     "-i", path.join(tmpDir, "frame_%05d.png")
   ];
 
-  // Monta trilha, narracao e gatilhos de SFX dinamicamente
   const filtros = [];
   const canaisMix = [];
   let inputIdx = 1;
@@ -123,7 +121,7 @@ try {
     inputIdx++;
   }
 
-  // Coleta todos os gatilhos de SFX das cenas
+  // Coleta gatilhos manuais de SFX das cenas
   const listaSfx = [];
   for (const cena of (roteiro.cenas || [])) {
     for (const item of (cena.sfx || [])) {
@@ -133,6 +131,33 @@ try {
           arquivo: arquivoSfx,
           delayMs: Math.max(0, Math.round((item.em ?? cena.inicio) * 1000)),
           volume: item.volume ?? 0.9
+        });
+      }
+    }
+  }
+
+  // Gera automaticamente os passos sincronizados com o ciclo de caminhada
+  const configPassos = roteiro.passos || {};
+  if (configPassos.ativo !== false) {
+    const freq = configPassos.frequencia || 6.5;
+    const tInicio = configPassos.inicio ?? 0;
+    const tFim = configPassos.fim ?? Math.min(duracaoTotal, (1.5 - (-15.49)) / 1.45);
+    const volPasso = configPassos.volume ?? 0.42;
+
+    for (let k = 0; ; k++) {
+      const tPasso = (Math.PI / 2 + k * Math.PI) / freq;
+      if (tPasso > tFim) break;
+      if (tPasso < tInicio) continue;
+
+      const cenaNoInstante = (roteiro.cenas || []).find(c => tPasso >= c.inicio && tPasso < c.fim);
+      if (cenaNoInstante && cenaNoInstante.andando === false) continue;
+
+      const arquivoPasso = path.join(raiz, "audio", "sfx", k % 2 === 0 ? "passo_terra_1.wav" : "passo_terra_2.wav");
+      if (fs.existsSync(arquivoPasso)) {
+        listaSfx.push({
+          arquivo: arquivoPasso,
+          delayMs: Math.round(tPasso * 1000),
+          volume: volPasso
         });
       }
     }
@@ -169,7 +194,7 @@ try {
   }
 
   execFileSync("ffmpeg", argsFfmpeg, { stdio: "inherit" });
-  console.log(`Video renderizado com audio mixado: ${saidaMp4}`);
+  console.log(`Video renderizado com audio mixado e passos sincronizados: ${saidaMp4}`);
 } finally {
   await browser.close();
   server.close();

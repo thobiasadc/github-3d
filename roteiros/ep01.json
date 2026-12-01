@@ -2,6 +2,11 @@
   "titulo": "A Luz na Cabana",
   "estilo": "vhs",
   "trilha": "trilha.mp3",
+  "passos": {
+    "ativo": true,
+    "frequencia": 6.5,
+    "volume": 0.42
+  },
   "fps": 30,
   "duracaoTotal": 12,
   "cenas": [
