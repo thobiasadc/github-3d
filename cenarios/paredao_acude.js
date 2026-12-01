@@ -4,7 +4,8 @@ import {
   animarCaminhada,
   animarPilotoMoto,
   animarFiguraAgachada,
-  aplicarPosturaParada
+  aplicarPosturaParada,
+  obterPosicaoCabecaMundo
 } from "/engine/personagens.js";
 import {
   lerp,
@@ -78,13 +79,13 @@ function criarMotoLowPoly() {
   lanternaTraseira.position.set(0, 0.74, 0.62);
   moto.add(lanternaTraseira);
 
-  const farol = new THREE.SpotLight(0xffd15c, 220, 40, Math.PI / 3.6, 0.42, 0.95);
+  const farol = new THREE.SpotLight(0xffd15c, 220, 40, Math.PI / 3.5, 0.42, 0.95);
   farol.position.set(0, 0.88, -0.68);
   farol.castShadow = true;
   farol.shadow.mapSize.set(1024, 1024);
 
   const alvoFarol = new THREE.Object3D();
-  alvoFarol.position.set(-1.55, 0.45, -14.5);
+  alvoFarol.position.set(-1.45, 0.55, -14.2);
   farol.target = alvoFarol;
   moto.add(farol);
 
@@ -111,8 +112,7 @@ export function criarCenarioParedaoAcude(scene) {
   dirLuar.shadow.mapSize.set(1024, 1024);
   grupo.add(dirLuar);
 
-  // Luz suave de contorno para garantir leitura clara dos rostos nos closes
-  const luzClose = new THREE.PointLight(0xbfd7ff, 2.8, 4.2);
+  const luzClose = new THREE.PointLight(0xcbd5e1, 3.6, 5.0);
   grupo.add(luzClose);
 
   // 1. Espelho d'agua profundo do acude (lado direito x > 3.2)
@@ -196,7 +196,6 @@ export function criarCenarioParedaoAcude(scene) {
     grupo.add(sulco);
   });
 
-  // Terreno seco nivelado atras da cerca (nao obstrui a visao)
   const margemEsquerda = new THREE.Mesh(
     new THREE.BoxGeometry(26, 0.08, 110),
     new THREE.MeshStandardMaterial({ color: 0x261f18, roughness: 0.96, flatShading: true })
@@ -205,7 +204,6 @@ export function criarCenarioParedaoAcude(scene) {
   margemEsquerda.receiveShadow = true;
   grupo.add(margemEsquerda);
 
-  // Serrotes ao fundo
   const matSerrote = new THREE.MeshStandardMaterial({ color: 0x0b1324, roughness: 0.95, flatShading: true });
   [
     [-18, -58, 16, 8.5],
@@ -217,7 +215,7 @@ export function criarCenarioParedaoAcude(scene) {
     grupo.add(serrote);
   });
 
-  // 4. Cerca de estacas finas e 3 fios de arame farpado (100% vazada/transparente entre as estacas)
+  // 4. Cerca de estacas finas e 3 fios de arame (100% transparente entre as estacas)
   const matEstaca = new THREE.MeshStandardMaterial({ color: 0x3b281a, roughness: 0.95, flatShading: true });
   const matArame = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4, metalness: 0.8 });
   for (let z = 12; z >= -42; z -= 3.4) {
@@ -234,7 +232,6 @@ export function criarCenarioParedaoAcude(scene) {
     grupo.add(fio);
   });
 
-  // Mandacarus longe da area da mulher para nao bloquear a camera
   function criarMandacaru(x, z, esc) {
     const g = new THREE.Group();
     const matCacto = new THREE.MeshStandardMaterial({ color: 0x1e3a27, roughness: 0.88, flatShading: true });
@@ -251,18 +248,16 @@ export function criarCenarioParedaoAcude(scene) {
   criarMandacaru(-3.6, -5.0, 1.05);
   criarMandacaru(-4.2, -21.0, 1.25);
 
-  // Curva do sangradouro ao fundo
   const sangradouro = new THREE.Mesh(new THREE.BoxGeometry(8.5, 1.2, 2.2), matConcreto);
   sangradouro.position.set(0.8, 0.35, -34.0);
   sangradouro.rotation.y = -0.32;
   grupo.add(sangradouro);
 
-  // 5. Moto com farol amarelo aceso
   const { moto, farol, alvoFarol } = criarMotoLowPoly();
   grupo.add(moto);
   grupo.add(alvoFarol);
 
-  // 6. Mulher agachada chorando na beira da cerca (x = -1.55, z = -14.2)
+  // Mulher agachada chorando na beira da cerca (x = -1.45, z = -14.2)
   const mulher = criarPersonagem({
     modeloUrl: "/assets/personagens/mulher.fbx",
     comLanterna: false,
@@ -272,7 +267,6 @@ export function criarCenarioParedaoAcude(scene) {
   });
   grupo.add(mulher.raiz);
 
-  // Poeira seca iluminada pelo farol amarelo
   const totalParticulas = 180;
   const posParticulas = new Float32Array(totalParticulas * 3);
   const metaParticulas = [];
@@ -295,13 +289,12 @@ export function criarCenarioParedaoAcude(scene) {
   );
   grupo.add(poeira);
 
+  const _posCabecaProtag = new THREE.Vector3();
+  const _posCabecaMulher = new THREE.Vector3();
+
   function atualizar(t, cena, { protagonista, vulto }, camera) {
     if (vulto && vulto.raiz) vulto.raiz.visible = false;
 
-    const p = progressoCena(t, cena);
-
-    // 0s - 12.0s: Plano aereo/POV da moto chegando no paredao
-    // 12.0s+: Moto parada com farol aceso; protagonista fora da moto; 2 passos apenas entre 21.0s e 24.5s
     const tForaMoto = 12.0;
     const tInicioPassos = 21.0;
     const tFimPassos = 24.5;
@@ -319,10 +312,9 @@ export function criarCenarioParedaoAcude(scene) {
       ? 0
       : easeInOutCubic(Math.min(1, (t - tCorteChoro) / 5.2));
 
-    alvoFarol.position.set(-1.55, lerp(0.55, 1.48, progLevantar), -14.2);
+    alvoFarol.position.set(-1.45, lerp(0.55, 1.48, progLevantar), -14.2);
     farol.intensity = 220 * (0.95 + 0.05 * Math.sin(t * 41));
 
-    // Protagonista: so anda entre 21.0s e 24.5s; nos demais momentos fica perfeitamente parado (pernas travadas)
     protagonista.raiz.visible = true;
     protagonista.cabeca.rotation.set(0, 0, 0);
 
@@ -334,9 +326,12 @@ export function criarCenarioParedaoAcude(scene) {
       animarPilotoMoto(protagonista, t);
     } else if (t >= tInicioPassos && t < tFimPassos && !ehClose) {
       const uPassos = easeInOutCubic((t - tInicioPassos) / (tFimPassos - tInicioPassos));
+      // Desacelera suavemente o peso da caminhada nos ultimos 0.5s para fechar o passo sem travar aberto
+      const tempoRestante = tFimPassos - t;
+      const pesoPasso = tempoRestante < 0.5 ? Math.max(0, tempoRestante / 0.5) : 1.0;
       protagonista.raiz.position.set(lerp(-0.55, -0.78, uPassos), 0.04, lerp(-10.1, -11.35, uPassos));
       protagonista.raiz.rotation.y = 0.24;
-      animarCaminhada(protagonista, t, true, 5.2);
+      animarCaminhada(protagonista, t, true, 5.2, pesoPasso);
     } else if (t < tInicioPassos) {
       protagonista.raiz.position.set(-0.55, 0.04, -10.1);
       protagonista.raiz.rotation.y = 0.22;
@@ -347,9 +342,9 @@ export function criarCenarioParedaoAcude(scene) {
       aplicarPosturaParada(protagonista, t);
     }
 
-    // Mulher agachada chorando na beira da cerca (-1.55, 0.04, -14.2)
+    // Mulher agachada chorando na beira da cerca (-1.45, 0.04, -14.2)
     mulher.raiz.visible = true;
-    mulher.raiz.position.set(-1.55, 0.04, -14.2);
+    mulher.raiz.position.set(-1.45, 0.04, -14.2);
     mulher.raiz.rotation.y = -2.25;
     mulher.cabeca.rotation.set(0, 0, 0);
 
@@ -368,14 +363,12 @@ export function criarCenarioParedaoAcude(scene) {
     }
     geoPoeira.attributes.position.needsUpdate = true;
 
-    // 4 Enquadramentos Fixos com Cortes Secos (Hard Cuts, sem zooms arrastados)
     let camX = 0, camY = 1.6, camZ = 0;
     let alvoX = 0, alvoY = 1.0, alvoZ = -10;
     let nivelTremor = 0.008;
     let fov = 48;
 
     if (cena.camera === "aerea") {
-      // Plano Aereo: situa o espectador no paredao do acude e a agua escura
       camX = 8.4;
       camY = 10.2;
       camZ = zMoto + 8.0;
@@ -385,7 +378,6 @@ export function criarCenarioParedaoAcude(scene) {
       nivelTremor = 0.006;
       fov = 50;
     } else if (cena.camera === "pov_maos") {
-      // POV / Detalhe: visao em primeira pessoa acima do guidao/farol amarelo iluminando a reta
       camX = 0.28;
       camY = 1.32;
       camZ = zMoto - 0.15;
@@ -395,36 +387,42 @@ export function criarCenarioParedaoAcude(scene) {
       nivelTremor = 0.014;
       fov = 52;
     } else if (cena.camera === "close") {
-      // Close de Reacao (1.95x no rosto do protagonista, pernas travadas)
-      const px = protagonista.raiz.position.x;
-      const pz = protagonista.raiz.position.z;
-      luzClose.position.set(px - 0.35, 1.72, pz - 0.85);
-      camX = px - 0.28;
-      camY = 1.64;
-      camZ = pz - 1.15;
-      alvoX = px;
-      alvoY = 1.60;
-      alvoZ = pz;
+      // Calcula a posicao exata do osso Head (funciona tanto sentado na moto quanto em pe)
+      obterPosicaoCabecaMundo(protagonista, _posCabecaProtag);
+      const rotY = protagonista.raiz.rotation.y;
+      const frenteX = -Math.sin(rotY);
+      const frenteZ = -Math.cos(rotY);
+      const dist = 1.48;
+
+      camX = _posCabecaProtag.x + frenteX * dist - 0.18;
+      camY = _posCabecaProtag.y + 0.02;
+      camZ = _posCabecaProtag.z + frenteZ * dist;
+      alvoX = _posCabecaProtag.x;
+      alvoY = _posCabecaProtag.y - 0.04;
+      alvoZ = _posCabecaProtag.z;
+
+      luzClose.position.set(camX, camY + 0.12, camZ);
       nivelTremor = 0.004;
-      fov = 26;
+      fov = 34;
     } else if (cena.camera === "close_mulher") {
-      // Close de Reacao (1.95x no rosto da mulher virando para o farol)
-      luzClose.position.set(-1.15, 1.62, -13.2);
-      camX = -0.85;
-      camY = 1.54;
-      camZ = -12.75;
-      alvoX = -1.55;
-      alvoY = 1.50;
-      alvoZ = -14.2;
+      obterPosicaoCabecaMundo(mulher, _posCabecaMulher);
+      camX = _posCabecaMulher.x + 0.75;
+      camY = _posCabecaMulher.y + 0.02;
+      camZ = _posCabecaMulher.z + 1.35;
+      alvoX = _posCabecaMulher.x;
+      alvoY = _posCabecaMulher.y - 0.04;
+      alvoZ = _posCabecaMulher.z;
+
+      luzClose.position.set(camX, camY + 0.15, camZ);
       nivelTremor = 0.006;
-      fov = 26;
+      fov = 34;
     } else {
-      // plano_medio (padrao): mostra o cenario completo, cerca de arame, moto ligada e acoes corporais
-      camX = 2.65;
-      camY = 2.15;
+      // plano_medio enquadrando moto, protagonista e mulher agachada na cerca juntos
+      camX = 2.45;
+      camY = 1.95;
       camZ = -7.6;
-      alvoX = -0.85;
-      alvoY = 0.90;
+      alvoX = -0.80;
+      alvoY = 0.85;
       alvoZ = -12.6;
       nivelTremor = 0.008;
       fov = 48;

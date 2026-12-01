@@ -70,7 +70,6 @@ function normalizarNomeOsso(nomeBruto) {
 export function criarPersonagem({
   tipo = "humano",
   modeloUrl = "/assets/personagens/protagonista3.glb",
-  corOlho = 0xff1e1e,
   corRoupa = 0x262b36,
   comLanterna = false,
   preservarMateriais = null,
@@ -184,30 +183,35 @@ export function criarPersonagem({
           });
         }
 
-        // Calcula altura real pelos ossos (evita erro de centimetros vs metros do Box3 no FBX)
+        // Usa o maior valor entre ossos e caixa da malha para evitar FBX em centimetros (184m)
         suporteModelo.updateMatrixWorld(true);
+        const boxInicial = new THREE.Box3().setFromObject(cenaModelo);
+        const tamBox = boxInicial.getSize(new THREE.Vector3());
+
         const posTopo = new THREE.Vector3();
         const posPe = new THREE.Vector3();
         const ossoTopo = personagem.ossos.HeadTop_End || personagem.ossos.Head;
         const ossoPe = personagem.ossos.LeftToe_End || personagem.ossos.LeftFoot;
 
+        let altReferencia = tamBox.y || 1;
         if (ossoTopo && ossoPe) {
           ossoTopo.getWorldPosition(posTopo);
           ossoPe.getWorldPosition(posPe);
           const altOssos = Math.max(0.1, posTopo.y - posPe.y);
-          const escala = alturaAlvo / altOssos;
-          cenaModelo.scale.setScalar(escala);
-
-          suporteModelo.updateMatrixWorld(true);
-          ossoPe.getWorldPosition(posPe);
-          const posQuadril = new THREE.Vector3();
-          personagem.ossos.Hips.getWorldPosition(posQuadril);
-
-          personagem.baseX = -posQuadril.x;
-          personagem.baseY = -posPe.y + 0.015;
-          personagem.baseZ = -posQuadril.z;
-          cenaModelo.position.set(personagem.baseX, personagem.baseY, personagem.baseZ);
+          altReferencia = Math.max(altOssos, tamBox.y || 0.1);
         }
+
+        const escala = alturaAlvo / altReferencia;
+        cenaModelo.scale.setScalar(escala);
+
+        suporteModelo.updateMatrixWorld(true);
+        const boxFinal = new THREE.Box3().setFromObject(cenaModelo);
+        const centroFinal = boxFinal.getCenter(new THREE.Vector3());
+
+        personagem.baseX = cenaModelo.position.x - centroFinal.x;
+        personagem.baseY = cenaModelo.position.y - boxFinal.min.y;
+        personagem.baseZ = cenaModelo.position.z - centroFinal.z;
+        cenaModelo.position.set(personagem.baseX, personagem.baseY, personagem.baseZ);
 
         resolve(personagem);
       },
@@ -217,6 +221,18 @@ export function criarPersonagem({
   });
 
   return personagem;
+}
+
+export function obterPosicaoCabecaMundo(p, destino = new THREE.Vector3()) {
+  p.raiz.updateMatrixWorld(true);
+  if (p.ossos.Head) {
+    p.ossos.Head.getWorldPosition(destino);
+    destino.y += 0.08;
+  } else {
+    p.raiz.getWorldPosition(destino);
+    destino.y += p.alturaAlvo * 0.90;
+  }
+  return destino;
 }
 
 export function aplicarExpressao(p) {
@@ -231,20 +247,23 @@ const _dirBaixo = new THREE.Vector3(0, -1, 0);
 const _dirBracoE = new THREE.Vector3(0.08, -1, 0.03).normalize();
 const _dirBracoD = new THREE.Vector3(-0.08, -1, 0.03).normalize();
 
-// Trava pernas e quadril em postura parada firme (evita o efeito de "andar parado")
 export function aplicarPosturaParada(p, t) {
   const o = p.ossos;
   const b = p.bindPose;
   const modelo = p.suporteModelo.children[0];
   if (!o.Hips || !modelo) return;
 
-  if (p.mixer && p.acaoAtivaNome) {
-    Object.values(p.acoes).forEach((act) => act.stop());
+  if (p.mixer) {
+    p.mixer.stopAllAction();
     p.acaoAtivaNome = "";
   }
 
+  // Restaura todos os ossos para a bindPose limpa (fecha o passo e zera pernas/bracos)
+  Object.entries(b).forEach(([nome, quat]) => {
+    if (o[nome]) o[nome].quaternion.copy(quat);
+  });
+
   modelo.position.set(p.baseX, p.baseY, p.baseZ);
-  if (b.Hips) o.Hips.quaternion.copy(b.Hips);
 
   const resp = Math.sin(t * 2.0) * 0.012;
   apontarOssoParaDirecaoMundo(o.Spine, o.Spine1, new THREE.Vector3(0, 1, resp));
@@ -279,8 +298,11 @@ export function animarFiguraAgachada(p, t, progressoLevantar = 0) {
   const agachado = 1 - u;
   const choro = agachado * Math.sin(t * 14) * 0.04;
 
+  Object.entries(b).forEach(([nome, quat]) => {
+    if (o[nome]) o[nome].quaternion.copy(quat);
+  });
+
   modelo.position.set(p.baseX, p.baseY - agachado * 0.56, p.baseZ);
-  if (b.Hips) o.Hips.quaternion.copy(b.Hips);
 
   const dirCoxaE = new THREE.Vector3(-0.15 * agachado, -1 + agachado * 0.92, agachado * 0.98).normalize();
   const dirCoxaD = new THREE.Vector3(0.15 * agachado, -1 + agachado * 0.92, agachado * 0.98).normalize();
@@ -334,10 +356,14 @@ export function animarPilotoMoto(p, t) {
   const modelo = p.suporteModelo.children[0];
   if (!o.Hips || !modelo) return;
 
-  if (p.mixer && p.acaoAtivaNome) {
-    Object.values(p.acoes).forEach((act) => act.stop());
+  if (p.mixer) {
+    p.mixer.stopAllAction();
     p.acaoAtivaNome = "";
   }
+
+  Object.entries(b).forEach(([nome, quat]) => {
+    if (o[nome]) o[nome].quaternion.copy(quat);
+  });
 
   modelo.position.set(p.baseX, p.baseY - 0.36, p.baseZ);
 
@@ -362,13 +388,13 @@ export function animarPilotoMoto(p, t) {
   p.raiz.updateMatrixWorld(true);
 }
 
-export function animarCaminhada(p, t, andando = true, freq = 6.5) {
+export function animarCaminhada(p, t, andando = true, freq = 6.5, pesoSuave = 1.0) {
   const o = p.ossos;
   const b = p.bindPose;
   const modelo = p.suporteModelo.children[0];
   if (!o.Hips) return 0;
 
-  if (!andando) {
+  if (!andando || pesoSuave <= 0.02) {
     aplicarPosturaParada(p, t);
     return 0;
   }
@@ -379,12 +405,14 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5) {
 
   if (p.mixer) {
     const alvoAcao = freq >= 9.5 ? "run" : "walk";
-    if (p.acoes[alvoAcao]) {
+    const act = p.acoes[alvoAcao];
+    if (act) {
       if (p.acaoAtivaNome !== alvoAcao) {
-        Object.values(p.acoes).forEach((act) => act.stop());
-        p.acoes[alvoAcao].reset().play();
+        p.mixer.stopAllAction();
+        act.reset().play();
         p.acaoAtivaNome = alvoAcao;
       }
+      act.setEffectiveWeight(pesoSuave);
       const vel = alvoAcao === "run" ? 1.2 : 1.05;
       p.mixer.setTime(t * vel);
     }
