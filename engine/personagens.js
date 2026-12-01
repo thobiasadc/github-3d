@@ -173,10 +173,8 @@ export function criarPersonagem({
 
           const buscar = (re) => clipes.find((c) => re.test(c.name));
           const mapa = {
-            idle: buscar(/\|idle(_neutral)?$/i) || clipes[0],
             walk: buscar(/\|walk$/i) || clipes[0],
-            run: buscar(/\|run$/i) || clipes[0],
-            death: buscar(/\|death$/i)
+            run: buscar(/\|run$/i) || clipes[0]
           };
 
           Object.entries(mapa).forEach(([k, clipe]) => {
@@ -184,30 +182,32 @@ export function criarPersonagem({
               personagem.acoes[k] = mixer.clipAction(clipe);
             }
           });
-
-          if (personagem.acoes.idle) {
-            personagem.acoes.idle.play();
-            personagem.acaoAtivaNome = "idle";
-            mixer.setTime(0);
-          }
         }
 
-        // Calcula escala e apoio no chao usando a caixa real da malha (Box3)
+        // Calcula altura real pelos ossos (evita erro de centimetros vs metros do Box3 no FBX)
         suporteModelo.updateMatrixWorld(true);
-        const boxInicial = new THREE.Box3().setFromObject(cenaModelo);
-        const tamInicial = boxInicial.getSize(new THREE.Vector3());
-        const escala = alturaAlvo / (tamInicial.y || 1);
-        cenaModelo.scale.setScalar(escala);
+        const posTopo = new THREE.Vector3();
+        const posPe = new THREE.Vector3();
+        const ossoTopo = personagem.ossos.HeadTop_End || personagem.ossos.Head;
+        const ossoPe = personagem.ossos.LeftToe_End || personagem.ossos.LeftFoot;
 
-        suporteModelo.updateMatrixWorld(true);
-        const boxFinal = new THREE.Box3().setFromObject(cenaModelo);
-        const centroFinal = boxFinal.getCenter(new THREE.Vector3());
+        if (ossoTopo && ossoPe) {
+          ossoTopo.getWorldPosition(posTopo);
+          ossoPe.getWorldPosition(posPe);
+          const altOssos = Math.max(0.1, posTopo.y - posPe.y);
+          const escala = alturaAlvo / altOssos;
+          cenaModelo.scale.setScalar(escala);
 
-        // Converte deslocamento para coordenadas locais de suporteModelo
-        personagem.baseX = cenaModelo.position.x - centroFinal.x;
-        personagem.baseY = cenaModelo.position.y - boxFinal.min.y;
-        personagem.baseZ = cenaModelo.position.z - centroFinal.z;
-        cenaModelo.position.set(personagem.baseX, personagem.baseY, personagem.baseZ);
+          suporteModelo.updateMatrixWorld(true);
+          ossoPe.getWorldPosition(posPe);
+          const posQuadril = new THREE.Vector3();
+          personagem.ossos.Hips.getWorldPosition(posQuadril);
+
+          personagem.baseX = -posQuadril.x;
+          personagem.baseY = -posPe.y + 0.015;
+          personagem.baseZ = -posQuadril.z;
+          cenaModelo.position.set(personagem.baseX, personagem.baseY, personagem.baseZ);
+        }
 
         resolve(personagem);
       },
@@ -226,6 +226,48 @@ export function aplicarExpressao(p) {
   rotacionarOssoNoEspacoPersonagem(o.Head, baseHead, p.cabeca.rotation.x, p.cabeca.rotation.y, 0);
 }
 
+const _dirCima = new THREE.Vector3(0, 1, 0);
+const _dirBaixo = new THREE.Vector3(0, -1, 0);
+const _dirBracoE = new THREE.Vector3(0.08, -1, 0.03).normalize();
+const _dirBracoD = new THREE.Vector3(-0.08, -1, 0.03).normalize();
+
+// Trava pernas e quadril em postura parada firme (evita o efeito de "andar parado")
+export function aplicarPosturaParada(p, t) {
+  const o = p.ossos;
+  const b = p.bindPose;
+  const modelo = p.suporteModelo.children[0];
+  if (!o.Hips || !modelo) return;
+
+  if (p.mixer && p.acaoAtivaNome) {
+    Object.values(p.acoes).forEach((act) => act.stop());
+    p.acaoAtivaNome = "";
+  }
+
+  modelo.position.set(p.baseX, p.baseY, p.baseZ);
+  if (b.Hips) o.Hips.quaternion.copy(b.Hips);
+
+  const resp = Math.sin(t * 2.0) * 0.012;
+  apontarOssoParaDirecaoMundo(o.Spine, o.Spine1, new THREE.Vector3(0, 1, resp));
+  apontarOssoParaDirecaoMundo(o.Spine1, o.Spine2, new THREE.Vector3(0, 1, resp));
+  apontarOssoParaDirecaoMundo(o.Spine2, o.Neck, _dirCima);
+  apontarOssoParaDirecaoMundo(o.Neck, o.Head, _dirCima);
+
+  apontarOssoParaDirecaoMundo(o.LeftUpLeg, o.LeftLeg, _dirBaixo);
+  apontarOssoParaDirecaoMundo(o.RightUpLeg, o.RightLeg, _dirBaixo);
+  apontarOssoParaDirecaoMundo(o.LeftLeg, o.LeftFoot, _dirBaixo);
+  apontarOssoParaDirecaoMundo(o.RightLeg, o.RightFoot, _dirBaixo);
+
+  apontarOssoParaDirecaoMundo(o.LeftArm, o.LeftForeArm, _dirBracoE);
+  apontarOssoParaDirecaoMundo(o.RightArm, o.RightForeArm, _dirBracoD);
+  apontarOssoParaDirecaoMundo(o.LeftForeArm, o.LeftHand, _dirBaixo);
+  apontarOssoParaDirecaoMundo(o.RightForeArm, o.RightHand, _dirBaixo);
+
+  if (b.Head) {
+    rotacionarOssoNoEspacoPersonagem(o.Head, b.Head, p.cabeca.rotation.x, p.cabeca.rotation.y, 0);
+  }
+  p.raiz.updateMatrixWorld(true);
+}
+
 // Pose da mulher: agachada chorando -> levantando sem apoiar as maos na terra com bracos moles
 export function animarFiguraAgachada(p, t, progressoLevantar = 0) {
   const o = p.ossos;
@@ -237,12 +279,9 @@ export function animarFiguraAgachada(p, t, progressoLevantar = 0) {
   const agachado = 1 - u;
   const choro = agachado * Math.sin(t * 14) * 0.04;
 
-  // Abaixa o quadril perto da terra quando agachada e sobe devagar ate a altura normal
   modelo.position.set(p.baseX, p.baseY - agachado * 0.56, p.baseZ);
-
   if (b.Hips) o.Hips.quaternion.copy(b.Hips);
 
-  // Orienta pernas no espaco mundial (independente do eixo local do FBX)
   const dirCoxaE = new THREE.Vector3(-0.15 * agachado, -1 + agachado * 0.92, agachado * 0.98).normalize();
   const dirCoxaD = new THREE.Vector3(0.15 * agachado, -1 + agachado * 0.92, agachado * 0.98).normalize();
   const dirCanela = new THREE.Vector3(0, -1, -agachado * 0.25).normalize();
@@ -252,7 +291,6 @@ export function animarFiguraAgachada(p, t, progressoLevantar = 0) {
   apontarOssoParaDirecaoMundo(o.LeftLeg, o.LeftFoot, dirCanela);
   apontarOssoParaDirecaoMundo(o.RightLeg, o.RightFoot, dirCanela);
 
-  // Coluna inclinada para frente no choro -> totalmente ereta ao levantar
   const dirColuna = new THREE.Vector3(choro * 0.4, 1, agachado * 0.55 + choro).normalize();
   const dirPescoco = new THREE.Vector3(0, 1, agachado * 0.35).normalize();
   apontarOssoParaDirecaoMundo(o.Spine, o.Spine1, dirColuna);
@@ -260,7 +298,6 @@ export function animarFiguraAgachada(p, t, progressoLevantar = 0) {
   apontarOssoParaDirecaoMundo(o.Spine2, o.Neck, dirPescoco);
   apontarOssoParaDirecaoMundo(o.Neck, o.Head, dirPescoco);
 
-  // Bracos: abracando joelhos / cobrindo o rosto -> caem completamente moles na vertical
   if (agachado > 0.04) {
     const dirBracoE = new THREE.Vector3(0.25 * agachado, -1 + agachado * 0.45, agachado * 0.85).normalize();
     const dirBracoD = new THREE.Vector3(-0.25 * agachado, -1 + agachado * 0.45, agachado * 0.85).normalize();
@@ -278,7 +315,6 @@ export function animarFiguraAgachada(p, t, progressoLevantar = 0) {
     apontarOssoParaDirecaoMundo(o.RightForeArm, o.RightHand, new THREE.Vector3(-0.02, -1, 0.04));
   }
 
-  // Cabeca: abaixada no choro -> gira seco direto para a luz do farol
   if (b.Head) {
     rotacionarOssoNoEspacoPersonagem(
       o.Head,
@@ -292,12 +328,16 @@ export function animarFiguraAgachada(p, t, progressoLevantar = 0) {
   p.raiz.updateMatrixWorld(true);
 }
 
-// Silhueta limpa do piloto para planos aereos distantes
 export function animarPilotoMoto(p, t) {
   const o = p.ossos;
   const b = p.bindPose;
   const modelo = p.suporteModelo.children[0];
   if (!o.Hips || !modelo) return;
+
+  if (p.mixer && p.acaoAtivaNome) {
+    Object.values(p.acoes).forEach((act) => act.stop());
+    p.acaoAtivaNome = "";
+  }
 
   modelo.position.set(p.baseX, p.baseY - 0.36, p.baseZ);
 
@@ -328,25 +368,26 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5) {
   const modelo = p.suporteModelo.children[0];
   if (!o.Hips) return 0;
 
+  if (!andando) {
+    aplicarPosturaParada(p, t);
+    return 0;
+  }
+
   if (modelo) {
     modelo.position.set(p.baseX, p.baseY, p.baseZ);
   }
 
   if (p.mixer) {
-    let alvoAcao = "idle";
-    if (andando) {
-      alvoAcao = freq >= 9.5 ? "run" : "walk";
+    const alvoAcao = freq >= 9.5 ? "run" : "walk";
+    if (p.acoes[alvoAcao]) {
+      if (p.acaoAtivaNome !== alvoAcao) {
+        Object.values(p.acoes).forEach((act) => act.stop());
+        p.acoes[alvoAcao].reset().play();
+        p.acaoAtivaNome = alvoAcao;
+      }
+      const vel = alvoAcao === "run" ? 1.2 : 1.05;
+      p.mixer.setTime(t * vel);
     }
-    if (!p.acoes[alvoAcao]) {
-      alvoAcao = Object.keys(p.acoes)[0] || "";
-    }
-    if (alvoAcao && p.acaoAtivaNome !== alvoAcao) {
-      Object.values(p.acoes).forEach((act) => act.stop());
-      p.acoes[alvoAcao].reset().play();
-      p.acaoAtivaNome = alvoAcao;
-    }
-    const vel = alvoAcao === "run" ? 1.2 : alvoAcao === "walk" ? 1.05 : 1.0;
-    p.mixer.setTime(t * vel);
   }
 
   const baseHead = p.mixer ? o.Head.quaternion.clone() : b.Head;

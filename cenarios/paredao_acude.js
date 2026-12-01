@@ -3,7 +3,8 @@ import {
   criarPersonagem,
   animarCaminhada,
   animarPilotoMoto,
-  animarFiguraAgachada
+  animarFiguraAgachada,
+  aplicarPosturaParada
 } from "/engine/personagens.js";
 import {
   lerp,
@@ -70,7 +71,6 @@ function criarMotoLowPoly() {
   lenteAmarela.position.set(0, 0.88, -0.645);
   moto.add(lenteAmarela);
 
-  // Lanterna traseira vermelha acesa
   const lanternaTraseira = new THREE.Mesh(
     new THREE.BoxGeometry(0.11, 0.055, 0.04),
     new THREE.MeshBasicMaterial({ color: 0xef4444 })
@@ -78,8 +78,7 @@ function criarMotoLowPoly() {
   lanternaTraseira.position.set(0, 0.74, 0.62);
   moto.add(lanternaTraseira);
 
-  // Farol amarelo potente iluminando a reta de picarra e a mulher
-  const farol = new THREE.SpotLight(0xffd15c, 190, 38, Math.PI / 3.8, 0.42, 0.95);
+  const farol = new THREE.SpotLight(0xffd15c, 220, 40, Math.PI / 3.6, 0.42, 0.95);
   farol.position.set(0, 0.88, -0.68);
   farol.castShadow = true;
   farol.shadow.mapSize.set(1024, 1024);
@@ -89,8 +88,7 @@ function criarMotoLowPoly() {
   farol.target = alvoFarol;
   moto.add(farol);
 
-  // Luz ambiente local do farol para banhar a moto e o protagonista ao lado dela
-  const brilhoProximo = new THREE.PointLight(0xffcf56, 4.2, 6.5);
+  const brilhoProximo = new THREE.PointLight(0xffcf56, 4.5, 6.5);
   brilhoProximo.position.set(-0.35, 1.15, -0.85);
   moto.add(brilhoProximo);
 
@@ -102,9 +100,9 @@ export function criarCenarioParedaoAcude(scene) {
   scene.add(grupo);
 
   scene.background = new THREE.Color(0x060b16);
-  scene.fog = new THREE.FogExp2(0x060b16, 0.017);
+  scene.fog = new THREE.FogExp2(0x060b16, 0.016);
 
-  const luzLuar = new THREE.HemisphereLight(0x6d8ec7, 0x241e18, 1.25);
+  const luzLuar = new THREE.HemisphereLight(0x6d8ec7, 0x241e18, 1.3);
   grupo.add(luzLuar);
 
   const dirLuar = new THREE.DirectionalLight(0x9ec0f8, 1.45);
@@ -113,7 +111,11 @@ export function criarCenarioParedaoAcude(scene) {
   dirLuar.shadow.mapSize.set(1024, 1024);
   grupo.add(dirLuar);
 
-  // 1. Espelho d'agua profundo do acude (lado direito x > 3.2) com reflexo lunar
+  // Luz suave de contorno para garantir leitura clara dos rostos nos closes
+  const luzClose = new THREE.PointLight(0xbfd7ff, 2.8, 4.2);
+  grupo.add(luzClose);
+
+  // 1. Espelho d'agua profundo do acude (lado direito x > 3.2)
   const agua = new THREE.Mesh(
     new THREE.PlaneGeometry(90, 120),
     new THREE.MeshStandardMaterial({
@@ -127,7 +129,6 @@ export function criarCenarioParedaoAcude(scene) {
   agua.position.set(47, -1.65, -25);
   grupo.add(agua);
 
-  // Reflexo prateado da lua na agua parada
   const reflexoLua = new THREE.Mesh(
     new THREE.PlaneGeometry(3.5, 48),
     new THREE.MeshBasicMaterial({ color: 0x1e3a5f, transparent: true, opacity: 0.35 })
@@ -136,7 +137,7 @@ export function criarCenarioParedaoAcude(scene) {
   reflexoLua.position.set(14.5, -1.63, -24);
   grupo.add(reflexoLua);
 
-  // 2. Macico do paredao do acude (barragem elevada com talude inclinado de pedra para a agua e talude de terra para o vale)
+  // 2. Macico do paredao do acude + talude inclinado de granito
   const corpoBarragem = new THREE.Mesh(
     new THREE.BoxGeometry(5.6, 2.2, 110),
     new THREE.MeshStandardMaterial({ color: 0x3b3127, roughness: 0.95, flatShading: true })
@@ -145,7 +146,6 @@ export function criarCenarioParedaoAcude(scene) {
   corpoBarragem.receiveShadow = true;
   grupo.add(corpoBarragem);
 
-  // Talude inclinado de enrocamento de pedra (lado da agua x = 2.4 -> 4.6)
   const taludePedra = new THREE.Mesh(
     new THREE.BoxGeometry(3.6, 2.5, 110),
     new THREE.MeshStandardMaterial({ color: 0x333945, roughness: 0.95, flatShading: true })
@@ -155,7 +155,6 @@ export function criarCenarioParedaoAcude(scene) {
   taludePedra.receiveShadow = true;
   grupo.add(taludePedra);
 
-  // Blocos de granito irregular revestindo todo o talude de pedra do paredao
   const matGranito = new THREE.MeshStandardMaterial({ color: 0x454c59, roughness: 0.92, flatShading: true });
   for (let z = 14; z >= -48; z -= 1.8) {
     for (let camada = 0; camada < 3; camada++) {
@@ -172,7 +171,6 @@ export function criarCenarioParedaoAcude(scene) {
     }
   }
 
-  // Meio-fio / balizadores de concreto na borda da agua (tipico de paredao de acude publico)
   const matConcreto = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85, flatShading: true });
   for (let z = 14; z >= -46; z -= 3.5) {
     const balizador = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.55, 0.22), matConcreto);
@@ -181,12 +179,12 @@ export function criarCenarioParedaoAcude(scene) {
     grupo.add(balizador);
   }
 
-  // 3. Pista de picarra na crista do paredao (5.0m de largura) + trilhos de pneu
+  // 3. Pista de picarra na crista do paredao
   const pistaPicarra = new THREE.Mesh(
-    new THREE.BoxGeometry(5.0, 0.08, 110),
+    new THREE.BoxGeometry(5.2, 0.08, 110),
     new THREE.MeshStandardMaterial({ color: 0x5c4631, roughness: 0.94, flatShading: true })
   );
-  pistaPicarra.position.set(-0.15, 0.0, -25);
+  pistaPicarra.position.set(-0.2, 0.0, -25);
   pistaPicarra.receiveShadow = true;
   grupo.add(pistaPicarra);
 
@@ -198,23 +196,16 @@ export function criarCenarioParedaoAcude(scene) {
     grupo.add(sulco);
   });
 
-  // 4. Talude seco a jusante (lado esquerdo x < -2.6) e caatinga
-  const taludeTerra = new THREE.Mesh(
-    new THREE.BoxGeometry(3.8, 2.5, 110),
-    new THREE.MeshStandardMaterial({ color: 0x2c231b, roughness: 0.96, flatShading: true })
+  // Terreno seco nivelado atras da cerca (nao obstrui a visao)
+  const margemEsquerda = new THREE.Mesh(
+    new THREE.BoxGeometry(26, 0.08, 110),
+    new THREE.MeshStandardMaterial({ color: 0x261f18, roughness: 0.96, flatShading: true })
   );
-  taludeTerra.position.set(-3.6, -1.15, -25);
-  taludeTerra.rotation.z = 0.65;
-  grupo.add(taludeTerra);
+  margemEsquerda.position.set(-15.5, -0.01, -25);
+  margemEsquerda.receiveShadow = true;
+  grupo.add(margemEsquerda);
 
-  const valeSeco = new THREE.Mesh(
-    new THREE.BoxGeometry(45, 0.3, 110),
-    new THREE.MeshStandardMaterial({ color: 0x1e1812, roughness: 0.98, flatShading: true })
-  );
-  valeSeco.position.set(-25, -1.9, -25);
-  grupo.add(valeSeco);
-
-  // Serrotes (montanhas do sertao) ao fundo no horizonte
+  // Serrotes ao fundo
   const matSerrote = new THREE.MeshStandardMaterial({ color: 0x0b1324, roughness: 0.95, flatShading: true });
   [
     [-18, -58, 16, 8.5],
@@ -226,23 +217,24 @@ export function criarCenarioParedaoAcude(scene) {
     grupo.add(serrote);
   });
 
-  // Cerca de estacas de madeira e arame na margem esquerda do paredao (x = -2.35)
-  const matEstaca = new THREE.MeshStandardMaterial({ color: 0x362518, roughness: 0.95, flatShading: true });
-  const matArame = new THREE.MeshBasicMaterial({ color: 0x475569 });
-  for (let z = 12; z >= -42; z -= 3.0) {
-    const estaca = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.072, 1.18, 5), matEstaca);
-    estaca.position.set(-2.35, 0.58, z);
-    estaca.rotation.z = Math.sin(z * 1.3) * 0.06;
+  // 4. Cerca de estacas finas e 3 fios de arame farpado (100% vazada/transparente entre as estacas)
+  const matEstaca = new THREE.MeshStandardMaterial({ color: 0x3b281a, roughness: 0.95, flatShading: true });
+  const matArame = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4, metalness: 0.8 });
+  for (let z = 12; z >= -42; z -= 3.4) {
+    const estaca = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.052, 1.15, 5), matEstaca);
+    estaca.position.set(-2.25, 0.58, z);
+    estaca.rotation.z = Math.sin(z * 1.3) * 0.04;
     estaca.castShadow = true;
     grupo.add(estaca);
   }
-  [0.44, 0.80].forEach((altFio) => {
-    const fio = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 54), matArame);
-    fio.position.set(-2.35, altFio, -15);
+  [0.35, 0.65, 0.95].forEach((altFio) => {
+    const fio = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 54, 4), matArame);
+    fio.rotation.x = Math.PI / 2;
+    fio.position.set(-2.25, altFio, -15);
     grupo.add(fio);
   });
 
-  // Mandacarus na beira do talude
+  // Mandacarus longe da area da mulher para nao bloquear a camera
   function criarMandacaru(x, z, esc) {
     const g = new THREE.Group();
     const matCacto = new THREE.MeshStandardMaterial({ color: 0x1e3a27, roughness: 0.88, flatShading: true });
@@ -252,19 +244,15 @@ export function criarCenarioParedaoAcude(scene) {
     b1.position.set(0.25, 1.55, 0);
     b1.rotation.z = -0.38;
     g.add(t, b1);
-    g.position.set(x, -0.35, z);
+    g.position.set(x, 0.02, z);
     g.scale.setScalar(esc);
     grupo.add(g);
   }
-  criarMandacaru(-3.1, -5.5, 1.05);
-  criarMandacaru(-3.2, -17.5, 1.25);
-  criarMandacaru(-3.0, -26.0, 1.15);
+  criarMandacaru(-3.6, -5.0, 1.05);
+  criarMandacaru(-4.2, -21.0, 1.25);
 
-  // Curva do sangradouro ao fundo (estrutura de concreto cruzando a ponta do paredao)
-  const sangradouro = new THREE.Mesh(
-    new THREE.BoxGeometry(8.5, 1.2, 2.2),
-    matConcreto
-  );
+  // Curva do sangradouro ao fundo
+  const sangradouro = new THREE.Mesh(new THREE.BoxGeometry(8.5, 1.2, 2.2), matConcreto);
   sangradouro.position.set(0.8, 0.35, -34.0);
   sangradouro.rotation.y = -0.32;
   grupo.add(sangradouro);
@@ -274,7 +262,7 @@ export function criarCenarioParedaoAcude(scene) {
   grupo.add(moto);
   grupo.add(alvoFarol);
 
-  // 6. Mulher agachada chorando na beira da cerca (x = -1.65, z = -14.5)
+  // 6. Mulher agachada chorando na beira da cerca (x = -1.55, z = -14.2)
   const mulher = criarPersonagem({
     modeloUrl: "/assets/personagens/mulher.fbx",
     comLanterna: false,
@@ -311,63 +299,62 @@ export function criarCenarioParedaoAcude(scene) {
     if (vulto && vulto.raiz) vulto.raiz.visible = false;
 
     const p = progressoCena(t, cena);
-    const pSmooth = easeInOutCubic(p);
 
-    // 0s - 13.5s: Camera bem do alto e longe acompanha a moto cruzando o paredao
-    // 13.5s+: Corta a camera e ele JA ESTA FORA DA MOTO, parado ao lado dela com farol aceso
-    const tCorteForaMoto = 13.5;
-    const tCorteChoro = 28.5;
+    // 0s - 12.0s: Plano aereo/POV da moto chegando no paredao
+    // 12.0s+: Moto parada com farol aceso; protagonista fora da moto; 2 passos apenas entre 21.0s e 24.5s
+    const tForaMoto = 12.0;
+    const tInicioPassos = 21.0;
+    const tFimPassos = 24.5;
+    const tCorteChoro = 26.8;
 
-    const zMoto = t < tCorteForaMoto
-      ? lerp(10.0, -9.8, easeOutCubic(t / tCorteForaMoto))
+    const zMoto = t < tForaMoto
+      ? lerp(8.0, -9.8, easeOutCubic(t / tForaMoto))
       : -10.0;
 
     const vibMotor = Math.sin(t * 48) * 0.004;
-    moto.position.set(0.25, 0.04 + vibMotor, zMoto);
-    moto.rotation.y = 0.12;
+    moto.position.set(0.30, 0.04 + vibMotor, zMoto);
+    moto.rotation.y = 0.10;
 
     const progLevantar = t <= tCorteChoro
       ? 0
-      : easeInOutCubic(Math.min(1, (t - tCorteChoro) / 6.2));
+      : easeInOutCubic(Math.min(1, (t - tCorteChoro) / 5.2));
 
-    // Farol amarelo aponta direto para a mulher na beira da cerca (-1.65, y, -14.5)
-    alvoFarol.position.set(-1.65, lerp(0.55, 1.45, progLevantar), -14.5);
-    farol.intensity = 190 * (0.95 + 0.05 * Math.sin(t * 41));
+    alvoFarol.position.set(-1.55, lerp(0.55, 1.48, progLevantar), -14.2);
+    farol.intensity = 220 * (0.95 + 0.05 * Math.sin(t * 41));
 
-    // Protagonista: antes de 13.5s vai na moto (vista bem do alto); depois de 13.5s ja esta de pe ao lado da moto
+    // Protagonista: so anda entre 21.0s e 24.5s; nos demais momentos fica perfeitamente parado (pernas travadas)
     protagonista.raiz.visible = true;
     protagonista.cabeca.rotation.set(0, 0, 0);
 
-    if (t < tCorteForaMoto) {
-      protagonista.raiz.position.set(0.25, 0.04, zMoto + 0.18);
-      protagonista.raiz.rotation.y = 0.12;
+    const ehClose = cena.camera === "close" || cena.camera === "close_mulher";
+
+    if (t < tForaMoto) {
+      protagonista.raiz.position.set(0.30, 0.04, zMoto + 0.18);
+      protagonista.raiz.rotation.y = 0.10;
       animarPilotoMoto(protagonista, t);
-    } else if (t >= 24.5 && t < 28.5) {
-      // Da dois passos na poeira ao lado da moto chamando por ajuda
-      const uPassos = easeInOutCubic((t - 24.5) / 4.0);
+    } else if (t >= tInicioPassos && t < tFimPassos && !ehClose) {
+      const uPassos = easeInOutCubic((t - tInicioPassos) / (tFimPassos - tInicioPassos));
       protagonista.raiz.position.set(lerp(-0.55, -0.78, uPassos), 0.04, lerp(-10.1, -11.35, uPassos));
-      protagonista.raiz.rotation.y = 0.25;
+      protagonista.raiz.rotation.y = 0.24;
       animarCaminhada(protagonista, t, true, 5.2);
-    } else if (t < 24.5) {
-      // Parado em pe ao lado esquerdo da moto ligada
+    } else if (t < tInicioPassos) {
       protagonista.raiz.position.set(-0.55, 0.04, -10.1);
       protagonista.raiz.rotation.y = 0.22;
-      animarCaminhada(protagonista, t, false, 5.2);
+      aplicarPosturaParada(protagonista, t);
     } else {
-      // Parado apos os dois passos observando ela levantar
       protagonista.raiz.position.set(-0.78, 0.04, -11.35);
       protagonista.raiz.rotation.y = 0.28;
-      animarCaminhada(protagonista, t, false, 5.2);
+      aplicarPosturaParada(protagonista, t);
     }
 
-    // Mulher agachada chorando na beira da cerca (-1.65, 0.04, -14.5)
+    // Mulher agachada chorando na beira da cerca (-1.55, 0.04, -14.2)
     mulher.raiz.visible = true;
-    mulher.raiz.position.set(-1.65, 0.04, -14.5);
+    mulher.raiz.position.set(-1.55, 0.04, -14.2);
     mulher.raiz.rotation.y = -2.25;
     mulher.cabeca.rotation.set(0, 0, 0);
 
-    if (t > 34.2) {
-      const uCabeca = easeOutCubic(Math.min(1, (t - 34.2) / 1.8));
+    if (t > 31.8) {
+      const uCabeca = easeOutCubic(Math.min(1, (t - 31.8) / 1.4));
       mulher.cabeca.rotation.y = lerp(0, -1.15, uCabeca);
       mulher.cabeca.rotation.x = lerp(0, -0.06, uCabeca);
     }
@@ -381,82 +368,66 @@ export function criarCenarioParedaoAcude(scene) {
     }
     geoPoeira.attributes.position.needsUpdate = true;
 
-    // Cameras: bem altas e amplas no comeco; aproximam apenas nos detalhes finais
+    // 4 Enquadramentos Fixos com Cortes Secos (Hard Cuts, sem zooms arrastados)
     let camX = 0, camY = 1.6, camZ = 0;
     let alvoX = 0, alvoY = 1.0, alvoZ = -10;
-    let nivelTremor = 0.010;
+    let nivelTremor = 0.008;
     let fov = 48;
 
-    if (cena.camera === "gancho_moto") {
-      // Plano geral bem alto e distante mostrando todo o paredao, agua e moto cruzando
-      camX = lerp(9.5, 7.2, pSmooth);
-      camY = lerp(11.5, 9.2, pSmooth);
-      camZ = zMoto + lerp(9.0, 7.5, pSmooth);
+    if (cena.camera === "aerea") {
+      // Plano Aereo: situa o espectador no paredao do acude e a agua escura
+      camX = 8.4;
+      camY = 10.2;
+      camZ = zMoto + 8.0;
       alvoX = 0.0;
       alvoY = 0.4;
-      alvoZ = zMoto - 4.0;
-      nivelTremor = 0.008;
+      alvoZ = zMoto - 4.5;
+      nivelTremor = 0.006;
       fov = 50;
-    } else if (cena.camera === "atalho_acude") {
-      // Drone alto acompanhando o paredao de pedra ate a curva do sangradouro
-      camX = lerp(7.2, 5.4, pSmooth);
-      camY = lerp(9.2, 7.4, pSmooth);
-      camZ = zMoto + 6.5;
-      alvoX = -0.3;
-      alvoY = 0.4;
-      alvoZ = zMoto - 6.0;
-      nivelTremor = 0.008;
-      fov = 50;
-    } else if (cena.camera === "farol_figura") {
-      // Corte aberto: ele ja esta fora da moto ao lado dela, facho amarelo ilumina a mulher na cerca
-      camX = lerp(3.4, 2.8, pSmooth);
-      camY = lerp(2.8, 2.4, pSmooth);
-      camZ = -7.2;
-      alvoX = -0.65;
-      alvoY = 0.85;
-      alvoZ = -12.6;
-      nivelTremor = 0.010;
-      fov = 48;
-    } else if (cena.camera === "passos_poeira") {
-      // Plano medio aberto: moto parada com farol aceso, mecanico da 2 passos na poeira
-      camX = lerp(2.9, 2.5, pSmooth);
-      camY = 2.25;
-      camZ = -7.8;
-      alvoX = -0.75;
-      alvoY = 0.95;
-      alvoZ = -12.4;
-      nivelTremor = 0.012;
-      fov = 46;
-    } else if (cena.camera === "corte_seco") {
-      // Agora comeca a chegar nos detalhes: camera media na cerca quando o choro corta
-      camX = 0.85;
-      camY = 1.15;
-      camZ = -10.8;
-      alvoX = -1.65;
-      alvoY = lerp(0.65, 1.05, pSmooth);
-      alvoZ = -14.5;
+    } else if (cena.camera === "pov_maos") {
+      // POV / Detalhe: visao em primeira pessoa acima do guidao/farol amarelo iluminando a reta
+      camX = 0.28;
+      camY = 1.32;
+      camZ = zMoto - 0.15;
+      alvoX = -1.25;
+      alvoY = 0.65;
+      alvoZ = zMoto - 5.2;
+      nivelTremor = 0.014;
+      fov = 52;
+    } else if (cena.camera === "close") {
+      // Close de Reacao (1.95x no rosto do protagonista, pernas travadas)
+      const px = protagonista.raiz.position.x;
+      const pz = protagonista.raiz.position.z;
+      luzClose.position.set(px - 0.35, 1.72, pz - 0.85);
+      camX = px - 0.28;
+      camY = 1.64;
+      camZ = pz - 1.15;
+      alvoX = px;
+      alvoY = 1.60;
+      alvoZ = pz;
       nivelTremor = 0.004;
-      fov = 42;
-    } else if (cena.camera === "levantando_lento") {
-      // Aproxima enquanto ela sobe devagar sem apoiar as maos e abaixa os bracos moles
-      camX = lerp(0.65, 0.25, pSmooth);
-      camY = lerp(1.15, 1.48, pSmooth);
-      camZ = lerp(-11.2, -11.8, pSmooth);
-      alvoX = -1.65;
-      alvoY = lerp(1.05, 1.38, pSmooth);
-      alvoZ = -14.5;
-      nivelTremor = 0.007;
-      fov = lerp(42, 35, pSmooth);
+      fov = 26;
+    } else if (cena.camera === "close_mulher") {
+      // Close de Reacao (1.95x no rosto da mulher virando para o farol)
+      luzClose.position.set(-1.15, 1.62, -13.2);
+      camX = -0.85;
+      camY = 1.54;
+      camZ = -12.75;
+      alvoX = -1.55;
+      alvoY = 1.50;
+      alvoZ = -14.2;
+      nivelTremor = 0.006;
+      fov = 26;
     } else {
-      // Detalhe final (climax): close quando ela vira a cabeca direto para a luz do farol
-      camX = -0.55;
-      camY = 1.58;
-      camZ = -12.65;
-      alvoX = -1.65;
-      alvoY = 1.54;
-      alvoZ = -14.5;
-      nivelTremor = 0.012;
-      fov = lerp(35, 27, pSmooth);
+      // plano_medio (padrao): mostra o cenario completo, cerca de arame, moto ligada e acoes corporais
+      camX = 2.65;
+      camY = 2.15;
+      camZ = -7.6;
+      alvoX = -0.85;
+      alvoY = 0.90;
+      alvoZ = -12.6;
+      nivelTremor = 0.008;
+      fov = 48;
     }
 
     aplicarCameraCinematografica({
@@ -474,5 +445,5 @@ export function criarCenarioParedaoAcude(scene) {
     });
   }
 
-  return { grupo, atualizar };
+  return { grupo, atualizar, pronto: mulher.pronto };
 }

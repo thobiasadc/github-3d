@@ -429,7 +429,7 @@
       return true;
     };
 
-    await Promise.all([protagonista.pronto, vulto.pronto]);
+    await Promise.all([protagonista.pronto, vulto.pronto, cenarioAtual && cenarioAtual.pronto].filter(Boolean));
     window.renderizarInstante(0);
     window.motorPronto = true;
 
