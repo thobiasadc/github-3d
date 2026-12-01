@@ -39,37 +39,37 @@ function apontarOssoParaDirecaoMundo(osso, ossoFilho, dirMundo) {
   osso.quaternion.setFromUnitVectors(_vLocalOsso, _vAlvoPai);
 }
 
-// Mapeia os ossos do metarig do protagonista2.glb (e mantem compatibilidade caso outro GLB seja passado)
 function normalizarNomeOsso(nomeBruto) {
+  const semPontos = nomeBruto.replace(/\./g, "");
   const mapaMetarig = {
     "spine_01": "Hips",
-    "spine.001_02": "Spine",
-    "spine.002_03": "Spine1",
-    "spine.003_04": "Spine2",
-    "spine.004_05": "Neck",
-    "spine.005_06": "Neck2",
-    "spine.006_07": "Head",
-    "spine.006_end_029": "HeadTop_End",
-    "shoulder.L_08": "LeftShoulder",
-    "upper_arm.L_09": "LeftArm",
-    "forearm.L_010": "LeftForeArm",
-    "hand.L_011": "LeftHand",
-    "hand.L_end_030": "LeftHandEnd",
-    "shoulder.R_012": "RightShoulder",
-    "upper_arm.R_013": "RightArm",
-    "forearm.R_014": "RightForeArm",
-    "hand.R_015": "RightHand",
-    "hand.R_end_031": "RightHandEnd",
-    "thigh.L_00": "LeftUpLeg",
-    "shin.L_020": "LeftLeg",
-    "foot.L_021": "LeftFoot",
-    "toe.L_022": "LeftToe_End",
-    "thigh.R_024": "RightUpLeg",
-    "shin.R_025": "RightLeg",
-    "foot.R_026": "RightFoot",
-    "toe.R_027": "RightToe_End"
+    "spine001_02": "Spine",
+    "spine002_03": "Spine1",
+    "spine003_04": "Spine2",
+    "spine004_05": "Neck",
+    "spine005_06": "Neck2",
+    "spine006_07": "Head",
+    "spine006_end_029": "HeadTop_End",
+    "shoulderL_08": "LeftShoulder",
+    "upper_armL_09": "LeftArm",
+    "forearmL_010": "LeftForeArm",
+    "handL_011": "LeftHand",
+    "handL_end_030": "LeftHandEnd",
+    "shoulderR_012": "RightShoulder",
+    "upper_armR_013": "RightArm",
+    "forearmR_014": "RightForeArm",
+    "handR_015": "RightHand",
+    "handR_end_031": "RightHandEnd",
+    "thighL_00": "LeftUpLeg",
+    "shinL_020": "LeftLeg",
+    "footL_021": "LeftFoot",
+    "toeL_022": "LeftToe_End",
+    "thighR_024": "RightUpLeg",
+    "shinR_025": "RightLeg",
+    "footR_026": "RightFoot",
+    "toeR_027": "RightToe_End"
   };
-  return mapaMetarig[nomeBruto] || nomeBruto.replace(/^mixamorig:?/i, "");
+  return mapaMetarig[semPontos] || semPontos.replace(/^mixamorig:?/i, "");
 }
 
 export function criarPersonagem({
@@ -85,15 +85,10 @@ export function criarPersonagem({
   const ehMulher = tipo === "mulher";
   const alturaAlvo = alturaCustom || (ehCriatura ? 2.35 : ehMulher ? 1.64 : 1.80);
 
-  const corPadrao = ehCriatura
-    ? 0x05070c
-    : ehMulher
-      ? 0x94a3b8
-      : 0x334155;
+  const corPadrao = ehCriatura ? 0x05070c : ehMulher ? 0x94a3b8 : 0x334155;
 
   const raiz = new THREE.Group();
   const suporteModelo = new THREE.Group();
-  // O GLTF do Sketchfab/Blender olha para +Z; gira PI para olhar para -Z
   suporteModelo.rotation.y = Math.PI;
   raiz.add(suporteModelo);
 
@@ -211,7 +206,6 @@ export function criarPersonagem({
           personagem.acaoWalk = mixer.clipAction(clipes[0]);
         }
 
-        // Calcula escala real usando a caixa da malha para evitar problemas de escala interna do metarig (324.53)
         suporteModelo.updateMatrixWorld(true);
         const boxInicial = new THREE.Box3().setFromObject(cenaModelo);
         const tamBox = boxInicial.getSize(new THREE.Vector3());
@@ -234,24 +228,14 @@ export function criarPersonagem({
         personagem.baseZ = cenaModelo.position.z - centroFinal.z;
         cenaModelo.position.set(personagem.baseX, personagem.baseY, personagem.baseZ);
 
-        // Adaptacoes visuais da variacao "mulher" sobre a malha do protagonista2.glb
         if (ehMulher) {
           const invEscala = 1 / (escala * 324.53);
-          const matCabelo = new THREE.MeshStandardMaterial({
-            color: 0x0f172a,
-            roughness: 0.88,
-            flatShading: true
-          });
-          const matVestido = new THREE.MeshStandardMaterial({
-            color: 0x64748b,
-            roughness: 0.82,
-            flatShading: true
-          });
+          const matCabelo = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.88, flatShading: true });
+          const matVestido = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.82, flatShading: true });
 
           if (personagem.ossos.Head) {
             const cabelo = new THREE.Group();
             cabelo.scale.setScalar(invEscala);
-            // Coque + mechas longas caindo atras e nas laterais da cabeca esferica
             const topo = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 8), matCabelo);
             topo.position.set(0, 0.14, -0.02);
             const cauda = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.38, 8), matCabelo);
@@ -308,16 +292,13 @@ const _dirBracoD = new THREE.Vector3(-0.08, -1, 0.03).normalize();
 const _posMao = new THREE.Vector3();
 const _posCabeca = new THREE.Vector3();
 
-// Postura parada firme (restaura bindPose para evitar qualquer movimento residual nas pernas)
 export function aplicarPosturaParada(p, t) {
   const o = p.ossos;
   const b = p.bindPose;
   const modelo = p.suporteModelo.children[0];
   if (!o.Hips || !modelo) return;
 
-  if (p.mixer) {
-    p.mixer.stopAllAction();
-  }
+  if (p.mixer) p.mixer.stopAllAction();
 
   Object.entries(b).forEach(([nome, quat]) => {
     if (o[nome]) o[nome].quaternion.copy(quat);
@@ -341,15 +322,14 @@ export function aplicarPosturaParada(p, t) {
   apontarOssoParaDirecaoMundo(o.LeftForeArm, o.LeftHand, _dirBaixo);
   apontarOssoParaDirecaoMundo(o.RightForeArm, o.RightHand, _dirBaixo);
 
-  if (b.Head) {
+  if (o.Head && b.Head) {
     rotacionarOssoNoEspacoPersonagem(o.Head, b.Head, p.cabeca.rotation.x, p.cabeca.rotation.y, 0);
   }
 
   p.raiz.updateMatrixWorld(true);
-  atualizarAcessorio(p, false, 6.5, t);
+  atualizarAcessorio(p);
 }
 
-// Pose da mulher: agachada chorando na beira da cerca -> levantando devagar sem apoiar as maos
 export function animarFiguraAgachada(p, t, progressoLevantar = 0) {
   const o = p.ossos;
   const b = p.bindPose;
@@ -399,7 +379,7 @@ export function animarFiguraAgachada(p, t, progressoLevantar = 0) {
     apontarOssoParaDirecaoMundo(o.RightForeArm, o.RightHand, new THREE.Vector3(-0.02, -1, 0.04));
   }
 
-  if (b.Head) {
+  if (o.Head && b.Head) {
     rotacionarOssoNoEspacoPersonagem(
       o.Head,
       b.Head,
@@ -418,9 +398,7 @@ export function animarPilotoMoto(p, t) {
   const modelo = p.suporteModelo.children[0];
   if (!o.Hips || !modelo) return;
 
-  if (p.mixer) {
-    p.mixer.stopAllAction();
-  }
+  if (p.mixer) p.mixer.stopAllAction();
 
   Object.entries(b).forEach(([nome, quat]) => {
     if (o[nome]) o[nome].quaternion.copy(quat);
@@ -445,11 +423,13 @@ export function animarPilotoMoto(p, t) {
   rotacionarOssoNoEspacoPersonagem(o.LeftForeArm, b.LeftForeArm, 0.35, 0.15, 0);
   rotacionarOssoNoEspacoPersonagem(o.RightForeArm, b.RightForeArm, 0.35, -0.15, 0);
 
-  rotacionarOssoNoEspacoPersonagem(o.Head, b.Head, p.cabeca.rotation.x, p.cabeca.rotation.y, 0);
+  if (o.Head && b.Head) {
+    rotacionarOssoNoEspacoPersonagem(o.Head, b.Head, p.cabeca.rotation.x, p.cabeca.rotation.y, 0);
+  }
   p.raiz.updateMatrixWorld(true);
 }
 
-function atualizarAcessorio(p, andando, freq, t) {
+function atualizarAcessorio(p) {
   const o = p.ossos;
   if (p.comLanterna && p.grupoLanterna && o.RightHand) {
     o.RightHand.getWorldPosition(_posMao);
@@ -490,15 +470,19 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5, pesoSuave = 1.
     p.mixer.setTime(t * vel);
   }
 
-  if (p.comLanterna) {
+  if (p.comLanterna && o.RightArm && b.RightArm) {
     const bal = Math.sin(t * freq) * 0.03;
     rotacionarOssoNoEspacoPersonagem(o.RightArm, b.RightArm, 0.45 + bal, -0.10, -0.05);
-    rotacionarOssoNoEspacoPersonagem(o.RightForeArm, b.RightForeArm, 1.15, -0.18, 0.08);
+    if (o.RightForeArm && b.RightForeArm) {
+      rotacionarOssoNoEspacoPersonagem(o.RightForeArm, b.RightForeArm, 1.15, -0.18, 0.08);
+    }
   }
 
-  const baseHead = p.mixer ? o.Head.quaternion.clone() : b.Head;
-  rotacionarOssoNoEspacoPersonagem(o.Head, baseHead, p.cabeca.rotation.x, p.cabeca.rotation.y, 0);
+  const baseHead = (p.mixer && o.Head) ? o.Head.quaternion.clone() : b.Head;
+  if (o.Head && baseHead) {
+    rotacionarOssoNoEspacoPersonagem(o.Head, baseHead, p.cabeca.rotation.x, p.cabeca.rotation.y, 0);
+  }
   p.raiz.updateMatrixWorld(true);
-  atualizarAcessorio(p, andando, freq, t);
+  atualizarAcessorio(p);
   return 0;
 }
