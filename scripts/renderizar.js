@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import puppeteer from "puppeteer";
+import { garantirSonsBase } from "./gerar-sfx-base.js";
 
 const episodio = process.argv[2] || "ep01";
 const raiz = process.cwd();
@@ -12,9 +13,25 @@ if (!fs.existsSync(caminhoRoteiro)) {
   throw new Error(`Roteiro nao encontrado: ${caminhoRoteiro}`);
 }
 
+garantirSonsBase(raiz);
+
 const roteiro = JSON.parse(fs.readFileSync(caminhoRoteiro, "utf8"));
 const fps = roteiro.fps || 30;
-const totalFrames = Math.ceil(roteiro.duracaoTotal * fps);
+
+// Verifica se ha timestamps externos para ajustar a duracao automaticamente
+let duracaoTotal = roteiro.duracaoTotal || 12;
+const caminhoTimestamps = path.join(raiz, "audio", `${episodio}.timestamps.json`);
+if (fs.existsSync(caminhoTimestamps)) {
+  const ts = JSON.parse(fs.readFileSync(caminhoTimestamps, "utf8"));
+  if (Array.isArray(ts) && ts.length > 0) {
+    const ultimoFim = ts[ts.length - 1].end || ts[ts.length - 1].fim;
+    if (ultimoFim && ultimoFim > duracaoTotal) {
+      duracaoTotal = Math.ceil(ultimoFim + 0.8);
+    }
+  }
+}
+
+const totalFrames = Math.ceil(duracaoTotal * fps);
 const tmpDir = path.join(raiz, "out", `tmp_render_${episodio}`);
 fs.mkdirSync(tmpDir, { recursive: true });
 
@@ -59,7 +76,7 @@ try {
   await page.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
   await page.goto(`http://127.0.0.1:${port}/engine/palco.html`, { waitUntil: "networkidle0" });
   await page.waitForFunction(() => window.motorPronto === true);
-  await page.evaluate((dados) => window.carregarRoteiro(dados), roteiro);
+  await page.evaluate((dados) => window.carregarRoteiro(dados), { ...roteiro, duracaoTotal });
 
   for (let f = 0; f < totalFrames; f++) {
     const tempo = f / fps;
@@ -69,24 +86,90 @@ try {
   }
 
   const saidaMp4 = path.join(raiz, "out", `${episodio}.mp4`);
-  const audioMp3 = path.join(raiz, "audio", `${episodio}.mp3`);
-  const audioWav = path.join(raiz, "audio", `${episodio}.wav`);
-  const audioEncontrado = fs.existsSync(audioMp3) ? audioMp3 : (fs.existsSync(audioWav) ? audioWav : null);
-
   const argsFfmpeg = [
     "-y",
     "-framerate", String(fps),
     "-i", path.join(tmpDir, "frame_%05d.png")
   ];
 
-  if (audioEncontrado) {
-    argsFfmpeg.push("-i", audioEncontrado, "-c:a", "aac", "-shortest");
+  // Monta trilha, narracao e gatilhos de SFX dinamicamente
+  const filtros = [];
+  const canaisMix = [];
+  let inputIdx = 1;
+
+  const audioMp3 = path.join(raiz, "audio", `${episodio}.mp3`);
+  const audioWav = path.join(raiz, "audio", `${episodio}.wav`);
+  const narracao = fs.existsSync(audioMp3) ? audioMp3 : (fs.existsSync(audioWav) ? audioWav : null);
+
+  if (narracao) {
+    argsFfmpeg.push("-i", narracao);
+    filtros.push(`[${inputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=1.15,asplit=2[narr][narr_sc]`);
+    canaisMix.push("[narr]");
+    inputIdx++;
   }
 
-  argsFfmpeg.push("-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", saidaMp4);
-  execFileSync("ffmpeg", argsFfmpeg, { stdio: "inherit" });
+  const nomeTrilha = roteiro.trilha || "trilha.mp3";
+  const caminhoTrilha = path.join(raiz, "audio", nomeTrilha);
+  if (fs.existsSync(caminhoTrilha)) {
+    argsFfmpeg.push("-stream_loop", "-1", "-i", caminhoTrilha);
+    const fadeInicio = Math.max(0, duracaoTotal - 1.5).toFixed(2);
+    if (narracao) {
+      filtros.push(`[${inputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=0.32,afade=t=out:st=${fadeInicio}:d=1.5[trilha_raw]`);
+      filtros.push(`[trilha_raw][narr_sc]sidechaincompress=threshold=0.03:ratio=6:attack=40:release=350[trilha]`);
+    } else {
+      filtros.push(`[${inputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=0.38,afade=t=out:st=${fadeInicio}:d=1.5[trilha]`);
+    }
+    canaisMix.push("[trilha]");
+    inputIdx++;
+  }
 
-  console.log(`Video renderizado com sucesso: ${saidaMp4}`);
+  // Coleta todos os gatilhos de SFX das cenas
+  const listaSfx = [];
+  for (const cena of (roteiro.cenas || [])) {
+    for (const item of (cena.sfx || [])) {
+      const arquivoSfx = path.join(raiz, "audio", "sfx", item.som);
+      if (fs.existsSync(arquivoSfx)) {
+        listaSfx.push({
+          arquivo: arquivoSfx,
+          delayMs: Math.max(0, Math.round((item.em ?? cena.inicio) * 1000)),
+          volume: item.volume ?? 0.9
+        });
+      }
+    }
+  }
+
+  listaSfx.forEach((sfx, idxSfx) => {
+    argsFfmpeg.push("-i", sfx.arquivo);
+    const label = `sfx_${idxSfx}`;
+    filtros.push(`[${inputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,adelay=${sfx.delayMs}|${sfx.delayMs},volume=${sfx.volume}[${label}]`);
+    canaisMix.push(`[${label}]`);
+    inputIdx++;
+  });
+
+  if (canaisMix.length > 0) {
+    if (canaisMix.length === 1) {
+      const unica = canaisMix[0].replace("[", "").replace("]", "");
+      filtros.push(`[${unica}]apad,atrim=0:${duracaoTotal}[aout]`);
+    } else {
+      filtros.push(`${canaisMix.join("")}amix=inputs=${canaisMix.length}:duration=longest:normalize=0,apad,atrim=0:${duracaoTotal}[aout]`);
+    }
+    argsFfmpeg.push(
+      "-filter_complex", filtros.join(";"),
+      "-map", "0:v",
+      "-map", "[aout]",
+      "-c:v", "libx264",
+      "-pix_fmt", "yuv420p",
+      "-c:a", "aac",
+      "-b:a", "192k",
+      "-movflags", "+faststart",
+      saidaMp4
+    );
+  } else {
+    argsFfmpeg.push("-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", saidaMp4);
+  }
+
+  execFileSync("ffmpeg", argsFfmpeg, { stdio: "inherit" });
+  console.log(`Video renderizado com audio mixado: ${saidaMp4}`);
 } finally {
   await browser.close();
   server.close();
