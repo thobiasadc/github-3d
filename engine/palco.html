@@ -179,6 +179,14 @@
   </script>
 </head>
 <body>
+<script>
+  window.addEventListener("error", (e) => {
+    const div = document.createElement("div");
+    div.style.cssText = "position:fixed;top:10px;left:10px;right:10px;z-index:99999;background:#7f1d1d;color:#fff;padding:12px;font:14px monospace;border-radius:6px;";
+    div.textContent = "ERRO NO PALCO: " + (e.message || e.error);
+    document.body.appendChild(div);
+  });
+</script>
   <div id="hud-preview">
     <div class="linha-controle">
       <button id="btn-play">Pausar</button>
