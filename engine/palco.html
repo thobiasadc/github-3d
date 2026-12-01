@@ -101,15 +101,23 @@
       top: 14px;
       left: 14px;
       z-index: 20;
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(15, 23, 42, 0.94);
       border: 1px solid #334155;
       border-radius: 8px;
       padding: 10px 14px;
       color: #f8fafc;
-      font-size: 13px;
+      font-size: 12px;
       gap: 10px;
+      flex-wrap: wrap;
+      max-width: 340px;
       align-items: center;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+    }
+    #hud-preview .linha-controle {
+      display: flex;
+      width: 100%;
+      gap: 8px;
+      align-items: center;
     }
     #hud-preview button {
       background: #dc2626;
@@ -118,10 +126,22 @@
       border-radius: 4px;
       padding: 5px 10px;
       font-weight: bold;
+      font-size: 12px;
       cursor: pointer;
     }
+    #hud-preview button.btn-ferramenta {
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      flex: 1;
+    }
+    #hud-preview button.btn-ferramenta.ativo {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
     #hud-preview input[type="range"] {
-      width: 140px;
+      flex: 1;
       accent-color: #dc2626;
       cursor: pointer;
     }
@@ -129,9 +149,15 @@
 </head>
 <body>
   <div id="hud-preview">
-    <button id="btn-play">Pausar</button>
-    <input id="barra-tempo" type="range" min="0" max="15" step="0.05" value="0" />
-    <span id="texto-tempo">0.0s / 15.0s</span>
+    <div class="linha-controle">
+      <button id="btn-play">Pausar</button>
+      <input id="barra-tempo" type="range" min="0" max="19.5" step="0.05" value="0" />
+      <span id="texto-tempo">0.0s</span>
+    </div>
+    <div class="linha-controle">
+      <button id="btn-terror" class="btn-ferramenta">Terror FX: ON</button>
+      <button id="btn-luz" class="btn-ferramenta">Luz Estúdio: OFF</button>
+    </div>
   </div>
 
   <div id="palco-container">
@@ -188,6 +214,16 @@
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(48, container.clientWidth / container.clientHeight, 0.1, 120);
 
+    // Luz auxiliar exclusiva para inspecao no preview (invisivel no render final)
+    const luzInspecao = new THREE.HemisphereLight(0xf8fafc, 0x64748b, 1.85);
+    luzInspecao.visible = false;
+    scene.add(luzInspecao);
+
+    const estadoInspecao = {
+      desativarTerrorFx: false,
+      clarearCena: false
+    };
+
     window.addEventListener("resize", () => {
       camera.aspect = container.clientWidth / container.clientHeight;
       camera.updateProjectionMatrix();
@@ -234,12 +270,13 @@
     let roteiroAtual = {
       cenario: "estrada_sertao",
       estilo: "vhs",
-      duracaoTotal: 15,
+      duracaoTotal: 19.5,
       cenas: [
-        { inicio: 0, fim: 4, camera: "camera_ombro", expressao: "neutro", legenda: "02:14 - A ESTRADA PARA O SITIO" },
-        { inicio: 4, fim: 8, camera: "angulo_baixo_vulto", andando: false, expressao: "assustado", legenda: "ALGO OBSERVAVA ENTRE AS ARVORES" },
-        { inicio: 8, fim: 11.5, camera: "dolly_zoom", andando: false, expressao: "assustado", legenda: "ELE NAO ESTAVA SOZINHO" },
-        { inicio: 11.5, fim: 15, camera: "close_cabana", expressao: "tenso", legenda: "A LUZ VERMELHA AINDA ESTAVA ACESA" }
+        { inicio: 0, fim: 4, camera: "vista_aerea", expressao: "neutro", legenda: "02:14 - A ESTRADA PARA O SITIO" },
+        { inicio: 4, fim: 8.5, camera: "corpo_inteiro", expressao: "neutro", legenda: "NINGUEM PASSAVA POR ALI DE MADRUGADA" },
+        { inicio: 8.5, fim: 12.5, camera: "angulo_baixo_vulto", andando: false, expressao: "assustado", legenda: "ALGO OBSERVAVA ENTRE AS ARVORES" },
+        { inicio: 12.5, fim: 16, camera: "dolly_zoom", andando: false, expressao: "assustado", legenda: "ELE NAO ESTAVA SOZINHO" },
+        { inicio: 16, fim: 19.5, camera: "close_cabana", expressao: "tenso", legenda: "A LUZ VERMELHA AINDA ESTAVA ACESA" }
       ]
     };
 
@@ -247,7 +284,7 @@
       roteiroAtual = novoRoteiro;
       garantirCenario(roteiroAtual.cenario);
       const barra = document.getElementById("barra-tempo");
-      if (barra) barra.max = String(roteiroAtual.duracaoTotal || 15);
+      if (barra) barra.max = String(roteiroAtual.duracaoTotal || 19.5);
     };
 
     window.renderizarInstante = (t) => {
@@ -259,17 +296,35 @@
       document.getElementById("legenda-cena").textContent = cena.legenda || "";
 
       const ehVhs = roteiroAtual.estilo === "vhs";
-      document.getElementById("hud-vhs").style.display = ehVhs ? "flex" : "none";
-      document.getElementById("scanlines").style.display = ehVhs ? "block" : "none";
-      if (ehVhs) {
+      const esconderFx = !navigator.webdriver && estadoInspecao.desativarTerrorFx;
+
+      document.getElementById("vinheta").style.display = esconderFx ? "none" : "block";
+      grainCanvas.style.display = esconderFx ? "none" : "block";
+      document.getElementById("hud-vhs").style.display = (ehVhs && !esconderFx) ? "flex" : "none";
+      document.getElementById("scanlines").style.display = (ehVhs && !esconderFx) ? "block" : "none";
+      renderer.domElement.style.filter = esconderFx ? "none" : "contrast(1.12) saturate(0.88)";
+
+      if (ehVhs && !esconderFx) {
         const seg = Math.floor(t);
         const ss = String(seg % 60).padStart(2, "0");
         document.getElementById("relogio-vhs").textContent = `02:14:${ss}`;
         document.getElementById("ponto-rec").style.opacity = Math.sin(t * 6) > 0 ? "1" : "0.2";
       }
 
-      atualizarFilmGrain(t);
+      if (!esconderFx) {
+        atualizarFilmGrain(t);
+      }
+
       cenarioAtual.atualizar(t, cena, { protagonista, vulto }, camera);
+
+      // Aplica iluminacao de inspecao apenas no preview quando ativada
+      const modoClaro = !navigator.webdriver && estadoInspecao.clarearCena;
+      luzInspecao.visible = modoClaro;
+      renderer.toneMappingExposure = modoClaro ? 1.65 : 1.15;
+      if (modoClaro && scene.fog) {
+        scene.fog.density = 0.004;
+      }
+
       renderer.render(scene, camera);
       return true;
     };
@@ -280,6 +335,8 @@
     if (!navigator.webdriver) {
       const hud = document.getElementById("hud-preview");
       const btnPlay = document.getElementById("btn-play");
+      const btnTerror = document.getElementById("btn-terror");
+      const btnLuz = document.getElementById("btn-luz");
       const barra = document.getElementById("barra-tempo");
       const textoTempo = document.getElementById("texto-tempo");
       hud.style.display = "flex";
@@ -304,23 +361,39 @@
         ultimoTick = performance.now();
       });
 
+      btnTerror.addEventListener("click", () => {
+        estadoInspecao.desativarTerrorFx = !estadoInspecao.desativarTerrorFx;
+        const ligado = !estadoInspecao.desativarTerrorFx;
+        btnTerror.textContent = ligado ? "Terror FX: ON" : "Terror FX: OFF";
+        btnTerror.classList.toggle("ativo", !ligado);
+        window.renderizarInstante(tempoAtual);
+      });
+
+      btnLuz.addEventListener("click", () => {
+        estadoInspecao.clarearCena = !estadoInspecao.clarearCena;
+        const claro = estadoInspecao.clarearCena;
+        btnLuz.textContent = claro ? "Luz Estúdio: ON" : "Luz Estúdio: OFF";
+        btnLuz.classList.toggle("ativo", claro);
+        window.renderizarInstante(tempoAtual);
+      });
+
       barra.addEventListener("input", () => {
         tempoAtual = parseFloat(barra.value);
         window.renderizarInstante(tempoAtual);
-        const dur = roteiroAtual.duracaoTotal || 15;
-        textoTempo.textContent = `${tempoAtual.toFixed(1)}s / ${dur.toFixed(1)}s`;
+        const dur = roteiroAtual.duracaoTotal || 19.5;
+        textoTempo.textContent = `${tempoAtual.toFixed(1)}s`;
       });
 
       function loopPreview(agora) {
         const dt = (agora - ultimoTick) / 1000;
         ultimoTick = agora;
-        const dur = roteiroAtual.duracaoTotal || 15;
+        const dur = roteiroAtual.duracaoTotal || 19.5;
 
         if (tocando) {
           tempoAtual += dt;
           if (tempoAtual >= dur) tempoAtual = 0;
           barra.value = String(tempoAtual);
-          textoTempo.textContent = `${tempoAtual.toFixed(1)}s / ${dur.toFixed(1)}s`;
+          textoTempo.textContent = `${tempoAtual.toFixed(1)}s`;
           window.renderizarInstante(tempoAtual);
         }
         requestAnimationFrame(loopPreview);
