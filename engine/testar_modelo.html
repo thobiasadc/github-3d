@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Inspetor de Modelo GLB</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #090d16; color: #f8fafc; font-family: "Courier New", monospace; overflow: hidden; }
+    #painel {
+      position: fixed; top: 14px; left: 14px; z-index: 10;
+      background: rgba(15, 23, 42, 0.94); border: 1px solid #334155;
+      border-radius: 8px; padding: 12px 14px; width: 320px; font-size: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    select, button {
+      background: #1e293b; color: #f8fafc; border: 1px solid #475569;
+      border-radius: 4px; padding: 6px 8px; font-family: inherit; font-size: 12px; cursor: pointer;
+    }
+    button.ativo { background: #0284c7; border-color: #38bdf8; }
+    #info { color: #94a3b8; line-height: 1.45; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/addons/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="painel">
+    <strong>INSPETOR DE MODELO .GLB</strong>
+    <div id="info">Carregando modelo...</div>
+    <label>Animação embutida:</label>
+    <select id="select-anim"><option value="-1">Nenhuma (Pose estática)</option></select>
+    <button id="btn-girar">Girar 180° (Testar frente)</button>
+    <button id="btn-terror">Clima Noturno / Lanterna: OFF</button>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x111827);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(1.6, 1.5, 3.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0.9, 0);
+    controls.update();
+
+    // Grade de referencia (1 quadrado = 1 metro; altura humana padrao ~ 1.8m)
+    const grid = new THREE.GridHelper(6, 6, 0x38bdf8, 0x1e293b);
+    scene.add(grid);
+
+    const luzEstudio = new THREE.HemisphereLight(0xffffff, 0x334155, 1.8);
+    const luzDir = new THREE.DirectionalLight(0xffffff, 1.4);
+    luzDir.position.set(3, 5, 4);
+    luzDir.castShadow = true;
+    const luzLanterna = new THREE.SpotLight(0xe0f2fe, 45, 15, Math.PI / 5, 0.45);
+    luzLanterna.position.set(0.6, 1.4, -2.5);
+    luzLanterna.visible = false;
+    scene.add(luzEstudio, luzDir, luzLanterna);
+
+    const params = new URLSearchParams(window.location.search);
+    const arquivo = params.get("modelo") || "protagonista.glb";
+    const info = document.getElementById("info");
+    const selectAnim = document.getElementById("select-anim");
+
+    let modeloRaiz = null;
+    let mixer = null;
+    let acaoAtual = null;
+    let clipes = [];
+
+    const loader = new GLTFLoader();
+    loader.load(
+      `/assets/personagens/${arquivo}`,
+      (gltf) => {
+        modeloRaiz = gltf.scene;
+
+        // Normaliza altura para 1.80m e apoia os pes em y = 0
+        const box = new THREE.Box3().setFromObject(modeloRaiz);
+        const tamanho = box.getSize(new THREE.Vector3());
+        const escala = 1.80 / (tamanho.y || 1);
+        modeloRaiz.scale.setScalar(escala);
+
+        const boxAjustada = new THREE.Box3().setFromObject(modeloRaiz);
+        const centro = boxAjustada.getCenter(new THREE.Vector3());
+        modeloRaiz.position.set(-centro.x, -boxAjustada.min.y, -centro.z);
+
+        let triangulos = 0;
+        modeloRaiz.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+            if (obj.geometry) {
+              const idx = obj.geometry.index;
+              triangulos += idx ? idx.count / 3 : obj.geometry.attributes.position.count / 3;
+            }
+          }
+        });
+
+        scene.add(modeloRaiz);
+
+        clipes = gltf.animations || [];
+        info.innerHTML = `Arquivo: <b>${arquivo}</b><br>Triângulos: <b>${Math.round(triangulos)}</b><br>Animações: <b>${clipes.length}</b>`;
+
+        if (clipes.length > 0) {
+          mixer = new THREE.AnimationMixer(modeloRaiz);
+          clipes.forEach((clip, i) => {
+            const opt = document.createElement("option");
+            opt.value = String(i);
+            opt.textContent = `${clip.name || "Anim_" + i} (${clip.duration.toFixed(1)}s)`;
+            selectAnim.appendChild(opt);
+          });
+          selectAnim.value = "0";
+          acaoAtual = mixer.clipAction(clipes[0]);
+          acaoAtual.play();
+        }
+      },
+      undefined,
+      (err) => {
+        info.innerHTML = `<span style="color:#f87171">Não encontrei <b>assets/personagens/${arquivo}</b>.<br>Mova o arquivo para essa pasta e recarregue.</span>`;
+        console.error(err);
+      }
+    );
+
+    selectAnim.addEventListener("change", () => {
+      if (!mixer) return;
+      if (acaoAtual) acaoAtual.stop();
+      const idx = parseInt(selectAnim.value, 10);
+      if (idx >= 0 && clipes[idx]) {
+        acaoAtual = mixer.clipAction(clipes[idx]);
+        acaoAtual.play();
+      }
+    });
+
+    document.getElementById("btn-girar").addEventListener("click", () => {
+      if (modeloRaiz) modeloRaiz.rotation.y += Math.PI;
+    });
+
+    let modoTerror = false;
+    document.getElementById("btn-terror").addEventListener("click", (e) => {
+      modoTerror = !modoTerror;
+      e.target.textContent = modoTerror ? "Clima Noturno / Lanterna: ON" : "Clima Noturno / Lanterna: OFF";
+      e.target.classList.toggle("ativo", modoTerror);
+      luzEstudio.intensity = modoTerror ? 0.35 : 1.8;
+      luzDir.intensity = modoTerror ? 0.25 : 1.4;
+      luzLanterna.visible = modoTerror;
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    function loop() {
+      const dt = clock.getDelta();
+      if (mixer) mixer.update(dt);
+      renderer.render(scene, camera);
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
