@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Estudio de Personagens - github-3d</title>
+  <style>
+    html, body { margin: 0; padding: 0; overflow: hidden; background: #0b1120; font-family: monospace; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    #hud {
+      position: fixed; bottom: 18px; left: 0; right: 0;
+      display: flex; justify-content: space-around;
+      color: #e2e8f0; font-size: 20px; font-weight: bold;
+      text-shadow: 0 2px 8px #000; pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <span>PROTAGONISTA (1.80m)</span>
+    <span>MULHER (1.65m)</span>
+    <span>CRIATURA (2.35m)</span>
+  </div>
+  <script type="module">
+    import * as THREE from "/node_modules/three/build/three.module.js";
+    import {
+      criarPersonagem,
+      aplicarPosturaParada,
+      animarCaminhada,
+      animarFiguraAgachada
+    } from "/engine/personagens.js";
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(1);
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+    scene.fog = new THREE.FogExp2(0x0f172a, 0.035);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 1.55, 6.2);
+    camera.lookAt(0, 1.05, 0);
+
+    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.4));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.0);
+    keyLight.position.set(3.5, 6.0, 5.0);
+    keyLight.castShadow = true;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
+    rimLight.position.set(-4.0, 3.5, -4.0);
+    scene.add(rimLight);
+
+    const piso = new THREE.Mesh(
+      new THREE.CircleGeometry(6.5, 32),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
+    );
+    piso.rotation.x = -Math.PI / 2;
+    piso.receiveShadow = true;
+    scene.add(piso);
+
+    const grid = new THREE.GridHelper(12, 24, 0x334155, 0x1e293b);
+    grid.position.y = 0.002;
+    scene.add(grid);
+
+    const protag = criarPersonagem({ tipo: "humano", modeloUrl: "/assets/personagens/protagonista.glb", scene });
+    const mulher = criarPersonagem({ tipo: "mulher", modeloUrl: "/assets/personagens/protagonista.glb", scene });
+    const criatura = criarPersonagem({ tipo: "criatura", modeloUrl: "/assets/personagens/protagonista.glb", scene });
+
+    protag.raiz.position.set(-1.75, 0, 0);
+    mulher.raiz.position.set(0.0, 0, 0);
+    criatura.raiz.position.set(1.75, 0, 0);
+
+    scene.add(protag.raiz, mulher.raiz, criatura.raiz);
+
+    await Promise.all([protag.pronto, mulher.pronto, criatura.pronto]);
+
+    window.renderizarEstudio = (modo = "padrao", angulo = 0) => {
+      protag.raiz.rotation.y = angulo;
+      mulher.raiz.rotation.y = angulo;
+      criatura.raiz.rotation.y = angulo;
+
+      if (modo === "acao") {
+        animarCaminhada(protag, 0.45, true, 6.5, 1.0);
+        animarFiguraAgachada(mulher, 0.45, 0.0);
+        aplicarPosturaParada(criatura, 0.45);
+      } else {
+        aplicarPosturaParada(protag, 0.0);
+        aplicarPosturaParada(mulher, 0.0);
+        aplicarPosturaParada(criatura, 0.0);
+      }
+
+      renderer.render(scene, camera);
+      return renderer.domElement.toDataURL("image/jpeg", 0.92);
+    };
+
+    window.renderizarEstudio("padrao", 0.25);
+    window.__ESTUDIO_PRONTO__ = true;
+  </script>
+</body>
+</html>

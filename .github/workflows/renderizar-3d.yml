@@ -51,6 +51,7 @@ jobs:
         if: github.event.inputs.modo != 'video'
         run: |
           mkdir -p out
+          node scripts/renderizar-estudio.js
           node scripts/gerar-folha.js ${{ github.event.inputs.episodio || 'ep01' }}
 
       - name: Renderizar Video Final
