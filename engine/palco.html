@@ -425,7 +425,7 @@
       return true;
     };
 
-    await protagonista.pronto;
+    await Promise.all([protagonista.pronto, vulto.pronto]);
     window.renderizarInstante(0);
     window.motorPronto = true;
 
