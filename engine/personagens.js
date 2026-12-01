@@ -5,6 +5,8 @@ const _qMundo = new THREE.Quaternion();
 const _qPai = new THREE.Quaternion();
 const _qLocal = new THREE.Quaternion();
 const _eulerTemp = new THREE.Euler();
+const _vLocalOsso = new THREE.Vector3();
+const _vAlvoPai = new THREE.Vector3();
 
 function rotacionarOssoNoEspacoPersonagem(osso, refQuat, rx, ry, rz) {
   if (!osso || !refQuat) return;
@@ -22,6 +24,70 @@ function rotacionarOssoNoEspacoPersonagem(osso, refQuat, rx, ry, rz) {
   } else {
     osso.quaternion.premultiply(_qMundo);
   }
+}
+
+// Alinha o eixo longitudinal de um osso (definido pelo vetor ate o osso filho)
+// diretamente com uma direcao no espaco mundial, anulando qualquer torcao da bind pose
+function apontarOssoParaDirecaoMundo(osso, ossoFilho, dirMundo) {
+  if (!osso || !ossoFilho || !osso.parent) return;
+  if (ossoFilho.position.lengthSq() < 1e-8) return;
+
+  osso.parent.updateWorldMatrix(true, false);
+  osso.parent.getWorldQuaternion(_qPai);
+
+  _vLocalOsso.copy(ossoFilho.position).normalize();
+  _vAlvoPai.copy(dirMundo).normalize().applyQuaternion(_qPai.invert()).normalize();
+
+  osso.quaternion.setFromUnitVectors(_vLocalOsso, _vAlvoPai);
+}
+
+function criarTexturaBagIfood() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+
+  // Fundo vermelho iFood
+  ctx.fillStyle = "#ea1d2c";
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Bordas escuras de costura
+  ctx.fillStyle = "#18181b";
+  ctx.fillRect(0, 0, 512, 26);
+  ctx.fillRect(0, 486, 512, 26);
+
+  // Faixas refletivas superior e inferior
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillRect(0, 58, 512, 26);
+  ctx.fillRect(0, 428, 512, 26);
+
+  // Texto "iFood" em branco
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 136px Arial, Helvetica, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("iFood", 256, 232);
+
+  // Sorriso curvo caracteristico abaixo do texto
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 18;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(272, 268, 96, 0.22 * Math.PI, 0.78 * Math.PI);
+  ctx.stroke();
+
+  // Ponta da seta do sorriso
+  ctx.beginPath();
+  ctx.moveTo(334, 336);
+  ctx.lineTo(356, 314);
+  ctx.moveTo(334, 336);
+  ctx.lineTo(312, 326);
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 export function criarPersonagem({
@@ -141,7 +207,6 @@ export function criarPersonagem({
       (gltf) => {
         const cenaModelo = gltf.scene;
 
-        // Entregador com jaqueta escura; criatura em preto fosco
         const matCorpo = ehCriatura
           ? new THREE.MeshStandardMaterial({
               color: 0x05070c,
@@ -233,99 +298,51 @@ export function criarPersonagem({
 
           const invEscala = 1 / (escala * 69.18);
 
-          // Capacete de motoboy vermelho com viseira escura no entregador
-          if (!ehCriatura && personagem.ossos.Head) {
-            const matCasco = new THREE.MeshStandardMaterial({
-              color: 0xdc2626,
-              roughness: 0.32,
-              metalness: 0.25,
-              flatShading: true
-            });
-            const matViseira = new THREE.MeshStandardMaterial({
-              color: 0x090d16,
-              roughness: 0.15,
-              metalness: 0.8,
-              flatShading: true
-            });
-            const matFaixaCapacete = new THREE.MeshStandardMaterial({
-              color: 0xf8fafc,
-              roughness: 0.4,
-              flatShading: true
-            });
-
-            const capacete = new THREE.Group();
-            capacete.scale.setScalar(invEscala);
-
-            const casco = new THREE.Mesh(new THREE.DodecahedronGeometry(0.145, 1), matCasco);
-            casco.position.set(0, 0.095, -0.005);
-            casco.scale.set(0.95, 1.05, 1.08);
-
-            const queixeira = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.075, 0.14), matCasco);
-            queixeira.position.set(0, 0.025, 0.075);
-
-            // Viseira apontando para +Z (frente do GLTF)
-            const viseira = new THREE.Mesh(
-              new THREE.CylinderGeometry(0.138, 0.138, 0.075, 10, 1, false, -Math.PI * 0.36, Math.PI * 0.72),
-              matViseira
-            );
-            viseira.position.set(0, 0.088, 0.018);
-
-            const faixaCentral = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.22, 0.27), matFaixaCapacete);
-            faixaCentral.position.set(0, 0.115, -0.012);
-
-            capacete.add(casco, queixeira, viseira, faixaCentral);
-            personagem.ossos.Head.add(capacete);
-          }
-
-          // Bag térmica vermelha estilo iFood com faixas refletivas nas costas
+          // Bag termica vermelha com logo "iFood" nas costas do entregador (sem capacete)
           if (!ehCriatura && comMochila && personagem.ossos.Spine2) {
+            const texIfood = criarTexturaBagIfood();
+            const matLogoIfood = new THREE.MeshStandardMaterial({
+              map: texIfood,
+              roughness: 0.45,
+              metalness: 0.08
+            });
             const matBagVermelha = new THREE.MeshStandardMaterial({
-              color: 0xe11d48,
+              color: 0xea1d2c,
               roughness: 0.55,
               metalness: 0.08,
               flatShading: true
             });
             const matBagEscura = new THREE.MeshStandardMaterial({
-              color: 0x111827,
-              roughness: 0.8,
+              color: 0x18181b,
+              roughness: 0.85,
               flatShading: true
             });
-            const matRefletivo = new THREE.MeshStandardMaterial({
-              color: 0xe2e8f0,
-              emissive: 0x64748b,
-              emissiveIntensity: 0.45,
-              roughness: 0.3,
-              flatShading: true
-            });
+
+            // Materiais por face do cubo: [+X dir, -X esq, +Y topo, -Y base, +Z frente, -Z costas]
+            const materiaisCaixa = [
+              matLogoIfood,
+              matLogoIfood,
+              matBagEscura,
+              matBagEscura,
+              matBagVermelha,
+              matLogoIfood
+            ];
 
             const bag = new THREE.Group();
             bag.scale.setScalar(invEscala);
 
-            // Caixa térmica principal (-Z são as costas no espaço local do GLTF)
-            const caixa = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.42, 0.34), matBagVermelha);
+            const caixa = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.42, 0.34), materiaisCaixa);
             caixa.position.set(0, 0.09, -0.25);
 
-            // Tampa superior preta e zíper
-            const tampa = new THREE.Mesh(new THREE.BoxGeometry(0.395, 0.055, 0.355), matBagEscura);
+            const tampa = new THREE.Mesh(new THREE.BoxGeometry(0.395, 0.05, 0.355), matBagEscura);
             tampa.position.set(0, 0.30, -0.25);
 
-            // Faixas refletivas horizontais e verticais atrás e nas laterais
-            const faixaTraseira1 = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.032, 0.015), matRefletivo);
-            faixaTraseira1.position.set(0, 0.18, -0.422);
-
-            const faixaTraseira2 = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.032, 0.015), matRefletivo);
-            faixaTraseira2.position.set(0, 0.01, -0.422);
-
-            const detalheBranco = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.065, 0.016), matRefletivo);
-            detalheBranco.position.set(0, 0.095, -0.422);
-
-            // Alças nos ombros
             const alcaE = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.36, 0.14), matBagEscura);
             alcaE.position.set(-0.13, 0.11, -0.06);
             const alcaD = alcaE.clone();
             alcaD.position.x = 0.13;
 
-            bag.add(caixa, tampa, faixaTraseira1, faixaTraseira2, detalheBranco, alcaE, alcaD);
+            bag.add(caixa, tampa, alcaE, alcaD);
             personagem.ossos.Spine2.add(bag);
           }
 
@@ -376,7 +393,7 @@ export function aplicarExpressao(p) {
   const o = p.ossos;
   if (!o.Head) return;
   const baseHead = p.mixer ? o.Head.quaternion.clone() : p.bindPose.Head;
-  const tiltCriatura = p.ehCriatura ? 0.08 : 0;
+  const tiltCriatura = p.ehCriatura ? 0.07 : 0;
   rotacionarOssoNoEspacoPersonagem(o.Head, baseHead, p.cabeca.rotation.x, p.cabeca.rotation.y, tiltCriatura);
 }
 
@@ -385,6 +402,10 @@ const _posDedo = new THREE.Vector3();
 const _posCabeca = new THREE.Vector3();
 const _qDedoTemp = new THREE.Quaternion();
 const _eDedoTemp = new THREE.Euler();
+const _dirCima = new THREE.Vector3(0, 1, 0);
+const _dirBaixo = new THREE.Vector3(0, -1, 0);
+const _dirBracoE = new THREE.Vector3(0.08, -1, 0).normalize();
+const _dirBracoD = new THREE.Vector3(-0.08, -1, 0).normalize();
 
 export function animarCaminhada(p, t, andando = true, freq = 6.5) {
   const o = p.ossos;
@@ -392,22 +413,26 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5) {
   if (!o.Hips) return 0;
 
   if (p.ehCriatura) {
-    const resp = Math.sin(t * 1.6) * 0.015;
-    rotacionarOssoNoEspacoPersonagem(o.Hips, b.Hips, 0, 0, 0);
-    rotacionarOssoNoEspacoPersonagem(o.Spine, b.Spine, resp, 0, 0);
-    rotacionarOssoNoEspacoPersonagem(o.Spine1, b.Spine1, resp, 0, 0);
-    rotacionarOssoNoEspacoPersonagem(o.Spine2, b.Spine2, 0.06 + resp, 0, 0);
-    rotacionarOssoNoEspacoPersonagem(o.Neck, b.Neck, 0.05, 0, 0);
+    // Zera qualquer torcao assimetrica do quadril da bind pose
+    o.Hips.quaternion.set(0, 0, 0, 1);
 
-    rotacionarOssoNoEspacoPersonagem(o.LeftUpLeg, b.LeftUpLeg, -0.06, -0.18, 0.08);
-    rotacionarOssoNoEspacoPersonagem(o.RightUpLeg, b.RightUpLeg, 0.10, 0.05, -0.10);
-    rotacionarOssoNoEspacoPersonagem(o.LeftLeg, b.LeftLeg, 0.28, 0, 0);
-    rotacionarOssoNoEspacoPersonagem(o.RightLeg, b.RightLeg, 0.28, 0, 0);
+    // Alinha coluna, pernas e bracos perfeitamente na vertical (postura ereta e imovel)
+    const resp = Math.sin(t * 1.5) * 0.012;
+    apontarOssoParaDirecaoMundo(o.Spine, o.Spine1, new THREE.Vector3(0, 1, resp));
+    apontarOssoParaDirecaoMundo(o.Spine1, o.Spine2, new THREE.Vector3(0, 1, resp));
+    apontarOssoParaDirecaoMundo(o.Spine2, o.Neck, _dirCima);
+    apontarOssoParaDirecaoMundo(o.Neck, o.Head, _dirCima);
 
-    rotacionarOssoNoEspacoPersonagem(o.LeftArm, b.LeftArm, -0.35, 0, -0.05);
-    rotacionarOssoNoEspacoPersonagem(o.RightArm, b.RightArm, -0.35, 0, 0.05);
-    rotacionarOssoNoEspacoPersonagem(o.LeftForeArm, b.LeftForeArm, 0, 0, -0.36);
-    rotacionarOssoNoEspacoPersonagem(o.RightForeArm, b.RightForeArm, 0, 0, 0.36);
+    apontarOssoParaDirecaoMundo(o.LeftUpLeg, o.LeftLeg, _dirBaixo);
+    apontarOssoParaDirecaoMundo(o.RightUpLeg, o.RightLeg, _dirBaixo);
+    apontarOssoParaDirecaoMundo(o.LeftLeg, o.LeftFoot, _dirBaixo);
+    apontarOssoParaDirecaoMundo(o.RightLeg, o.RightFoot, _dirBaixo);
+
+    apontarOssoParaDirecaoMundo(o.LeftArm, o.LeftForeArm, _dirBracoE);
+    apontarOssoParaDirecaoMundo(o.RightArm, o.RightForeArm, _dirBracoD);
+    apontarOssoParaDirecaoMundo(o.LeftForeArm, o.LeftHand, _dirBaixo);
+    apontarOssoParaDirecaoMundo(o.RightForeArm, o.RightHand, _dirBaixo);
+
     if (o.LeftHand) o.LeftHand.scale.set(1.25, 1.38, 1.25);
     if (o.RightHand) o.RightHand.scale.set(1.25, 1.38, 1.25);
   } else if (p.mixer) {
@@ -450,7 +475,7 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5) {
   }
 
   const baseHead = p.mixer ? o.Head.quaternion.clone() : b.Head;
-  const tiltCriatura = p.ehCriatura ? 0.08 : 0;
+  const tiltCriatura = p.ehCriatura ? 0.07 : 0;
   rotacionarOssoNoEspacoPersonagem(o.Head, baseHead, p.cabeca.rotation.x, p.cabeca.rotation.y, tiltCriatura);
 
   p.raiz.updateMatrixWorld(true);

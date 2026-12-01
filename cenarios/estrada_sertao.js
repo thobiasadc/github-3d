@@ -117,7 +117,7 @@ export function criarCenarioEstradaSertao(scene) {
 
   criarMandacaru(-2.55, -4.5, 1.05, 0.4);
   criarMandacaru(2.75, -7.8, 1.20, 1.5);
-  criarMandacaru(-3.05, -13.1, 1.28, 0.2); // Cobertura parcial à frente do monstro
+  criarMandacaru(-3.45, -14.3, 1.25, 0.2); // Cobertura parcial à frente do monstro
   criarMandacaru(2.90, -16.8, 1.10, 2.3);
   criarMandacaru(-2.80, -20.5, 1.15, 1.1);
 
@@ -153,7 +153,7 @@ export function criarCenarioEstradaSertao(scene) {
 
   const arvores = [
     [-3.4, 1.5, 1.1, 0.3], [3.5, -2.5, 1.25, 1.2], [-3.8, -6.5, 1.3, 2.1],
-    [3.3, -9.5, 1.05, 0.8], [-3.25, -13.3, 1.45, 0.9], [3.8, -15.5, 1.2, 2.8],
+    [3.3, -9.5, 1.05, 0.8], [3.8, -15.5, 1.2, 2.8],
     [-3.7, -19.5, 1.15, 0.5], [3.4, -22.5, 1.35, 1.9], [-4.2, -25.5, 1.3, 2.4]
   ];
   arvores.forEach(([x, z, s, r]) => criarArvoreMorta(x, z, s, r));
@@ -245,7 +245,7 @@ export function criarCenarioEstradaSertao(scene) {
     aplicarExpressao(protagonista);
 
     // Monstro ereto parcialmente escondido atrás do tronco e do mandacaru (-3.55, -14.1)
-    vulto.raiz.position.set(-2.72, 0, -13.5);
+    vulto.raiz.position.set(-2.45, 0, -13.4);
     vulto.raiz.rotation.y = -1.05;
     animarCaminhada(vulto, t, false, 6.5);
     aplicarExpressao(vulto);
@@ -301,17 +301,17 @@ export function criarCenarioEstradaSertao(scene) {
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = intLanterna * 1.15;
         protagonista.alvoLanterna.position.set(
-          lerp(0, -2.72, fatorOlhar),
+          lerp(0, -2.45, fatorOlhar),
           lerp(0.35, 1.75, fatorOlhar),
-          lerp(zAtual - 7.5, -13.5, fatorOlhar)
+          lerp(zAtual - 7.5, -13.4, fatorOlhar)
         );
       }
       camX = lerp(1.35, 1.05, pSmooth);
       camY = 1.25;
       camZ = zAtual - 0.55;
-      alvoX = -2.45;
+      alvoX = -2.25;
       alvoY = 1.65;
-      alvoZ = -13.5;
+      alvoZ = -13.4;
       nivelTremor = 0.024;
     } else if (cena.camera === "dolly_zoom" || cena.camera === "close") {
       if (protagonista.lanterna) {
