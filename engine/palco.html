@@ -270,7 +270,7 @@
     });
 
     const _urlParams = new URLSearchParams(window.location.search);
-    const _modeloAlvo = _urlParams.get("modelo") || "protagonista2.glb";
+    const _modeloAlvo = _urlParams.get("modelo") || "protagonista.glb";
     const protagonista = criarPersonagem({
       modeloUrl: `/assets/personagens/${_modeloAlvo}`,
       corPele: 0xdba886,

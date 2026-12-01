@@ -1,5 +1,6 @@
 import * as THREE from "/node_modules/three/build/three.module.js";
 import { GLTFLoader } from "/node_modules/three/examples/jsm/loaders/GLTFLoader.js";
+import { FBXLoader } from "/node_modules/three/examples/jsm/loaders/FBXLoader.js";
 
 const _qMundo = new THREE.Quaternion();
 const _qPai = new THREE.Quaternion();
@@ -25,51 +26,45 @@ function rotacionarOssoNoEspacoPersonagem(osso, refQuat, rx, ry, rz) {
 }
 
 function normalizarNomeOsso(nomeBruto) {
-  const semPontos = nomeBruto.replace(/\./g, "");
-  const mapaMetarig = {
-    "spine_01": "Hips",
-    "spine001_02": "Spine",
-    "spine002_03": "Spine1",
-    "spine003_04": "Spine2",
-    "spine004_05": "Neck",
-    "spine005_06": "Neck2",
-    "spine006_07": "Head",
-    "spine006_end_029": "HeadTop_End",
-    "shoulderL_08": "LeftShoulder",
-    "upper_armL_09": "LeftArm",
-    "forearmL_010": "LeftForeArm",
-    "handL_011": "LeftHand",
-    "handL_end_030": "LeftHandEnd",
-    "shoulderR_012": "RightShoulder",
-    "upper_armR_013": "RightArm",
-    "forearmR_014": "RightForeArm",
-    "handR_015": "RightHand",
-    "handR_end_031": "RightHandEnd",
-    "thighL_00": "LeftUpLeg",
-    "shinL_020": "LeftLeg",
-    "footL_021": "LeftFoot",
-    "toeL_022": "LeftToe_End",
-    "thighR_024": "RightUpLeg",
-    "shinR_025": "RightLeg",
-    "footR_026": "RightFoot",
-    "toeR_027": "RightToe_End"
+  const limpo = nomeBruto.replace(/^mixamorig:?/i, "").replace(/\./g, "");
+  const mapaFbx = {
+    Abdomen: "Spine",
+    Torso: "Spine1",
+    Chest: "Spine2",
+    Head_end: "HeadTop_End",
+    ShoulderL: "LeftShoulder",
+    UpperArmL: "LeftArm",
+    LowerArmL: "LeftForeArm",
+    WristL: "LeftHand",
+    ShoulderR: "RightShoulder",
+    UpperArmR: "RightArm",
+    LowerArmR: "RightForeArm",
+    WristR: "RightHand",
+    UpperLegL: "LeftUpLeg",
+    LowerLegL: "LeftLeg",
+    LowerLegL_end: "LeftFoot",
+    FootL: "LeftFoot",
+    UpperLegR: "RightUpLeg",
+    LowerLegR: "RightLeg",
+    LowerLegR_end: "RightFoot",
+    FootR: "RightFoot"
   };
-  return mapaMetarig[semPontos] || semPontos.replace(/^mixamorig:?/i, "");
+  return mapaFbx[limpo] || limpo;
 }
 
 export function criarPersonagem({
   tipo = "humano",
-  modeloUrl = "/assets/personagens/protagonista2.glb",
+  modeloUrl = "/assets/personagens/protagonista.glb",
   corOlho = 0xff1e1e,
-  corRoupa = null,
+  corRoupa = 0x262b36,
   comLanterna = false,
+  preservarMateriais = true,
   alturaCustom = null,
   scene = null
 } = {}) {
   const ehCriatura = tipo === "criatura";
-  const ehMulher = tipo === "mulher";
-  const alturaAlvo = alturaCustom || (ehCriatura ? 2.35 : ehMulher ? 1.64 : 1.80);
-  const corPadrao = ehCriatura ? 0x05070c : ehMulher ? 0xcbd5e1 : 0x3b4859;
+  const ehFbx = /\.fbx$/i.test(modeloUrl);
+  const alturaAlvo = alturaCustom || (ehCriatura ? 2.35 : ehFbx ? 1.68 : 1.80);
 
   const raiz = new THREE.Group();
   const suporteModelo = new THREE.Group();
@@ -110,9 +105,9 @@ export function criarPersonagem({
   }
 
   const personagem = {
-    tipo,
+    tipo: ehCriatura ? "criatura_glb" : ehFbx ? "fbx" : "glb",
     ehCriatura,
-    ehMulher,
+    ehFbx,
     raiz,
     suporteModelo,
     cabeca: cabecaProxy,
@@ -129,22 +124,23 @@ export function criarPersonagem({
     baseX: 0,
     baseZ: 0,
     mixer: null,
-    acaoWalk: null,
+    acoes: {},
+    acaoAtivaNome: "",
     pronto: null
   };
 
-  const loader = new GLTFLoader();
+  const loader = ehFbx ? new FBXLoader() : new GLTFLoader();
   personagem.pronto = new Promise((resolve) => {
     loader.load(
       modeloUrl,
-      (gltf) => {
-        const cenaModelo = gltf.scene;
-        const clipes = gltf.animations || [];
+      (resultado) => {
+        const cenaModelo = ehFbx ? resultado : resultado.scene;
+        const clipes = resultado.animations || [];
 
-        const matCorpo = new THREE.MeshStandardMaterial({
-          color: corRoupa !== null ? corRoupa : corPadrao,
-          roughness: ehCriatura ? 0.92 : 0.72,
-          metalness: 0.08,
+        const matCriatura = new THREE.MeshStandardMaterial({
+          color: 0x05070c,
+          roughness: 0.92,
+          metalness: 0.04,
           flatShading: true
         });
 
@@ -153,7 +149,20 @@ export function criarPersonagem({
             obj.castShadow = true;
             obj.receiveShadow = true;
             obj.frustumCulled = false;
-            obj.material = matCorpo;
+
+            if (ehCriatura || !preservarMateriais) {
+              obj.material = matCriatura;
+            } else {
+              const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+              mats.forEach((m) => {
+                if (m) {
+                  m.side = THREE.DoubleSide;
+                  m.transparent = false;
+                  m.opacity = 1.0;
+                  m.needsUpdate = true;
+                }
+              });
+            }
           }
           if (obj.isBone) {
             const chave = normalizarNomeOsso(obj.name);
@@ -166,61 +175,49 @@ export function criarPersonagem({
 
         suporteModelo.add(cenaModelo);
 
-        if (!ehCriatura && !ehMulher && clipes.length > 0) {
+        if (!ehCriatura && clipes.length > 0) {
           const mixer = new THREE.AnimationMixer(cenaModelo);
           personagem.mixer = mixer;
-          personagem.acaoWalk = mixer.clipAction(clipes[0]);
+
+          const buscar = (re) => clipes.find((c) => re.test(c.name));
+          const mapa = {
+            idle: buscar(/\|idle(_neutral)?$/i) || clipes[0],
+            walk: buscar(/\|walk$/i) || clipes[0],
+            run: buscar(/\|run$/i) || clipes[0]
+          };
+
+          Object.entries(mapa).forEach(([k, clipe]) => {
+            if (clipe) {
+              personagem.acoes[k] = mixer.clipAction(clipe);
+            }
+          });
         }
 
+        // Mede altura real pelos ossos no espaco mundial (funciona tanto em metros quanto centimetros)
         suporteModelo.updateMatrixWorld(true);
-        const boxInicial = new THREE.Box3().setFromObject(cenaModelo);
-        const tamBox = boxInicial.getSize(new THREE.Vector3());
-        const escala = alturaAlvo / (tamBox.y || 1);
+        const posTopo = new THREE.Vector3();
+        const posPe = new THREE.Vector3();
+        const ossoTopo = personagem.ossos.HeadTop_End || personagem.ossos.Head;
+        const ossoPe = personagem.ossos.LeftToe_End || personagem.ossos.LeftFoot;
 
-        if (ehCriatura) {
-          cenaModelo.scale.set(escala * 0.84, escala, escala * 0.84);
-        } else if (ehMulher) {
-          cenaModelo.scale.set(escala * 0.86, escala, escala * 0.86);
-        } else {
+        if (ossoTopo && ossoPe) {
+          ossoTopo.getWorldPosition(posTopo);
+          ossoPe.getWorldPosition(posPe);
+          const altOssos = Math.max(0.05, Math.abs(posTopo.y - posPe.y));
+          const escala = alturaAlvo / altOssos;
           cenaModelo.scale.setScalar(escala);
-        }
 
-        suporteModelo.updateMatrixWorld(true);
-        const boxFinal = new THREE.Box3().setFromObject(cenaModelo);
-        const centroFinal = boxFinal.getCenter(new THREE.Vector3());
-
-        personagem.baseX = cenaModelo.position.x - centroFinal.x;
-        personagem.baseY = cenaModelo.position.y - boxFinal.min.y;
-        personagem.baseZ = cenaModelo.position.z - centroFinal.z;
-        cenaModelo.position.set(personagem.baseX, personagem.baseY, personagem.baseZ);
-
-        // Cabelo escuro e vestido na variacao "mulher" (acoplados ao suporteModelo para evitar distorcao de ossos)
-        if (ehMulher) {
-          const matCabelo = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.88, flatShading: true });
-          const matVestido = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.82, flatShading: true });
-
-          if (personagem.ossos.Head) {
-            const invEscala = 1 / (escala * 324.53);
-            const cabelo = new THREE.Group();
-            cabelo.scale.setScalar(invEscala);
-            const topo = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 8), matCabelo);
-            topo.position.set(0, 0.14, -0.02);
-            const cauda = new THREE.Mesh(new THREE.ConeGeometry(0.135, 0.42, 8), matCabelo);
-            cauda.position.set(0, -0.04, -0.10);
-            cauda.rotation.x = 0.22;
-            cabelo.add(topo, cauda);
-            personagem.ossos.Head.add(cabelo);
-          }
-
+          suporteModelo.updateMatrixWorld(true);
+          ossoPe.getWorldPosition(posPe);
+          const posQuadril = new THREE.Vector3();
           if (personagem.ossos.Hips) {
-            const invEscala = 1 / (escala * 324.53);
-            const vestido = new THREE.Group();
-            vestido.scale.setScalar(invEscala);
-            const saia = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.23, 0.44, 10), matVestido);
-            saia.position.set(0, -0.12, 0);
-            vestido.add(saia);
-            personagem.ossos.Hips.add(vestido);
+            personagem.ossos.Hips.getWorldPosition(posQuadril);
           }
+
+          personagem.baseX = -posQuadril.x;
+          personagem.baseY = -posPe.y + 0.015;
+          personagem.baseZ = -posQuadril.z;
+          cenaModelo.position.set(personagem.baseX, personagem.baseY, personagem.baseZ);
         }
 
         aplicarPosturaParada(personagem, 0);
@@ -255,7 +252,7 @@ export function aplicarExpressao(p) {
 const _posMao = new THREE.Vector3();
 const _posCabeca = new THREE.Vector3();
 
-// Restaura a bindPose ereta natural (sem torcer ossos do metarig)
+// Restaura a bindPose ereta natural (trava pernas e elimina o bug de "andar parado")
 export function aplicarPosturaParada(p, t) {
   const o = p.ossos;
   const b = p.bindPose;
@@ -264,6 +261,7 @@ export function aplicarPosturaParada(p, t) {
 
   if (p.mixer) {
     p.mixer.stopAllAction();
+    p.acaoAtivaNome = "";
   }
 
   Object.entries(b).forEach(([nome, quat]) => {
@@ -272,7 +270,7 @@ export function aplicarPosturaParada(p, t) {
 
   modelo.position.set(p.baseX, p.baseY, p.baseZ);
 
-  const resp = Math.sin(t * 2.0) * 0.015;
+  const resp = Math.sin(t * 2.0) * 0.014;
   if (o.Spine && b.Spine) rotacionarOssoNoEspacoPersonagem(o.Spine, b.Spine, resp, 0, 0);
   if (o.Spine1 && b.Spine1) rotacionarOssoNoEspacoPersonagem(o.Spine1, b.Spine1, resp * 0.8, 0, 0);
 
@@ -284,12 +282,17 @@ export function aplicarPosturaParada(p, t) {
   atualizarAcessorio(p);
 }
 
-// Pose da mulher usando rotacoes limpas sobre a bindPose: agachada chorando -> levantando sem apoiar as maos
+// Pose da mulher.fbx: agachada chorando na beira da cerca -> levantando sem apoiar as maos
 export function animarFiguraAgachada(p, t, progressoLevantar = 0) {
   const o = p.ossos;
   const b = p.bindPose;
   const modelo = p.suporteModelo.children[0];
   if (!o.Hips || !modelo) return;
+
+  if (p.mixer) {
+    p.mixer.stopAllAction();
+    p.acaoAtivaNome = "";
+  }
 
   const u = Math.max(0, Math.min(1, progressoLevantar));
   const agachado = 1 - u;
@@ -299,27 +302,22 @@ export function animarFiguraAgachada(p, t, progressoLevantar = 0) {
     if (o[nome]) o[nome].quaternion.copy(quat);
   });
 
-  // Abaixa o quadril ate o chao quando agachada e sobe devagar
-  modelo.position.set(p.baseX, p.baseY - agachado * 0.58, p.baseZ);
+  modelo.position.set(p.baseX, p.baseY - agachado * 0.56, p.baseZ);
 
-  // Dobra coxas e joelhos (relativo a bindPose)
   if (o.LeftUpLeg && b.LeftUpLeg) rotacionarOssoNoEspacoPersonagem(o.LeftUpLeg, b.LeftUpLeg, agachado * 1.45, -agachado * 0.12, 0);
   if (o.RightUpLeg && b.RightUpLeg) rotacionarOssoNoEspacoPersonagem(o.RightUpLeg, b.RightUpLeg, agachado * 1.45, agachado * 0.12, 0);
   if (o.LeftLeg && b.LeftLeg) rotacionarOssoNoEspacoPersonagem(o.LeftLeg, b.LeftLeg, -agachado * 2.10, 0, 0);
   if (o.RightLeg && b.RightLeg) rotacionarOssoNoEspacoPersonagem(o.RightLeg, b.RightLeg, -agachado * 2.10, 0, 0);
 
-  // Tronco encolhido sobre os joelhos -> ereto ao levantar
   if (o.Spine && b.Spine) rotacionarOssoNoEspacoPersonagem(o.Spine, b.Spine, agachado * 0.35 + choro, 0, 0);
   if (o.Spine1 && b.Spine1) rotacionarOssoNoEspacoPersonagem(o.Spine1, b.Spine1, agachado * 0.32 + choro, 0, 0);
   if (o.Spine2 && b.Spine2) rotacionarOssoNoEspacoPersonagem(o.Spine2, b.Spine2, agachado * 0.25, 0, choro * 0.5);
 
-  // Bracos cobrindo o rosto no choro -> caem moles na bindPose ao levantar
   if (o.LeftArm && b.LeftArm) rotacionarOssoNoEspacoPersonagem(o.LeftArm, b.LeftArm, agachado * 1.15, agachado * 0.25, agachado * 0.15);
   if (o.RightArm && b.RightArm) rotacionarOssoNoEspacoPersonagem(o.RightArm, b.RightArm, agachado * 1.15, -agachado * 0.25, -agachado * 0.15);
   if (o.LeftForeArm && b.LeftForeArm) rotacionarOssoNoEspacoPersonagem(o.LeftForeArm, b.LeftForeArm, agachado * 1.55, 0, 0);
   if (o.RightForeArm && b.RightForeArm) rotacionarOssoNoEspacoPersonagem(o.RightForeArm, b.RightForeArm, agachado * 1.55, 0, 0);
 
-  // Cabeca abaixada no choro -> vira direto para o farol
   if (o.Head && b.Head) {
     rotacionarOssoNoEspacoPersonagem(
       o.Head,
@@ -339,7 +337,10 @@ export function animarPilotoMoto(p, t) {
   const modelo = p.suporteModelo.children[0];
   if (!o.Hips || !modelo) return;
 
-  if (p.mixer) p.mixer.stopAllAction();
+  if (p.mixer) {
+    p.mixer.stopAllAction();
+    p.acaoAtivaNome = "";
+  }
 
   Object.entries(b).forEach(([nome, quat]) => {
     if (o[nome]) o[nome].quaternion.copy(quat);
@@ -392,13 +393,19 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5, pesoSuave = 1.
     modelo.position.set(p.baseX, p.baseY, p.baseZ);
   }
 
-  if (p.mixer && p.acaoWalk) {
-    if (!p.acaoWalk.isRunning()) {
-      p.acaoWalk.reset().play();
+  if (p.mixer) {
+    const alvoAcao = freq >= 9.5 ? "run" : "walk";
+    const act = p.acoes[alvoAcao];
+    if (act) {
+      if (p.acaoAtivaNome !== alvoAcao) {
+        p.mixer.stopAllAction();
+        act.reset().play();
+        p.acaoAtivaNome = alvoAcao;
+      }
+      act.setEffectiveWeight(pesoSuave);
+      const vel = alvoAcao === "run" ? 1.25 : 1.05;
+      p.mixer.setTime(t * vel);
     }
-    p.acaoWalk.setEffectiveWeight(pesoSuave);
-    const vel = freq >= 9.5 ? 1.35 : 1.0;
-    p.mixer.setTime(t * vel);
   }
 
   const baseHead = (p.mixer && o.Head) ? o.Head.quaternion.clone() : b.Head;
