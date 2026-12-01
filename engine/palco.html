@@ -5,13 +5,13 @@
   <title>Palco 3D Low Poly Terror</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { background: #060913; overflow: hidden; width: 100vw; height: 100vh; }
+    body { background: #050811; overflow: hidden; width: 100vw; height: 100vh; }
     canvas { display: block; width: 100%; height: 100%; }
     #vinheta {
       position: fixed;
       inset: 0;
       pointer-events: none;
-      background: radial-gradient(circle at 50% 45%, rgba(0,0,0,0) 48%, rgba(2,4,8,0.82) 100%);
+      background: radial-gradient(circle at 50% 45%, rgba(0,0,0,0) 46%, rgba(2,4,8,0.85) 100%);
     }
     #legenda-cena {
       position: fixed;
@@ -41,20 +41,20 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.35;
+    renderer.toneMappingExposure = 1.25;
     document.body.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x09101d);
-    scene.fog = new THREE.FogExp2(0x09101d, 0.032);
+    scene.background = new THREE.Color(0x070d19);
+    scene.fog = new THREE.FogExp2(0x070d19, 0.036);
 
     const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 120);
 
-    // Luar frio para destacar as facetas Low Poly sem perder o clima noturno
-    const luzLuar = new THREE.HemisphereLight(0x475569, 0x111827, 0.95);
+    // Luar frio para marcar as facetas Low Poly
+    const luzLuar = new THREE.HemisphereLight(0x3b4d6b, 0x0d121d, 0.8);
     scene.add(luzLuar);
 
-    const dirLuar = new THREE.DirectionalLight(0x7da2d6, 1.15);
+    const dirLuar = new THREE.DirectionalLight(0x6b8fc2, 0.95);
     dirLuar.position.set(10, 18, 8);
     dirLuar.castShadow = true;
     dirLuar.shadow.mapSize.set(1024, 1024);
@@ -74,8 +74,8 @@
     }
     geoChao.computeVertexNormals();
     const matChao = new THREE.MeshStandardMaterial({
-      color: 0x1e2636,
-      roughness: 0.9,
+      color: 0x19202e,
+      roughness: 0.92,
       flatShading: true
     });
     const chao = new THREE.Mesh(geoChao, matChao);
@@ -85,7 +85,7 @@
     // Trilha de terra central
     const trilha = new THREE.Mesh(
       new THREE.BoxGeometry(2.7, 0.05, 90),
-      new THREE.MeshStandardMaterial({ color: 0x332b24, roughness: 0.95, flatShading: true })
+      new THREE.MeshStandardMaterial({ color: 0x2b241e, roughness: 0.95, flatShading: true })
     );
     trilha.position.set(0, 0.01, -20);
     trilha.receiveShadow = true;
@@ -95,25 +95,25 @@
     function criarArvoreMorta(x, z, escala, rotacao) {
       const grupo = new THREE.Group();
       const matMadeira = new THREE.MeshStandardMaterial({
-        color: 0x29231f,
-        roughness: 0.9,
+        color: 0x221d19,
+        roughness: 0.92,
         flatShading: true
       });
 
-      const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.28, 3.6, 5), matMadeira);
-      tronco.position.y = 1.8;
+      const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 3.8, 5), matMadeira);
+      tronco.position.y = 1.9;
       tronco.castShadow = true;
       tronco.receiveShadow = true;
       grupo.add(tronco);
 
       const galho1 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.09, 1.5, 4), matMadeira);
-      galho1.position.set(0.45, 2.7, 0);
+      galho1.position.set(0.45, 2.8, 0);
       galho1.rotation.z = -0.75;
       galho1.castShadow = true;
       grupo.add(galho1);
 
       const galho2 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.08, 1.3, 4), matMadeira);
-      galho2.position.set(-0.4, 2.3, 0.2);
+      galho2.position.set(-0.4, 2.4, 0.2);
       galho2.rotation.z = 0.85;
       galho2.rotation.x = 0.3;
       galho2.castShadow = true;
@@ -127,7 +127,7 @@
 
     const arvores = [
       [-2.9, 1, 1.1, 0.3], [3.1, -2, 1.25, 1.2], [-3.4, -6, 1.3, 2.1],
-      [2.8, -9, 1.05, 0.8], [-3.2, -13.4, 1.4, 1.7], [3.5, -15, 1.2, 2.8],
+      [2.8, -9, 1.05, 0.8], [-2.9, -12.6, 1.45, 1.7], [3.5, -15, 1.2, 2.8],
       [-3.3, -19, 1.15, 0.5], [2.9, -22, 1.35, 1.9], [-4.1, -25, 1.3, 2.4]
     ];
     arvores.forEach(([x, z, s, r]) => criarArvoreMorta(x, z, s, r));
@@ -136,7 +136,7 @@
     const cabana = new THREE.Group();
     const parede = new THREE.Mesh(
       new THREE.BoxGeometry(4.4, 2.7, 3.6),
-      new THREE.MeshStandardMaterial({ color: 0x2b231d, roughness: 0.9, flatShading: true })
+      new THREE.MeshStandardMaterial({ color: 0x1d1714, roughness: 0.95, flatShading: true })
     );
     parede.position.y = 1.35;
     parede.castShadow = true;
@@ -145,7 +145,7 @@
 
     const telhado = new THREE.Mesh(
       new THREE.ConeGeometry(3.5, 1.7, 4),
-      new THREE.MeshStandardMaterial({ color: 0x1c1714, roughness: 0.85, flatShading: true })
+      new THREE.MeshStandardMaterial({ color: 0x120e0c, roughness: 0.9, flatShading: true })
     );
     telhado.position.y = 3.55;
     telhado.rotation.y = Math.PI / 4;
@@ -155,28 +155,28 @@
     const janela = new THREE.Mesh(
       new THREE.BoxGeometry(0.78, 0.78, 0.12),
       new THREE.MeshStandardMaterial({
-        color: 0x990000,
-        emissive: 0xdc1414,
-        emissiveIntensity: 1.35,
+        color: 0x7f0000,
+        emissive: 0xd90404,
+        emissiveIntensity: 1.6,
         flatShading: true
       })
     );
     janela.position.set(1.0, 1.5, 1.81);
     cabana.add(janela);
 
-    const luzCabana = new THREE.PointLight(0xdc1414, 9.0, 16);
-    luzCabana.position.set(1.0, 1.7, 2.8);
+    const luzCabana = new THREE.PointLight(0xd90404, 11.0, 16);
+    luzCabana.position.set(1.0, 1.7, 2.9);
     cabana.add(luzCabana);
 
     cabana.position.set(0, 0, -25);
     scene.add(cabana);
 
     // Personagem Low Poly articulado
-    function criarPersonagem(corCasaco, corCalca, comLanterna) {
+    function criarPersonagem(corPele, corCasaco, corCalca, corOlho, comLanterna) {
       const raiz = new THREE.Group();
-      const matPele = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.75, flatShading: true });
-      const matCasaco = new THREE.MeshStandardMaterial({ color: corCasaco, roughness: 0.8, flatShading: true });
-      const matCalca = new THREE.MeshStandardMaterial({ color: corCalca, roughness: 0.85, flatShading: true });
+      const matPele = new THREE.MeshStandardMaterial({ color: corPele, roughness: 0.85, flatShading: true });
+      const matCasaco = new THREE.MeshStandardMaterial({ color: corCasaco, roughness: 0.88, flatShading: true });
+      const matCalca = new THREE.MeshStandardMaterial({ color: corCalca, roughness: 0.9, flatShading: true });
 
       const tronco = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.78, 0.32), matCasaco);
       tronco.position.y = 1.12;
@@ -189,8 +189,8 @@
       cranio.castShadow = true;
       cabeca.add(cranio);
 
-      const matOlho = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
-      const olhoE = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.04), matOlho);
+      const matOlho = new THREE.MeshBasicMaterial({ color: corOlho });
+      const olhoE = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.035, 0.04), matOlho);
       olhoE.position.set(-0.08, 0.03, -0.21);
       const olhoD = olhoE.clone();
       olhoD.position.x = 0.08;
@@ -221,7 +221,6 @@
       if (comLanterna) {
         bracoD.rotation.x = 1.05;
 
-        // Corpo fisico da lanterna na mao
         const tuboLanterna = new THREE.Mesh(
           new THREE.CylinderGeometry(0.045, 0.035, 0.24, 6),
           new THREE.MeshStandardMaterial({ color: 0x0f172a, flatShading: true })
@@ -235,10 +234,9 @@
         lanterna.castShadow = true;
         lanterna.shadow.mapSize.set(1024, 1024);
 
-        // Alvo preso na raiz do personagem (nao gira para cima com o braco)
+        // Alvo na cena global para controle exato da mira
         alvoLanterna = new THREE.Object3D();
-        alvoLanterna.position.set(0, 0.55, -7.5);
-        raiz.add(alvoLanterna);
+        scene.add(alvoLanterna);
         lanterna.target = alvoLanterna;
         bracoD.add(lanterna);
       }
@@ -247,14 +245,14 @@
       return { raiz, cabeca, pernaE, pernaD, bracoE, bracoD, lanterna, alvoLanterna };
     }
 
-    const protagonista = criarPersonagem(0x3b5270, 0x1e293b, true);
+    const protagonista = criarPersonagem(0xcbd5e1, 0x3b5270, 0x1e293b, 0xf8fafc, true);
     scene.add(protagonista.raiz);
 
-    // Vulto sombrio entre as arvores
-    const vulto = criarPersonagem(0x090c12, 0x090c12, false);
-    vulto.raiz.scale.set(1.08, 1.32, 1.08);
-    vulto.raiz.position.set(-2.2, 0, -12.6);
-    vulto.raiz.rotation.y = -1.05;
+    // Vulto sombrio (corpo e rosto pretos com olhos vermelhos) espiando atras da arvore
+    const vulto = criarPersonagem(0x06080d, 0x06080d, 0x06080d, 0xff1e1e, false);
+    vulto.raiz.scale.set(1.15, 1.32, 1.15);
+    vulto.raiz.position.set(-2.35, 0, -13.1);
+    vulto.raiz.rotation.y = -1.15;
     scene.add(vulto.raiz);
 
     let roteiroAtual = {
@@ -276,45 +274,50 @@
 
       document.getElementById("legenda-cena").textContent = cena.legenda || "";
 
-      // Caminhada deterministica ao longo de -Z
-      const zAtual = 1.5 - t * 1.45;
+      // Caminhada desacelera perto da cabana (para em z = -15.5)
+      const zAtual = Math.max(-15.5, 1.5 - t * 1.45);
+      const andando = zAtual > -15.49;
       protagonista.raiz.position.set(0, 0, zAtual);
 
-      const passo = Math.sin(t * 6.5) * 0.45;
+      const passo = andando ? Math.sin(t * 6.5) * 0.45 : 0;
       protagonista.pernaE.rotation.x = passo;
       protagonista.pernaD.rotation.x = -passo;
       protagonista.bracoE.rotation.x = -passo * 0.7;
-      protagonista.raiz.position.y = Math.abs(Math.cos(t * 6.5)) * 0.04;
+      protagonista.raiz.position.y = andando ? Math.abs(Math.cos(t * 6.5)) * 0.04 : 0;
 
       // Oscilacao de luz de terror
       const flicker = 0.85 + 0.15 * Math.sin(t * 29) * Math.cos(t * 11);
-      luzCabana.intensity = 9.0 * flicker;
-      if (protagonista.lanterna) {
-        protagonista.lanterna.intensity = 65 * (0.92 + 0.08 * Math.sin(t * 37));
-      }
+      luzCabana.intensity = 11.0 * flicker;
+      const intLanterna = 65 * (0.92 + 0.08 * Math.sin(t * 37));
 
-      // Reset de mira da cabeca e lanterna
       protagonista.cabeca.rotation.y = 0;
       protagonista.bracoD.rotation.y = 0;
-      if (protagonista.alvoLanterna) {
-        protagonista.alvoLanterna.position.set(0, 0.55, -7.5);
-      }
 
       if (cena.camera === "seguir_costas") {
+        if (protagonista.lanterna) {
+          protagonista.lanterna.intensity = intLanterna;
+          protagonista.alvoLanterna.position.set(0, 0.25, zAtual - 7.5);
+        }
         camera.position.set(0.95, 2.15, zAtual + 3.8);
         camera.lookAt(0, 1.15, zAtual - 5.5);
       } else if (cena.camera === "angulo_baixo_vulto") {
-        // Protagonista vira a lanterna e o rosto para o vulto na mata
         protagonista.cabeca.rotation.y = 0.65;
         protagonista.bracoD.rotation.y = 0.45;
-        if (protagonista.alvoLanterna) {
-          protagonista.alvoLanterna.position.set(-2.3, 1.25, -5.2);
+        if (protagonista.lanterna) {
+          protagonista.lanterna.intensity = intLanterna;
+          protagonista.alvoLanterna.position.set(-2.35, 1.35, -13.1);
         }
         camera.position.set(1.15, 1.15, zAtual - 0.55);
-        camera.lookAt(-1.65, 1.35, -12.4);
+        camera.lookAt(-1.85, 1.4, -13.0);
       } else {
-        camera.position.set(-1.15, 1.75, zAtual - 2.3);
-        camera.lookAt(0.15, 1.55, zAtual - 8.5);
+        // Na cena da cabana, lanterna aponta para o chao para destacar o vermelho da janela
+        if (protagonista.lanterna) {
+          protagonista.lanterna.intensity = 22;
+          protagonista.alvoLanterna.position.set(0.4, 0.0, zAtual - 4.5);
+        }
+        const avancoCam = (t - 8) * 0.35;
+        camera.position.set(-1.35, 1.65, -16.8 - avancoCam);
+        camera.lookAt(0.25, 1.65, -24.5);
       }
 
       renderer.render(scene, camera);
