@@ -55,7 +55,6 @@ export function criarPersonagem({
   if (comLanterna) {
     grupoLanterna = new THREE.Group();
 
-    // Cabo cilíndrico dentro da mão fechada + cabeça refletora apontando para frente (+Z no lookAt)
     const caboLanterna = new THREE.Mesh(
       new THREE.CylinderGeometry(0.019, 0.017, 0.15, 10),
       new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.45, metalness: 0.4, flatShading: true })
@@ -142,7 +141,7 @@ export function criarPersonagem({
       (gltf) => {
         const cenaModelo = gltf.scene;
 
-        // Paleta sertaneja: tom terroso/cáqui escuro para o viajante; preto fosco para o vulto
+        // Entregador com jaqueta escura; criatura em preto fosco
         const matCorpo = ehCriatura
           ? new THREE.MeshStandardMaterial({
               color: 0x05070c,
@@ -151,9 +150,9 @@ export function criarPersonagem({
               flatShading: true
             })
           : new THREE.MeshStandardMaterial({
-              color: 0x5c4d3c,
-              roughness: 0.84,
-              metalness: 0.06,
+              color: 0x262b36,
+              roughness: 0.78,
+              metalness: 0.12,
               flatShading: true
             });
 
@@ -177,7 +176,6 @@ export function criarPersonagem({
 
         suporteModelo.add(cenaModelo);
 
-        // Apenas humanos usam o mixer; a criatura fica em postura ereta controlada pelos ossos
         const clipes = gltf.animations || [];
         if (!ehCriatura && clipes.length > 0) {
           const mixer = new THREE.AnimationMixer(cenaModelo);
@@ -233,59 +231,105 @@ export function criarPersonagem({
 
           cenaModelo.position.set(-posQuadril.x, -posPe.y + 0.015, -posQuadril.z);
 
-          // Acessórios acoplados aos ossos (compensando a escala interna do Armature)
           const invEscala = 1 / (escala * 69.18);
 
+          // Capacete de motoboy vermelho com viseira escura no entregador
           if (!ehCriatura && personagem.ossos.Head) {
-            // Chapéu sertanejo de aba larga em couro envelhecido
-            const matCouro = new THREE.MeshStandardMaterial({
-              color: 0x4a321f,
-              roughness: 0.86,
+            const matCasco = new THREE.MeshStandardMaterial({
+              color: 0xdc2626,
+              roughness: 0.32,
+              metalness: 0.25,
               flatShading: true
             });
-            const chapeu = new THREE.Group();
-            chapeu.scale.setScalar(invEscala);
+            const matViseira = new THREE.MeshStandardMaterial({
+              color: 0x090d16,
+              roughness: 0.15,
+              metalness: 0.8,
+              flatShading: true
+            });
+            const matFaixaCapacete = new THREE.MeshStandardMaterial({
+              color: 0xf8fafc,
+              roughness: 0.4,
+              flatShading: true
+            });
 
-            const aba = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.016, 12), matCouro);
-            aba.position.set(0, 0.145, 0.005);
-            aba.rotation.x = -0.06;
-            const copa = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.115, 0.105, 10), matCouro);
-            copa.position.set(0, 0.195, 0.005);
-            copa.rotation.x = -0.06;
-            const fita = new THREE.Mesh(
-              new THREE.CylinderGeometry(0.117, 0.117, 0.022, 10),
-              new THREE.MeshStandardMaterial({ color: 0x26170d, roughness: 0.9, flatShading: true })
+            const capacete = new THREE.Group();
+            capacete.scale.setScalar(invEscala);
+
+            const casco = new THREE.Mesh(new THREE.DodecahedronGeometry(0.145, 1), matCasco);
+            casco.position.set(0, 0.095, -0.005);
+            casco.scale.set(0.95, 1.05, 1.08);
+
+            const queixeira = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.075, 0.14), matCasco);
+            queixeira.position.set(0, 0.025, 0.075);
+
+            // Viseira apontando para +Z (frente do GLTF)
+            const viseira = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.138, 0.138, 0.075, 10, 1, false, -Math.PI * 0.36, Math.PI * 0.72),
+              matViseira
             );
-            fita.position.set(0, 0.158, 0.005);
-            fita.rotation.x = -0.06;
+            viseira.position.set(0, 0.088, 0.018);
 
-            chapeu.add(aba, copa, fita);
-            personagem.ossos.Head.add(chapeu);
+            const faixaCentral = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.22, 0.27), matFaixaCapacete);
+            faixaCentral.position.set(0, 0.115, -0.012);
+
+            capacete.add(casco, queixeira, viseira, faixaCentral);
+            personagem.ossos.Head.add(capacete);
           }
 
+          // Bag térmica vermelha estilo iFood com faixas refletivas nas costas
           if (!ehCriatura && comMochila && personagem.ossos.Spine2) {
-            const matLona = new THREE.MeshStandardMaterial({
-              color: 0x3b3528,
-              roughness: 0.9,
+            const matBagVermelha = new THREE.MeshStandardMaterial({
+              color: 0xe11d48,
+              roughness: 0.55,
+              metalness: 0.08,
               flatShading: true
             });
-            const mochila = new THREE.Group();
-            mochila.scale.setScalar(invEscala);
+            const matBagEscura = new THREE.MeshStandardMaterial({
+              color: 0x111827,
+              roughness: 0.8,
+              flatShading: true
+            });
+            const matRefletivo = new THREE.MeshStandardMaterial({
+              color: 0xe2e8f0,
+              emissive: 0x64748b,
+              emissiveIntensity: 0.45,
+              roughness: 0.3,
+              flatShading: true
+            });
 
-            const corpoMochila = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.34, 0.14), matLona);
-            corpoMochila.position.set(0, 0.06, -0.15);
-            const bolso = new THREE.Mesh(
-              new THREE.BoxGeometry(0.20, 0.16, 0.05),
-              new THREE.MeshStandardMaterial({ color: 0x2b261c, roughness: 0.9, flatShading: true })
-            );
-            bolso.position.set(0, 0.01, -0.23);
+            const bag = new THREE.Group();
+            bag.scale.setScalar(invEscala);
 
-            mochila.add(corpoMochila, bolso);
-            personagem.ossos.Spine2.add(mochila);
+            // Caixa térmica principal (-Z são as costas no espaço local do GLTF)
+            const caixa = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.42, 0.34), matBagVermelha);
+            caixa.position.set(0, 0.09, -0.25);
+
+            // Tampa superior preta e zíper
+            const tampa = new THREE.Mesh(new THREE.BoxGeometry(0.395, 0.055, 0.355), matBagEscura);
+            tampa.position.set(0, 0.30, -0.25);
+
+            // Faixas refletivas horizontais e verticais atrás e nas laterais
+            const faixaTraseira1 = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.032, 0.015), matRefletivo);
+            faixaTraseira1.position.set(0, 0.18, -0.422);
+
+            const faixaTraseira2 = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.032, 0.015), matRefletivo);
+            faixaTraseira2.position.set(0, 0.01, -0.422);
+
+            const detalheBranco = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.065, 0.016), matRefletivo);
+            detalheBranco.position.set(0, 0.095, -0.422);
+
+            // Alças nos ombros
+            const alcaE = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.36, 0.14), matBagEscura);
+            alcaE.position.set(-0.13, 0.11, -0.06);
+            const alcaD = alcaE.clone();
+            alcaD.position.x = 0.13;
+
+            bag.add(caixa, tampa, faixaTraseira1, faixaTraseira2, detalheBranco, alcaE, alcaD);
+            personagem.ossos.Spine2.add(bag);
           }
 
           if (ehCriatura && personagem.ossos.Head) {
-            // Véu/capuz sombrio rente à cabeça para apagar o formato de cabelo humano
             const capuz = new THREE.Group();
             capuz.scale.setScalar(invEscala);
 
@@ -348,7 +392,6 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5) {
   if (!o.Hips) return 0;
 
   if (p.ehCriatura) {
-    // Postura ereta, alta e imóvel (sem agachar em posição de luta)
     const resp = Math.sin(t * 1.6) * 0.015;
     rotacionarOssoNoEspacoPersonagem(o.Hips, b.Hips, 0, 0, 0);
     rotacionarOssoNoEspacoPersonagem(o.Spine, b.Spine, resp, 0, 0);
@@ -356,13 +399,11 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5) {
     rotacionarOssoNoEspacoPersonagem(o.Spine2, b.Spine2, 0.06 + resp, 0, 0);
     rotacionarOssoNoEspacoPersonagem(o.Neck, b.Neck, 0.05, 0, 0);
 
-    // Pernas completamente esticadas e paralelas
     rotacionarOssoNoEspacoPersonagem(o.LeftUpLeg, b.LeftUpLeg, -0.06, -0.18, 0.08);
     rotacionarOssoNoEspacoPersonagem(o.RightUpLeg, b.RightUpLeg, 0.10, 0.05, -0.10);
     rotacionarOssoNoEspacoPersonagem(o.LeftLeg, b.LeftLeg, 0.28, 0, 0);
     rotacionarOssoNoEspacoPersonagem(o.RightLeg, b.RightLeg, 0.28, 0, 0);
 
-    // Braços longos caídos rentes ao corpo
     rotacionarOssoNoEspacoPersonagem(o.LeftArm, b.LeftArm, -0.35, 0, -0.05);
     rotacionarOssoNoEspacoPersonagem(o.RightArm, b.RightArm, -0.35, 0, 0.05);
     rotacionarOssoNoEspacoPersonagem(o.LeftForeArm, b.LeftForeArm, 0, 0, -0.36);
@@ -386,14 +427,12 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5) {
     p.mixer.setTime(t * vel);
   }
 
-  // Braço direito dobrado para frente e dedos fechados em punho na lanterna
   if (p.comLanterna) {
     const microBalanco = andando ? Math.sin(t * freq) * 0.03 : Math.sin(t * 2.2) * 0.012;
     rotacionarOssoNoEspacoPersonagem(o.RightArm, b.RightArm, 0.42 + microBalanco, -0.12, -0.05);
     rotacionarOssoNoEspacoPersonagem(o.RightForeArm, b.RightForeArm, 1.15, -0.22, 0.12);
     rotacionarOssoNoEspacoPersonagem(o.RightHand, b.RightHand, -0.15, 0.25, -0.15);
 
-    // Dobra local de cada falange para fechar a mão em torno do cilindro da lanterna
     for (const d of p.dedosD) {
       d.osso.quaternion.copy(d.bind);
       if (d.chave.includes("Thumb")) {
@@ -421,7 +460,6 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5) {
     const refDedo = o.RightHandIndex2 || o.RightHandIndex1;
     if (refDedo) {
       refDedo.getWorldPosition(_posDedo);
-      // Posiciona o cabo exatamente no vão interno entre a palma e a falange dobrada
       _posPulso.lerp(_posDedo, 0.48);
     }
     p.raiz.worldToLocal(_posPulso);

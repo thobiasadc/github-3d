@@ -245,7 +245,7 @@ export function criarCenarioEstradaSertao(scene) {
     aplicarExpressao(protagonista);
 
     // Monstro ereto parcialmente escondido atrás do tronco e do mandacaru (-3.55, -14.1)
-    vulto.raiz.position.set(-3.55, 0, -14.1);
+    vulto.raiz.position.set(-2.72, 0, -13.5);
     vulto.raiz.rotation.y = -1.05;
     animarCaminhada(vulto, t, false, 6.5);
     aplicarExpressao(vulto);
@@ -301,17 +301,17 @@ export function criarCenarioEstradaSertao(scene) {
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = intLanterna * 1.15;
         protagonista.alvoLanterna.position.set(
-          lerp(0, -3.55, fatorOlhar),
+          lerp(0, -2.72, fatorOlhar),
           lerp(0.35, 1.75, fatorOlhar),
-          lerp(zAtual - 7.5, -14.1, fatorOlhar)
+          lerp(zAtual - 7.5, -13.5, fatorOlhar)
         );
       }
       camX = lerp(1.35, 1.05, pSmooth);
       camY = 1.25;
       camZ = zAtual - 0.55;
-      alvoX = -3.15;
+      alvoX = -2.45;
       alvoY = 1.65;
-      alvoZ = -14.1;
+      alvoZ = -13.5;
       nivelTremor = 0.024;
     } else if (cena.camera === "dolly_zoom" || cena.camera === "close") {
       if (protagonista.lanterna) {
