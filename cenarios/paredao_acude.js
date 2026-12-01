@@ -387,35 +387,34 @@ export function criarCenarioParedaoAcude(scene) {
       nivelTremor = 0.014;
       fov = 52;
     } else if (cena.camera === "close") {
-      // Calcula a posicao exata do osso Head (funciona tanto sentado na moto quanto em pe)
       obterPosicaoCabecaMundo(protagonista, _posCabecaProtag);
       const rotY = protagonista.raiz.rotation.y;
       const frenteX = -Math.sin(rotY);
       const frenteZ = -Math.cos(rotY);
-      const dist = 1.48;
+      const dist = 1.75;
 
-      camX = _posCabecaProtag.x + frenteX * dist - 0.18;
-      camY = _posCabecaProtag.y + 0.02;
+      camX = _posCabecaProtag.x + frenteX * dist - 0.25;
+      camY = _posCabecaProtag.y - 0.02;
       camZ = _posCabecaProtag.z + frenteZ * dist;
       alvoX = _posCabecaProtag.x;
-      alvoY = _posCabecaProtag.y - 0.04;
+      alvoY = _posCabecaProtag.y - 0.08;
       alvoZ = _posCabecaProtag.z;
 
-      luzClose.position.set(camX, camY + 0.12, camZ);
-      nivelTremor = 0.004;
-      fov = 34;
+      luzClose.position.set(camX, camY + 0.20, camZ);
+      nivelTremor = 0.003;
+      fov = 38;
     } else if (cena.camera === "close_mulher") {
       obterPosicaoCabecaMundo(mulher, _posCabecaMulher);
-      camX = _posCabecaMulher.x + 0.75;
-      camY = _posCabecaMulher.y + 0.02;
-      camZ = _posCabecaMulher.z + 1.35;
+      camX = _posCabecaMulher.x + 0.85;
+      camY = _posCabecaMulher.y - 0.02;
+      camZ = _posCabecaMulher.z + 1.55;
       alvoX = _posCabecaMulher.x;
-      alvoY = _posCabecaMulher.y - 0.04;
+      alvoY = _posCabecaMulher.y - 0.08;
       alvoZ = _posCabecaMulher.z;
 
-      luzClose.position.set(camX, camY + 0.15, camZ);
-      nivelTremor = 0.006;
-      fov = 34;
+      luzClose.position.set(camX, camY + 0.20, camZ);
+      nivelTremor = 0.005;
+      fov = 38;
     } else {
       // plano_medio enquadrando moto, protagonista e mulher agachada na cerca juntos
       camX = 2.45;
