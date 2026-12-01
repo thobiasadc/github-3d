@@ -97,6 +97,7 @@ export function criarPersonagem({
     baseZ: 0,
     mixer: null,
     acaoWalk: null,
+    temTracksValidas: false,
     pronto: null
   };
 
@@ -124,7 +125,7 @@ export function criarPersonagem({
             obj.material = matCorpo;
           }
           if (obj.isBone) {
-            const chave = obj.name.replace(/^mixamorig:?/i, "");
+            const chave = obj.name.replace(/^.*[\/:]/, "").replace(/^mixamorig/i, "");
             if (!personagem.ossos[chave]) {
               personagem.ossos[chave] = obj;
               personagem.bindPose[chave] = obj.quaternion.clone();
@@ -135,22 +136,27 @@ export function criarPersonagem({
 
         suporteModelo.add(cenaModelo);
 
-        // Normaliza os nomes das tracks do clipe mixamo.com para bater 100% com os ossos carregados
+        // Remapeia faixas do clipe mixamo.com independente de prefixos (Armature/, mixamorig:, etc.)
         if (clipes.length > 0) {
           const clipe = clipes[0].clone();
+          let casamentos = 0;
           clipe.tracks.forEach((tr) => {
             const partes = tr.name.split(".");
             const prop = partes.pop();
-            const ossoRaw = partes.join(".").replace(/^mixamorig:?/i, "");
+            const ossoRaw = partes.join(".").replace(/^.*[\/:]/, "").replace(/^mixamorig/i, "");
             if (mapaNomesReais[ossoRaw]) {
               tr.name = `${mapaNomesReais[ossoRaw]}.${prop}`;
+              casamentos++;
             }
           });
-          const mixer = new THREE.AnimationMixer(cenaModelo);
-          personagem.mixer = mixer;
-          const act = mixer.clipAction(clipe);
-          act.setLoop(THREE.LoopRepeat, Infinity);
-          personagem.acaoWalk = act;
+          if (casamentos > 5) {
+            const mixer = new THREE.AnimationMixer(cenaModelo);
+            personagem.mixer = mixer;
+            const act = mixer.clipAction(clipe);
+            act.setLoop(THREE.LoopRepeat, Infinity);
+            personagem.acaoWalk = act;
+            personagem.temTracksValidas = true;
+          }
         }
 
         // Calcula altura usando ossos (HeadTop_End -> LeftFoot) ou Box3
@@ -222,10 +228,7 @@ export function criarPersonagem({
         resolve(personagem);
       },
       undefined,
-      (err) => {
-        console.error("Falha ao carregar modelo:", modeloUrl, err);
-        resolve(personagem);
-      }
+      () => resolve(personagem)
     );
   });
 
@@ -253,23 +256,19 @@ export function aplicarExpressao(p) {
 const _posMao = new THREE.Vector3();
 const _posCabeca = new THREE.Vector3();
 
-// Abaixa os bracos da Pose-T do Mixamo (eixo local X do osso do braco)
+// Abaixa os bracos da Pose-T no espaco do personagem (rotacao Z no mundo do boneco)
 function baixarBracosPoseT(o, b, abertura = 0.10) {
   if (o.LeftArm && b.LeftArm) {
-    o.LeftArm.quaternion.copy(b.LeftArm);
-    o.LeftArm.rotateX(1.36 - abertura);
+    rotacionarOssoNoEspacoPersonagem(o.LeftArm, b.LeftArm, 0.04, 0, -1.35 + abertura);
   }
   if (o.RightArm && b.RightArm) {
-    o.RightArm.quaternion.copy(b.RightArm);
-    o.RightArm.rotateX(1.36 - abertura);
+    rotacionarOssoNoEspacoPersonagem(o.RightArm, b.RightArm, 0.04, 0, 1.35 - abertura);
   }
   if (o.LeftForeArm && b.LeftForeArm) {
-    o.LeftForeArm.quaternion.copy(b.LeftForeArm);
-    o.LeftForeArm.rotateZ(-0.08);
+    rotacionarOssoNoEspacoPersonagem(o.LeftForeArm, b.LeftForeArm, 0.08, 0, -0.05);
   }
   if (o.RightForeArm && b.RightForeArm) {
-    o.RightForeArm.quaternion.copy(b.RightForeArm);
-    o.RightForeArm.rotateZ(0.08);
+    rotacionarOssoNoEspacoPersonagem(o.RightForeArm, b.RightForeArm, 0.08, 0, 0.05);
   }
 }
 
@@ -302,7 +301,6 @@ export function aplicarPosturaParada(p, t) {
   atualizarAcessorio(p);
 }
 
-// Mulher agachada chorando na beira da cerca -> levantando devagar com bracos moles ao lado do corpo
 export function animarFiguraAgachada(p, t, progressoLevantar = 0) {
   const o = p.ossos;
   const b = p.bindPose;
@@ -323,22 +321,21 @@ export function animarFiguraAgachada(p, t, progressoLevantar = 0) {
 
   modelo.position.set(p.baseX, p.baseY - agachado * 0.56, p.baseZ);
 
-  // Dobra coxas e joelhos (eixo X local do Mixamo)
-  if (o.LeftUpLeg && b.LeftUpLeg) { o.LeftUpLeg.quaternion.copy(b.LeftUpLeg); o.LeftUpLeg.rotateX(-agachado * 1.45); }
-  if (o.RightUpLeg && b.RightUpLeg) { o.RightUpLeg.quaternion.copy(b.RightUpLeg); o.RightUpLeg.rotateX(-agachado * 1.45); }
-  if (o.LeftLeg && b.LeftLeg) { o.LeftLeg.quaternion.copy(b.LeftLeg); o.LeftLeg.rotateX(agachado * 2.15); }
-  if (o.RightLeg && b.RightLeg) { o.RightLeg.quaternion.copy(b.RightLeg); o.RightLeg.rotateX(agachado * 2.15); }
+  if (o.LeftUpLeg && b.LeftUpLeg) rotacionarOssoNoEspacoPersonagem(o.LeftUpLeg, b.LeftUpLeg, agachado * 1.45, -agachado * 0.12, 0);
+  if (o.RightUpLeg && b.RightUpLeg) rotacionarOssoNoEspacoPersonagem(o.RightUpLeg, b.RightUpLeg, agachado * 1.45, agachado * 0.12, 0);
+  if (o.LeftLeg && b.LeftLeg) rotacionarOssoNoEspacoPersonagem(o.LeftLeg, b.LeftLeg, -agachado * 2.10, 0, 0);
+  if (o.RightLeg && b.RightLeg) rotacionarOssoNoEspacoPersonagem(o.RightLeg, b.RightLeg, -agachado * 2.10, 0, 0);
 
   if (o.Spine && b.Spine) rotacionarOssoNoEspacoPersonagem(o.Spine, b.Spine, agachado * 0.35 + choro, 0, 0);
   if (o.Spine1 && b.Spine1) rotacionarOssoNoEspacoPersonagem(o.Spine1, b.Spine1, agachado * 0.32 + choro, 0, 0);
 
-  // Bracos baixados quando em pe; dobrados para o rosto quando agachada
-  baixarBracosPoseT(o, b, 0.05);
   if (agachado > 0.02) {
-    if (o.LeftArm) { o.LeftArm.rotateZ(-agachado * 1.15); }
-    if (o.RightArm) { o.RightArm.rotateZ(agachado * 1.15); }
-    if (o.LeftForeArm && b.LeftForeArm) { o.LeftForeArm.quaternion.copy(b.LeftForeArm); o.LeftForeArm.rotateX(agachado * 1.75); }
-    if (o.RightForeArm && b.RightForeArm) { o.RightForeArm.quaternion.copy(b.RightForeArm); o.RightForeArm.rotateX(agachado * 1.75); }
+    if (o.LeftArm && b.LeftArm) rotacionarOssoNoEspacoPersonagem(o.LeftArm, b.LeftArm, agachado * 1.15, agachado * 0.25, -1.35 + agachado * 0.70);
+    if (o.RightArm && b.RightArm) rotacionarOssoNoEspacoPersonagem(o.RightArm, b.RightArm, agachado * 1.15, -agachado * 0.25, 1.35 - agachado * 0.70);
+    if (o.LeftForeArm && b.LeftForeArm) rotacionarOssoNoEspacoPersonagem(o.LeftForeArm, b.LeftForeArm, agachado * 1.55, 0, 0);
+    if (o.RightForeArm && b.RightForeArm) rotacionarOssoNoEspacoPersonagem(o.RightForeArm, b.RightForeArm, agachado * 1.55, 0, 0);
+  } else {
+    baixarBracosPoseT(o, b, 0.05);
   }
 
   if (o.Head && b.Head) {
@@ -370,14 +367,13 @@ export function animarPilotoMoto(p, t) {
 
   const vib = Math.sin(t * 42) * 0.008;
   if (o.Spine && b.Spine) rotacionarOssoNoEspacoPersonagem(o.Spine, b.Spine, 0.22 + vib, 0, 0);
-  if (o.LeftUpLeg && b.LeftUpLeg) { o.LeftUpLeg.quaternion.copy(b.LeftUpLeg); o.LeftUpLeg.rotateX(-0.95); }
-  if (o.RightUpLeg && b.RightUpLeg) { o.RightUpLeg.quaternion.copy(b.RightUpLeg); o.RightUpLeg.rotateX(-0.95); }
-  if (o.LeftLeg && b.LeftLeg) { o.LeftLeg.quaternion.copy(b.LeftLeg); o.LeftLeg.rotateX(1.35); }
-  if (o.RightLeg && b.RightLeg) { o.RightLeg.quaternion.copy(b.RightLeg); o.RightLeg.rotateX(1.35); }
+  if (o.LeftUpLeg && b.LeftUpLeg) rotacionarOssoNoEspacoPersonagem(o.LeftUpLeg, b.LeftUpLeg, 0.85, -0.28, -0.22);
+  if (o.RightUpLeg && b.RightUpLeg) rotacionarOssoNoEspacoPersonagem(o.RightUpLeg, b.RightUpLeg, 0.85, 0.28, 0.22);
+  if (o.LeftLeg && b.LeftLeg) rotacionarOssoNoEspacoPersonagem(o.LeftLeg, b.LeftLeg, -1.25, 0, 0);
+  if (o.RightLeg && b.RightLeg) rotacionarOssoNoEspacoPersonagem(o.RightLeg, b.RightLeg, -1.25, 0, 0);
 
-  baixarBracosPoseT(o, b, 0.20);
-  if (o.LeftArm) o.LeftArm.rotateZ(-0.85);
-  if (o.RightArm) o.RightArm.rotateZ(0.85);
+  if (o.LeftArm && b.LeftArm) rotacionarOssoNoEspacoPersonagem(o.LeftArm, b.LeftArm, 0.75, 0.18, -0.85);
+  if (o.RightArm && b.RightArm) rotacionarOssoNoEspacoPersonagem(o.RightArm, b.RightArm, 0.75, -0.18, 0.85);
 
   if (o.Head && b.Head) rotacionarOssoNoEspacoPersonagem(o.Head, b.Head, p.cabeca.rotation.x, p.cabeca.rotation.y, 0);
   p.raiz.updateMatrixWorld(true);
@@ -415,7 +411,8 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5, pesoSuave = 1.
     modelo.position.set(p.baseX, p.baseY, p.baseZ);
   }
 
-  if (p.mixer && p.acaoWalk) {
+  // 1. Tenta rodar o clipe mixamo.com remapeado
+  if (p.mixer && p.acaoWalk && p.temTracksValidas) {
     p.acaoWalk.enabled = true;
     p.acaoWalk.setEffectiveWeight(pesoSuave);
     p.acaoWalk.play();
@@ -423,7 +420,30 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5, pesoSuave = 1.
     p.mixer.setTime(t * vel);
   }
 
-  const baseHead = (p.mixer && o.Head) ? o.Head.quaternion.clone() : b.Head;
+  // 2. Caminhada procedural garantida nos ossos (caso o clipe nao mova ou complemente o passo)
+  const fase = t * freq;
+  const ampPerna = 0.52 * pesoSuave;
+  const passoE = Math.sin(fase) * ampPerna;
+  const passoD = Math.sin(fase + Math.PI) * ampPerna;
+  const joelhoE = Math.max(0, -Math.cos(fase)) * 0.75 * pesoSuave;
+  const joelhoD = Math.max(0, -Math.cos(fase + Math.PI)) * 0.75 * pesoSuave;
+
+  if (!p.temTracksValidas) {
+    Object.entries(b).forEach(([nome, quat]) => {
+      if (o[nome]) o[nome].quaternion.copy(quat);
+    });
+    if (modelo) {
+      modelo.position.y = p.baseY + Math.abs(Math.sin(fase)) * 0.035 * pesoSuave;
+    }
+    if (o.LeftUpLeg && b.LeftUpLeg) rotacionarOssoNoEspacoPersonagem(o.LeftUpLeg, b.LeftUpLeg, passoE, 0, 0);
+    if (o.RightUpLeg && b.RightUpLeg) rotacionarOssoNoEspacoPersonagem(o.RightUpLeg, b.RightUpLeg, passoD, 0, 0);
+    if (o.LeftLeg && b.LeftLeg) rotacionarOssoNoEspacoPersonagem(o.LeftLeg, b.LeftLeg, -joelhoE, 0, 0);
+    if (o.RightLeg && b.RightLeg) rotacionarOssoNoEspacoPersonagem(o.RightLeg, b.RightLeg, -joelhoD, 0, 0);
+    if (o.LeftArm && b.LeftArm) rotacionarOssoNoEspacoPersonagem(o.LeftArm, b.LeftArm, -passoE * 0.65, 0, -1.30);
+    if (o.RightArm && b.RightArm) rotacionarOssoNoEspacoPersonagem(o.RightArm, b.RightArm, -passoD * 0.65, 0, 1.30);
+  }
+
+  const baseHead = (p.temTracksValidas && o.Head) ? o.Head.quaternion.clone() : b.Head;
   if (o.Head && baseHead) {
     rotacionarOssoNoEspacoPersonagem(o.Head, baseHead, p.cabeca.rotation.x, p.cabeca.rotation.y, 0);
   }
