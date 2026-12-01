@@ -1,5 +1,12 @@
 import * as THREE from "/node_modules/three/build/three.module.js";
 import { aplicarExpressao, animarCaminhada } from "/engine/personagens.js";
+import {
+  lerp,
+  easeOutCubic,
+  easeInOutCubic,
+  progressoCena,
+  aplicarCameraCinematografica
+} from "/engine/camera.js";
 
 export function criarCenarioEstradaSertao(scene) {
   const grupo = new THREE.Group();
@@ -8,7 +15,6 @@ export function criarCenarioEstradaSertao(scene) {
   scene.background = new THREE.Color(0x060a14);
   scene.fog = new THREE.FogExp2(0x060a14, 0.036);
 
-  // Luar noturno equilibrado
   const luzLuar = new THREE.HemisphereLight(0x3a4d6e, 0x0b0f19, 0.58);
   grupo.add(luzLuar);
 
@@ -18,7 +24,6 @@ export function criarCenarioEstradaSertao(scene) {
   dirLuar.shadow.mapSize.set(1024, 1024);
   grupo.add(dirLuar);
 
-  // Terreno Low Poly irregular
   const geoChao = new THREE.PlaneGeometry(70, 90, 32, 40);
   geoChao.rotateX(-Math.PI / 2);
   const pos = geoChao.attributes.position;
@@ -38,7 +43,6 @@ export function criarCenarioEstradaSertao(scene) {
   chao.receiveShadow = true;
   grupo.add(chao);
 
-  // Trilha de terra central
   const trilha = new THREE.Mesh(
     new THREE.BoxGeometry(2.7, 0.05, 90),
     new THREE.MeshStandardMaterial({ color: 0x26201b, roughness: 0.95, flatShading: true })
@@ -47,7 +51,6 @@ export function criarCenarioEstradaSertao(scene) {
   trilha.receiveShadow = true;
   grupo.add(trilha);
 
-  // Pedras Low Poly na margem da trilha
   const matPedra = new THREE.MeshStandardMaterial({ color: 0x2a3140, roughness: 0.95, flatShading: true });
   const pedras = [
     [-1.65, -2.5, 0.35], [1.75, -5.8, 0.45], [-1.8, -9.2, 0.30],
@@ -61,7 +64,6 @@ export function criarCenarioEstradaSertao(scene) {
     grupo.add(pedra);
   });
 
-  // Arvores secas Low Poly
   function criarArvoreMorta(x, z, escala, rotacao) {
     const arv = new THREE.Group();
     const matMadeira = new THREE.MeshStandardMaterial({ color: 0x1f1a16, roughness: 0.92, flatShading: true });
@@ -98,7 +100,6 @@ export function criarCenarioEstradaSertao(scene) {
   ];
   arvores.forEach(([x, z, s, r]) => criarArvoreMorta(x, z, s, r));
 
-  // Cabana isolada ao fundo
   const cabana = new THREE.Group();
   const parede = new THREE.Mesh(
     new THREE.BoxGeometry(4.4, 2.7, 3.6),
@@ -137,7 +138,6 @@ export function criarCenarioEstradaSertao(scene) {
   cabana.position.set(0, 0, -25);
   grupo.add(cabana);
 
-  // Particulas de poeira iluminadas
   const totalParticulas = 260;
   const particulasMeta = [];
   const posParticulas = new Float32Array(totalParticulas * 3);
@@ -194,54 +194,129 @@ export function criarCenarioEstradaSertao(scene) {
     luzCabana.intensity = 11.5 * flicker;
     const intLanterna = 58 * (0.92 + 0.08 * Math.sin(t * 37));
 
+    // Easing suave nos primeiros 0.65s da cena para movimentos de pescoco e lanterna
+    const p = progressoCena(t, cena);
+    const pSmooth = easeInOutCubic(p);
+    const fatorOlhar = easeOutCubic(Math.min(1, (t - (cena.inicio || 0)) / 0.65));
+
     protagonista.cabeca.rotation.y = 0;
+    protagonista.cabeca.rotation.x = 0;
     protagonista.bracoD.ombroPivo.rotation.y = 0;
 
     let camX = 0, camY = 1.6, camZ = 0;
     let alvoX = 0, alvoY = 1.2, alvoZ = -5;
     let nivelTremor = 0.025;
+    let fov = 48;
 
-    if (cena.camera === "seguir_costas") {
+    if (cena.camera === "camera_ombro") {
+      if (protagonista.lanterna) {
+        protagonista.lanterna.intensity = intLanterna;
+        protagonista.alvoLanterna.position.set(0, 0.35, zAtual - 8.5);
+      }
+      camX = 0.62;
+      camY = 1.72;
+      camZ = zAtual + 1.15;
+      alvoX = -0.15;
+      alvoY = 1.55;
+      alvoZ = zAtual - 6.5;
+      nivelTremor = 0.028;
+    } else if (cena.camera === "seguir_costas") {
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = intLanterna;
         protagonista.alvoLanterna.position.set(0, 0.25, zAtual - 7.5);
       }
-      camX = 0.95; camY = 2.15; camZ = zAtual + 3.8;
-      alvoX = 0; alvoY = 1.15; alvoZ = zAtual - 5.5;
+      camX = lerp(1.05, 0.82, pSmooth);
+      camY = 2.12;
+      camZ = zAtual + lerp(4.0, 3.4, pSmooth);
+      alvoX = 0;
+      alvoY = 1.2;
+      alvoZ = zAtual - 5.5;
       nivelTremor = 0.032;
     } else if (cena.camera === "angulo_baixo_vulto") {
-      protagonista.cabeca.rotation.y = 0.65;
-      protagonista.bracoD.ombroPivo.rotation.y = 0.45;
+      protagonista.cabeca.rotation.y = 0.65 * fatorOlhar;
+      protagonista.bracoD.ombroPivo.rotation.y = 0.45 * fatorOlhar;
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = intLanterna;
-        protagonista.alvoLanterna.position.set(-2.35, 1.35, -13.1);
+        protagonista.alvoLanterna.position.set(
+          lerp(0, -2.35, fatorOlhar),
+          lerp(0.35, 1.35, fatorOlhar),
+          lerp(zAtual - 7.5, -13.1, fatorOlhar)
+        );
       }
-      camX = 1.15; camY = 1.15; camZ = zAtual - 0.55;
-      alvoX = -1.85; alvoY = 1.4; alvoZ = -13.0;
-      nivelTremor = 0.062;
+      camX = lerp(1.3, 1.12, pSmooth);
+      camY = 1.12;
+      camZ = zAtual - 0.55;
+      alvoX = -1.85;
+      alvoY = 1.42;
+      alvoZ = -13.0;
+      nivelTremor = 0.058;
+    } else if (cena.camera === "dolly_zoom") {
+      // Efeito Vertigo: camera recua enquanto o FOV fecha, esticando o fundo
+      if (protagonista.lanterna) {
+        protagonista.lanterna.intensity = 42;
+        protagonista.alvoLanterna.position.set(-1.5, 1.0, zAtual - 5.0);
+      }
+      const dist = lerp(0.85, 2.35, pSmooth);
+      fov = lerp(56, 26, pSmooth);
+      camX = -0.38;
+      camY = 1.78;
+      camZ = zAtual - dist;
+      alvoX = 0.0;
+      alvoY = 1.74;
+      alvoZ = zAtual;
+      nivelTremor = 0.052;
     } else if (cena.camera === "rosto_protagonista") {
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = 42;
         protagonista.alvoLanterna.position.set(-1.5, 1.0, zAtual - 5.0);
       }
-      camX = -0.45; camY = 1.78; camZ = zAtual - 1.15;
-      alvoX = 0.0; alvoY = 1.72; alvoZ = zAtual;
+      camX = -0.42;
+      camY = 1.78;
+      camZ = zAtual - lerp(1.25, 0.95, pSmooth);
+      alvoX = 0.0;
+      alvoY = 1.73;
+      alvoZ = zAtual;
+      nivelTremor = 0.04;
+    } else if (cena.camera === "espiando_fresta") {
+      if (protagonista.lanterna) {
+        protagonista.lanterna.intensity = intLanterna;
+        protagonista.alvoLanterna.position.set(0, 0.35, zAtual - 8.0);
+      }
+      camX = -2.45;
+      camY = 1.55;
+      camZ = zAtual - 2.2;
+      alvoX = 0.0;
+      alvoY = 1.35;
+      alvoZ = zAtual;
       nivelTremor = 0.045;
     } else {
+      // close_cabana com push-in suave
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = 20;
         protagonista.alvoLanterna.position.set(0.4, 0.0, zAtual - 4.5);
       }
-      const avancoCam = Math.max(0, t - cena.inicio) * 0.35;
-      camX = -1.35; camY = 1.65; camZ = -16.8 - avancoCam;
-      alvoX = 0.25; alvoY = 1.65; alvoZ = -24.5;
+      camX = -1.35;
+      camY = 1.65;
+      camZ = lerp(-16.5, -18.2, pSmooth);
+      alvoX = 0.25;
+      alvoY = 1.65;
+      alvoZ = -24.5;
       nivelTremor = 0.022;
     }
 
-    const shakeX = (Math.sin(t * 11.3) * 0.65 + Math.sin(t * 23.7) * 0.35) * nivelTremor;
-    const shakeY = (Math.cos(t * 9.1) * 0.65 + Math.sin(t * 19.4) * 0.35) * nivelTremor;
-    camera.position.set(camX + shakeX, camY + shakeY, camZ);
-    camera.lookAt(alvoX + shakeX * 0.5, alvoY + shakeY * 0.5, alvoZ);
+    aplicarCameraCinematografica({
+      camera,
+      t,
+      cena,
+      camX,
+      camY,
+      camZ,
+      alvoX,
+      alvoY,
+      alvoZ,
+      nivelTremor,
+      fov
+    });
 
     scene.updateMatrixWorld();
     if (protagonista.lanterna) {

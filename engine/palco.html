@@ -130,8 +130,8 @@
 <body>
   <div id="hud-preview">
     <button id="btn-play">Pausar</button>
-    <input id="barra-tempo" type="range" min="0" max="12" step="0.05" value="0" />
-    <span id="texto-tempo">0.0s / 12.0s</span>
+    <input id="barra-tempo" type="range" min="0" max="15" step="0.05" value="0" />
+    <span id="texto-tempo">0.0s / 15.0s</span>
   </div>
 
   <div id="palco-container">
@@ -194,7 +194,6 @@
       renderer.setSize(container.clientWidth, container.clientHeight);
     });
 
-    // Atores reutilizaveis com joelhos, cotovelos e expressoes
     const protagonista = criarPersonagem({
       corPele: 0xcbd5e1,
       corCasaco: 0x364b69,
@@ -211,6 +210,7 @@
       corCasaco: 0x090c12,
       corCalca: 0x090c12,
       corOlho: 0xff2424,
+      corCabelo: 0x05070a,
       comLanterna: false,
       comMochila: false,
       scene
@@ -220,34 +220,41 @@
     let nomeCenarioAtual = "estrada_sertao";
     let cenarioAtual = carregarCenario(scene, nomeCenarioAtual);
 
+    function garantirCenario(nomeDesejado) {
+      const alvo = nomeDesejado || "estrada_sertao";
+      if (alvo !== nomeCenarioAtual) {
+        if (cenarioAtual && cenarioAtual.grupo) {
+          scene.remove(cenarioAtual.grupo);
+        }
+        nomeCenarioAtual = alvo;
+        cenarioAtual = carregarCenario(scene, nomeCenarioAtual);
+      }
+    }
+
     let roteiroAtual = {
       cenario: "estrada_sertao",
       estilo: "vhs",
-      duracaoTotal: 12,
+      duracaoTotal: 15,
       cenas: [
-        { inicio: 0, fim: 4, camera: "seguir_costas", expressao: "neutro", legenda: "02:14 - A ESTRADA PARA O SITIO" },
-        { inicio: 4, fim: 8, camera: "angulo_baixo_vulto", expressao: "assustado", legenda: "ALGO OBSERVAVA ENTRE AS ARVORES" },
-        { inicio: 8, fim: 12, camera: "close_cabana", expressao: "tenso", legenda: "A LUZ VERMELHA AINDA ESTAVA ACESA" }
+        { inicio: 0, fim: 4, camera: "camera_ombro", expressao: "neutro", legenda: "02:14 - A ESTRADA PARA O SITIO" },
+        { inicio: 4, fim: 8, camera: "angulo_baixo_vulto", andando: false, expressao: "assustado", legenda: "ALGO OBSERVAVA ENTRE AS ARVORES" },
+        { inicio: 8, fim: 11.5, camera: "dolly_zoom", andando: false, expressao: "assustado", legenda: "ELE NAO ESTAVA SOZINHO" },
+        { inicio: 11.5, fim: 15, camera: "close_cabana", expressao: "tenso", legenda: "A LUZ VERMELHA AINDA ESTAVA ACESA" }
       ]
     };
 
     window.carregarRoteiro = (novoRoteiro) => {
       roteiroAtual = novoRoteiro;
-      const cenarioDesejado = roteiroAtual.cenario || "estrada_sertao";
-      if (cenarioDesejado !== nomeCenarioAtual) {
-        if (cenarioAtual && cenarioAtual.grupo) {
-          scene.remove(cenarioAtual.grupo);
-        }
-        nomeCenarioAtual = cenarioDesejado;
-        cenarioAtual = carregarCenario(scene, nomeCenarioAtual);
-      }
+      garantirCenario(roteiroAtual.cenario);
       const barra = document.getElementById("barra-tempo");
-      if (barra) barra.max = String(roteiroAtual.duracaoTotal || 12);
+      if (barra) barra.max = String(roteiroAtual.duracaoTotal || 15);
     };
 
     window.renderizarInstante = (t) => {
       const cena = roteiroAtual.cenas.find(c => t >= c.inicio && t < c.fim)
         || roteiroAtual.cenas[roteiroAtual.cenas.length - 1];
+
+      garantirCenario(cena.cenario || roteiroAtual.cenario);
 
       document.getElementById("legenda-cena").textContent = cena.legenda || "";
 
@@ -300,14 +307,14 @@
       barra.addEventListener("input", () => {
         tempoAtual = parseFloat(barra.value);
         window.renderizarInstante(tempoAtual);
-        const dur = roteiroAtual.duracaoTotal || 12;
+        const dur = roteiroAtual.duracaoTotal || 15;
         textoTempo.textContent = `${tempoAtual.toFixed(1)}s / ${dur.toFixed(1)}s`;
       });
 
       function loopPreview(agora) {
         const dt = (agora - ultimoTick) / 1000;
         ultimoTick = agora;
-        const dur = roteiroAtual.duracaoTotal || 12;
+        const dur = roteiroAtual.duracaoTotal || 15;
 
         if (tocando) {
           tempoAtual += dt;

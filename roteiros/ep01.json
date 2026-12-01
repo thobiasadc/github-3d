@@ -9,13 +9,13 @@
     "volume": 0.42
   },
   "fps": 30,
-  "duracaoTotal": 12,
+  "duracaoTotal": 15,
   "cenas": [
     {
       "id": 1,
       "inicio": 0,
       "fim": 4,
-      "camera": "seguir_costas",
+      "camera": "camera_ombro",
       "expressao": "neutro",
       "legenda": "02:14 - A ESTRADA PARA O SITIO",
       "sfx": [
@@ -27,6 +27,7 @@
       "inicio": 4,
       "fim": 8,
       "camera": "angulo_baixo_vulto",
+      "andando": false,
       "expressao": "assustado",
       "legenda": "ALGO OBSERVAVA ENTRE AS ARVORES",
       "sfx": [
@@ -36,13 +37,22 @@
     {
       "id": 3,
       "inicio": 8,
-      "fim": 12,
-      "camera": "close_cabana",
-      "expressao": "tenso",
-      "legenda": "A LUZ VERMELHA AINDA ESTAVA ACESA",
+      "fim": 11.5,
+      "camera": "dolly_zoom",
+      "andando": false,
+      "expressao": "assustado",
+      "legenda": "ELE NAO ESTAVA SOZINHO",
       "sfx": [
         { "som": "batida_grave.wav", "em": 8.0, "volume": 1.0 }
       ]
+    },
+    {
+      "id": 4,
+      "inicio": 11.5,
+      "fim": 15,
+      "camera": "close_cabana",
+      "expressao": "tenso",
+      "legenda": "A LUZ VERMELHA AINDA ESTAVA ACESA"
     }
   ]
 }

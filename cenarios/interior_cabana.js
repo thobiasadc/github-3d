@@ -1,5 +1,11 @@
 import * as THREE from "/node_modules/three/build/three.module.js";
 import { aplicarExpressao, animarCaminhada } from "/engine/personagens.js";
+import {
+  lerp,
+  easeInOutCubic,
+  progressoCena,
+  aplicarCameraCinematografica
+} from "/engine/camera.js";
 
 export function criarCenarioInteriorCabana(scene) {
   const grupo = new THREE.Group();
@@ -14,7 +20,6 @@ export function criarCenarioInteriorCabana(scene) {
   const matMadeiraEscura = new THREE.MeshStandardMaterial({ color: 0x241a14, roughness: 0.92, flatShading: true });
   const matChaoMadeira = new THREE.MeshStandardMaterial({ color: 0x1c140f, roughness: 0.95, flatShading: true });
 
-  // Chao e teto
   const piso = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.15, 9.0), matChaoMadeira);
   piso.position.set(0, -0.075, -0.5);
   piso.receiveShadow = true;
@@ -24,7 +29,6 @@ export function criarCenarioInteriorCabana(scene) {
   teto.position.set(0, 3.25, -0.5);
   grupo.add(teto);
 
-  // Paredes laterais
   const paredeE = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.3, 9.0), matMadeiraEscura);
   paredeE.position.set(-3.1, 1.6, -0.5);
   paredeE.receiveShadow = true;
@@ -32,7 +36,6 @@ export function criarCenarioInteriorCabana(scene) {
   paredeD.position.x = 3.1;
   grupo.add(paredeE, paredeD);
 
-  // Parede do fundo com porta aberta para corredor escuro
   const fundoE = new THREE.Mesh(new THREE.BoxGeometry(2.3, 3.3, 0.25), matMadeiraEscura);
   fundoE.position.set(-1.95, 1.6, -3.5);
   const fundoD = fundoE.clone();
@@ -41,7 +44,6 @@ export function criarCenarioInteriorCabana(scene) {
   vergaPorta.position.set(0, 2.78, -3.5);
   grupo.add(fundoE, fundoD, vergaPorta);
 
-  // Mesa de madeira com radio antigo
   const mesa = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.82, 0.85), matMadeiraEscura);
   mesa.position.set(1.65, 0.41, -1.6);
   mesa.castShadow = true;
@@ -56,7 +58,6 @@ export function criarCenarioInteriorCabana(scene) {
   radio.rotation.y = -0.35;
   grupo.add(radio);
 
-  // Lampada pendurada no teto oscilando
   const pivoLampada = new THREE.Group();
   pivoLampada.position.set(0, 3.2, -1.4);
   const fio = new THREE.Mesh(
@@ -75,7 +76,6 @@ export function criarCenarioInteriorCabana(scene) {
   pivoLampada.add(fio, bulbo, luzTeto);
   grupo.add(pivoLampada);
 
-  // Luz vermelha vindo da janela lateral
   const luzJanelaVermelha = new THREE.PointLight(0xdc1414, 9, 9);
   luzJanelaVermelha.position.set(-2.7, 1.7, -1.5);
   grupo.add(luzJanelaVermelha);
@@ -103,16 +103,52 @@ export function criarCenarioInteriorCabana(scene) {
       protagonista.alvoLanterna.position.set(0.0, 1.35, -4.1);
     }
 
-    if (cena.camera === "rosto_protagonista") {
-      camera.position.set(0.35, 1.75, -0.35);
-      camera.lookAt(-0.25, 1.70, 0.9);
+    const pSmooth = easeInOutCubic(progressoCena(t, cena));
+    let camX = 0.95, camY = 1.85, camZ = 2.65;
+    let alvoX = -0.1, alvoY = 1.35, alvoZ = -2.5;
+    let nivelTremor = 0.035;
+    let fov = 48;
+
+    if (cena.camera === "dolly_zoom") {
+      const dist = lerp(0.85, 2.25, pSmooth);
+      fov = lerp(56, 26, pSmooth);
+      camX = 0.28;
+      camY = 1.76;
+      camZ = 0.9 - dist;
+      alvoX = -0.25;
+      alvoY = 1.74;
+      alvoZ = 0.9;
+      nivelTremor = 0.055;
+    } else if (cena.camera === "rosto_protagonista") {
+      camX = 0.35;
+      camY = 1.75;
+      camZ = lerp(-0.45, -0.15, pSmooth);
+      alvoX = -0.25;
+      alvoY = 1.72;
+      alvoZ = 0.9;
     } else if (cena.camera === "angulo_baixo_vulto") {
-      camera.position.set(-0.85, 1.15, 0.1);
-      camera.lookAt(0.0, 1.45, -4.1);
-    } else {
-      camera.position.set(0.95, 1.85, 2.65);
-      camera.lookAt(-0.1, 1.35, -2.5);
+      camX = -0.85;
+      camY = 1.15;
+      camZ = lerp(0.25, -0.2, pSmooth);
+      alvoX = 0.0;
+      alvoY = 1.45;
+      alvoZ = -4.1;
+      nivelTremor = 0.05;
     }
+
+    aplicarCameraCinematografica({
+      camera,
+      t,
+      cena,
+      camX,
+      camY,
+      camZ,
+      alvoX,
+      alvoY,
+      alvoZ,
+      nivelTremor,
+      fov
+    });
   }
 
   return { grupo, atualizar };

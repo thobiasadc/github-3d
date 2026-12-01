@@ -1,83 +1,210 @@
 import * as THREE from "/node_modules/three/build/three.module.js";
 
+function criarMalhaCabecaEsculpida(matPele) {
+  const geo = new THREE.IcosahedronGeometry(0.22, 1);
+  const pos = geo.attributes.position;
+
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i);
+
+    // Proporcao craniana humana (mais estreita nas laterais)
+    x *= 0.86;
+    z *= 0.98;
+
+    // Afunilamento do maxilar e queixo na metade inferior (frente e -Z)
+    if (y < 0.02) {
+      const fatorQueixo = Math.min(1, Math.abs(y - 0.02) / 0.24);
+      x *= 1 - fatorQueixo * 0.36;
+      if (z < 0) {
+        z -= fatorQueixo * 0.032;
+      } else {
+        // Recuo da nuca para encontrar o pescoco
+        z *= 1 - fatorQueixo * 0.38;
+      }
+    }
+
+    // Leve marcacao das macas do rosto
+    if (y > -0.05 && y < 0.04 && z < -0.08) {
+      x *= 1.05;
+    }
+
+    pos.setXYZ(i, x, y, z);
+  }
+
+  geo.computeVertexNormals();
+  const malha = new THREE.Mesh(geo, matPele);
+  malha.castShadow = true;
+  malha.receiveShadow = true;
+  return malha;
+}
+
+function criarMalhaCabeloLowPoly(matCabelo) {
+  const geo = new THREE.IcosahedronGeometry(0.232, 1);
+  const pos = geo.attributes.position;
+
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i);
+
+    x *= 0.89;
+    z *= 1.02;
+
+    // Recorta a parte do rosto (-Z e y baixo) formando franja estilizada
+    if (z < -0.06 && y < 0.075) {
+      const corteFranja = 0.075 + Math.sin(x * 24) * 0.018;
+      if (y < corteFranja) {
+        y = corteFranja;
+        z *= 0.88;
+      }
+    }
+
+    // Costeletas e nuca cobrindo a parte de tras da cabeca
+    if (z >= -0.06 && y < -0.11) {
+      y = -0.11;
+    }
+
+    pos.setXYZ(i, x, y, z);
+  }
+
+  geo.computeVertexNormals();
+  const cabelo = new THREE.Mesh(geo, matCabelo);
+  cabelo.position.set(0, 0.022, 0.012);
+  cabelo.castShadow = true;
+  return cabelo;
+}
+
 export function criarPersonagem({
   corPele = 0xcbd5e1,
   corCasaco = 0x364b69,
   corCalca = 0x1b2538,
   corOlho = 0xf8fafc,
+  corCabelo = 0x141821,
   comLanterna = false,
   comMochila = false,
   scene = null
 } = {}) {
   const raiz = new THREE.Group();
 
-  const matPele = new THREE.MeshStandardMaterial({ color: corPele, roughness: 0.84, flatShading: true });
+  const matPele = new THREE.MeshStandardMaterial({ color: corPele, roughness: 0.82, flatShading: true });
   const matCasaco = new THREE.MeshStandardMaterial({ color: corCasaco, roughness: 0.86, flatShading: true });
+  const matGola = new THREE.MeshStandardMaterial({ color: corCasaco, roughness: 0.9, flatShading: true });
+  matGola.color.multiplyScalar(0.75);
   const matCalca = new THREE.MeshStandardMaterial({ color: corCalca, roughness: 0.88, flatShading: true });
   const matBota = new THREE.MeshStandardMaterial({ color: 0x0f131a, roughness: 0.92, flatShading: true });
-  const matCabelo = new THREE.MeshStandardMaterial({ color: 0x141821, roughness: 0.9, flatShading: true });
+  const matCabelo = new THREE.MeshStandardMaterial({ color: corCabelo, roughness: 0.9, flatShading: true });
 
-  // Quadril e tronco
-  const quadril = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.22, 0.28), matCalca);
-  quadril.position.y = 0.82;
+  // Quadril esculpido
+  const quadril = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.20, 0.22, 8), matCalca);
+  quadril.scale.set(1.22, 1, 0.72);
+  quadril.position.y = 0.83;
   quadril.castShadow = true;
   raiz.add(quadril);
 
-  const tronco = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.64, 0.32), matCasaco);
-  tronco.position.y = 1.24;
+  // Tronco anatomico com ombros mais largos e cintura afunilada
+  const toraxGrupo = new THREE.Group();
+  toraxGrupo.position.y = 1.24;
+
+  const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.19, 0.62, 8), matCasaco);
+  tronco.scale.set(1.18, 1, 0.68);
   tronco.castShadow = true;
-  raiz.add(tronco);
+  tronco.receiveShadow = true;
+  toraxGrupo.add(tronco);
+
+  // Gola do casaco ao redor do pescoco
+  const gola = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.145, 0.085, 8), matGola);
+  gola.position.y = 0.32;
+  gola.castShadow = true;
+  toraxGrupo.add(gola);
 
   if (comMochila) {
     const mochila = new THREE.Mesh(
-      new THREE.BoxGeometry(0.42, 0.52, 0.22),
+      new THREE.BoxGeometry(0.38, 0.48, 0.20),
       new THREE.MeshStandardMaterial({ color: 0x262b26, roughness: 0.92, flatShading: true })
     );
-    mochila.position.set(0, 1.26, 0.25);
+    mochila.position.set(0, 0.02, 0.22);
     mochila.castShadow = true;
-    raiz.add(mochila);
+    toraxGrupo.add(mochila);
   }
+  raiz.add(toraxGrupo);
 
-  // Cabeca e expressoes faciais
+  // Pescoco
+  const pescoco = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.082, 0.16, 7), matPele);
+  pescoco.position.y = 1.62;
+  pescoco.castShadow = true;
+  raiz.add(pescoco);
+
+  // Cabeca e tracos faciais humanizados
   const cabeca = new THREE.Group();
-  cabeca.position.y = 1.78;
+  cabeca.position.y = 1.79;
 
-  const cranio = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), matPele);
-  cranio.castShadow = true;
+  const cranio = criarMalhaCabecaEsculpida(matPele);
   cabeca.add(cranio);
 
-  const topoCabelo = new THREE.Mesh(new THREE.DodecahedronGeometry(0.245, 0), matCabelo);
-  topoCabelo.position.set(0, 0.04, 0.03);
-  topoCabelo.scale.set(1.02, 0.95, 1.02);
-  cabeca.add(topoCabelo);
+  const cabelo = criarMalhaCabeloLowPoly(matCabelo);
+  cabeca.add(cabelo);
 
+  // Nariz low poly projetando sombra facial
+  const nariz = new THREE.Mesh(new THREE.ConeGeometry(0.034, 0.095, 4), matPele);
+  nariz.rotation.x = -Math.PI / 2.3;
+  nariz.position.set(0, -0.015, -0.212);
+  nariz.castShadow = true;
+  cabeca.add(nariz);
+
+  // Orelhas facetadas
+  const orelhaE = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.068, 0.045), matPele);
+  orelhaE.position.set(-0.192, -0.01, 0.01);
+  const orelhaD = orelhaE.clone();
+  orelhaD.position.x = 0.192;
+  cabeca.add(orelhaE, orelhaD);
+
+  // Olhos (esclera + pupila + palpebra superior expressiva)
   const matOlho = new THREE.MeshBasicMaterial({ color: corOlho });
-  const olhoE = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.038, 0.04), matOlho);
-  olhoE.position.set(-0.08, 0.02, -0.21);
+  const olhoE = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.034, 0.025), matOlho);
+  olhoE.position.set(-0.072, 0.024, -0.192);
   const olhoD = olhoE.clone();
-  olhoD.position.x = 0.08;
+  olhoD.position.x = 0.072;
 
-  const matSobrancelha = new THREE.MeshBasicMaterial({ color: 0x0f172a });
-  const sobrancelhaE = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.018, 0.03), matSobrancelha);
-  sobrancelhaE.position.set(-0.08, 0.068, -0.215);
+  const corPupila = corOlho === 0xff2424 ? 0x450a0a : 0x0f172a;
+  const matPupila = new THREE.MeshBasicMaterial({ color: corPupila });
+  const pupilaE = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.026, 0.028), matPupila);
+  pupilaE.position.set(-0.070, 0.024, -0.194);
+  const pupilaD = pupilaE.clone();
+  pupilaD.position.x = 0.070;
+
+  const palpebraE = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.022, 0.032), matPele);
+  palpebraE.position.set(-0.072, 0.044, -0.193);
+  const palpebraD = palpebraE.clone();
+  palpebraD.position.x = 0.072;
+
+  // Sobrancelhas
+  const matSobrancelha = new THREE.MeshBasicMaterial({ color: corCabelo });
+  const sobrancelhaE = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.016, 0.028), matSobrancelha);
+  sobrancelhaE.position.set(-0.075, 0.064, -0.198);
   const sobrancelhaD = sobrancelhaE.clone();
-  sobrancelhaD.position.x = 0.08;
+  sobrancelhaD.position.x = 0.075;
 
+  // Boca
   const boca = new THREE.Mesh(
-    new THREE.BoxGeometry(0.075, 0.022, 0.03),
-    new THREE.MeshBasicMaterial({ color: 0x1e1b18 })
+    new THREE.BoxGeometry(0.068, 0.018, 0.028),
+    new THREE.MeshBasicMaterial({ color: 0x291d18 })
   );
-  boca.position.set(0, -0.085, -0.215);
+  boca.position.set(0, -0.084, -0.192);
 
-  cabeca.add(olhoE, olhoD, sobrancelhaE, sobrancelhaD, boca);
+  cabeca.add(olhoE, olhoD, pupilaE, pupilaD, palpebraE, palpebraD, sobrancelhaE, sobrancelhaD, boca);
   raiz.add(cabeca);
 
-  // Funcao auxiliar para perna articulada (coxa + joelho + canela + bota)
+  // Perna articulada com juntas facetadas e cilindro afunilado
   function criarPernaArticulada(xPos) {
     const quadrilPivo = new THREE.Group();
-    quadrilPivo.position.set(xPos, 0.76, 0);
+    quadrilPivo.position.set(xPos, 0.78, 0);
 
-    const coxa = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.38, 0.20), matCalca);
+    const juntaQuadril = new THREE.Mesh(new THREE.IcosahedronGeometry(0.095, 0), matCalca);
+    quadrilPivo.add(juntaQuadril);
+
+    const coxa = new THREE.Mesh(new THREE.CylinderGeometry(0.096, 0.076, 0.38, 7), matCalca);
     coxa.position.y = -0.19;
     coxa.castShadow = true;
     quadrilPivo.add(coxa);
@@ -85,51 +212,71 @@ export function criarPersonagem({
     const joelhoPivo = new THREE.Group();
     joelhoPivo.position.set(0, -0.38, 0);
 
-    const canela = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.34, 0.18), matCalca);
+    const juntaJoelho = new THREE.Mesh(new THREE.IcosahedronGeometry(0.076, 0), matCalca);
+    joelhoPivo.add(juntaJoelho);
+
+    const canela = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.058, 0.34, 7), matCalca);
     canela.position.y = -0.17;
     canela.castShadow = true;
     joelhoPivo.add(canela);
 
-    const bota = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.25), matBota);
+    const bota = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.08, 0.24), matBota);
     bota.position.set(0, -0.34, -0.03);
     bota.castShadow = true;
     joelhoPivo.add(bota);
+
+    const bicoBota = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.055, 0.09), matBota);
+    bicoBota.position.set(0, -0.352, -0.14);
+    bicoBota.castShadow = true;
+    joelhoPivo.add(bicoBota);
 
     quadrilPivo.add(joelhoPivo);
     return { quadrilPivo, joelhoPivo };
   }
 
-  // Funcao auxiliar para braco articulado (braco + cotovelo + antebraco + mao)
-  function criarBracoArticulado(xPos) {
+  // Braco articulado com ombro, cotovelo e mao com polegar
+  function criarBracoArticulado(xPos, lado) {
     const ombroPivo = new THREE.Group();
-    ombroPivo.position.set(xPos, 1.50, 0);
+    ombroPivo.position.set(xPos, 1.48, 0);
 
-    const bracoSup = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.32, 0.15), matCasaco);
-    bracoSup.position.y = -0.16;
+    const juntaOmbro = new THREE.Mesh(new THREE.IcosahedronGeometry(0.088, 0), matCasaco);
+    juntaOmbro.castShadow = true;
+    ombroPivo.add(juntaOmbro);
+
+    const bracoSup = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.064, 0.31, 7), matCasaco);
+    bracoSup.position.y = -0.155;
     bracoSup.castShadow = true;
     ombroPivo.add(bracoSup);
 
     const cotoveloPivo = new THREE.Group();
-    cotoveloPivo.position.set(0, -0.32, 0);
+    cotoveloPivo.position.set(0, -0.31, 0);
 
-    const antebraco = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.28, 0.13), matCasaco);
-    antebraco.position.y = -0.14;
+    const juntaCotovelo = new THREE.Mesh(new THREE.IcosahedronGeometry(0.064, 0), matCasaco);
+    cotoveloPivo.add(juntaCotovelo);
+
+    const antebraco = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.048, 0.27, 7), matCasaco);
+    antebraco.position.y = -0.135;
     antebraco.castShadow = true;
     cotoveloPivo.add(antebraco);
 
-    const mao = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.10, 0.11), matPele);
-    mao.position.y = -0.30;
-    mao.castShadow = true;
-    cotoveloPivo.add(mao);
+    const maoGrupo = new THREE.Group();
+    maoGrupo.position.y = -0.29;
+    const palma = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.095, 0.055), matPele);
+    palma.castShadow = true;
+    const polegar = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.048, 0.028), matPele);
+    polegar.position.set(-lado * 0.045, 0.01, -0.025);
+    polegar.rotation.z = lado * 0.4;
+    maoGrupo.add(palma, polegar);
+    cotoveloPivo.add(maoGrupo);
 
     ombroPivo.add(cotoveloPivo);
-    return { ombroPivo, cotoveloPivo, mao };
+    return { ombroPivo, cotoveloPivo, mao: maoGrupo };
   }
 
-  const pernaE = criarPernaArticulada(-0.15);
-  const pernaD = criarPernaArticulada(0.15);
-  const bracoE = criarBracoArticulado(-0.38);
-  const bracoD = criarBracoArticulado(0.38);
+  const pernaE = criarPernaArticulada(-0.14);
+  const pernaD = criarPernaArticulada(0.14);
+  const bracoE = criarBracoArticulado(-0.32, -1);
+  const bracoD = criarBracoArticulado(0.32, 1);
 
   let lanterna = null;
   let alvoLanterna = null;
@@ -164,13 +311,16 @@ export function criarPersonagem({
     bracoD.cotoveloPivo.add(lanterna);
   }
 
-  raiz.add(pernaE.quadrilPivo, pernaD.quadrilPivo, bracoE.ombroPivo, bracoD.ombroPivo);
+  raiz.add(toraxGrupo, pernaE.quadrilPivo, pernaD.quadrilPivo, bracoE.ombroPivo, bracoD.ombroPivo);
 
   return {
     raiz,
+    toraxGrupo,
     cabeca,
     olhoE,
     olhoD,
+    palpebraE,
+    palpebraD,
     sobrancelhaE,
     sobrancelhaD,
     boca,
@@ -187,35 +337,39 @@ export function criarPersonagem({
 export function aplicarExpressao(p, expressao = "neutro", t = 0, falando = false) {
   p.olhoE.scale.set(1, 1, 1);
   p.olhoD.scale.set(1, 1, 1);
-  p.sobrancelhaE.position.y = 0.068;
-  p.sobrancelhaD.position.y = 0.068;
+  p.palpebraE.position.y = 0.044;
+  p.palpebraD.position.y = 0.044;
+  p.sobrancelhaE.position.y = 0.064;
+  p.sobrancelhaD.position.y = 0.064;
   p.sobrancelhaE.rotation.z = 0;
   p.sobrancelhaD.rotation.z = 0;
   p.boca.scale.set(1, 0.55, 1);
 
   if (expressao === "tenso") {
-    p.olhoE.scale.set(1, 0.72, 1);
-    p.olhoD.scale.set(1, 0.72, 1);
-    p.sobrancelhaE.position.y = 0.056;
-    p.sobrancelhaD.position.y = 0.056;
+    p.palpebraE.position.y = 0.034;
+    p.palpebraD.position.y = 0.034;
+    p.sobrancelhaE.position.y = 0.052;
+    p.sobrancelhaD.position.y = 0.052;
     p.sobrancelhaE.rotation.z = -0.26;
     p.sobrancelhaD.rotation.z = 0.26;
     p.boca.scale.set(0.85, 0.45, 1);
   } else if (expressao === "assustado") {
-    p.olhoE.scale.set(1.25, 1.55, 1);
-    p.olhoD.scale.set(1.25, 1.55, 1);
-    p.sobrancelhaE.position.y = 0.088;
-    p.sobrancelhaD.position.y = 0.088;
+    p.olhoE.scale.set(1.22, 1.48, 1);
+    p.olhoD.scale.set(1.22, 1.48, 1);
+    p.palpebraE.position.y = 0.056;
+    p.palpebraD.position.y = 0.056;
+    p.sobrancelhaE.position.y = 0.084;
+    p.sobrancelhaD.position.y = 0.084;
     p.sobrancelhaE.rotation.z = 0.24;
     p.sobrancelhaD.rotation.z = -0.24;
-    const suspiro = 1.8 + Math.sin(t * 9) * 0.35;
-    p.boca.scale.set(1.15, suspiro, 1);
+    const suspiro = 1.7 + Math.sin(t * 9) * 0.35;
+    p.boca.scale.set(1.12, suspiro, 1);
   } else if (expressao === "sombrio") {
-    p.olhoE.scale.set(1.3, 0.65, 1);
-    p.olhoD.scale.set(1.3, 0.65, 1);
+    p.palpebraE.position.y = 0.032;
+    p.palpebraD.position.y = 0.032;
     p.sobrancelhaE.rotation.z = -0.35;
     p.sobrancelhaD.rotation.z = 0.35;
-    p.boca.scale.set(1.25, 0.4, 1);
+    p.boca.scale.set(1.2, 0.4, 1);
   }
 
   if (falando) {
@@ -225,6 +379,11 @@ export function aplicarExpressao(p, expressao = "neutro", t = 0, falando = false
 }
 
 export function animarCaminhada(p, t, andando = true, freq = 6.5) {
+  // Respiracao sutil continua no torax
+  if (p.toraxGrupo) {
+    p.toraxGrupo.position.y = 1.24 + Math.sin(t * 2.6) * 0.012;
+  }
+
   if (!andando) {
     p.pernaE.quadrilPivo.rotation.x = 0;
     p.pernaD.quadrilPivo.rotation.x = 0;
@@ -242,15 +401,12 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5) {
   const fase = t * freq;
   const balanco = Math.sin(fase) * 0.50;
 
-  // Quadril balanca para frente (+X) e para tras (-X)
   p.pernaE.quadrilPivo.rotation.x = balanco;
   p.pernaD.quadrilPivo.rotation.x = -balanco;
 
-  // Joelho dobra para tras (-X) quando a perna avanca
   p.pernaE.joelhoPivo.rotation.x = -Math.max(0, Math.sin(fase)) * 0.92 - 0.05;
   p.pernaD.joelhoPivo.rotation.x = -Math.max(0, -Math.sin(fase)) * 0.92 - 0.05;
 
-  // Braco livre acompanha com cotovelo levemente dobrado
   p.bracoE.ombroPivo.rotation.x = -balanco * 0.72;
   p.bracoE.cotoveloPivo.rotation.x = 0.25 + Math.max(0, -balanco) * 0.35;
 
