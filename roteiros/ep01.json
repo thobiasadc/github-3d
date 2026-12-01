@@ -4,39 +4,50 @@
   "estilo": "vhs",
   "voz": "pt-BR-AntonioNeural",
   "rate": "+2%",
-  "blocos": [
+  "duracaoTotal": 19.5,
+  "cenas": [
     {
-      "fala": "O pedido caiu as duas da manha para um sitio no meio do sertao.",
-      "destaques": ["DUAS DA MANHA", "SERTAO"],
+      "inicio": 0,
+      "fim": 4,
       "camera": "vista_aerea",
       "expressao": "neutro",
-      "placa": "02:14 - ROTA DE ENTREGA"
+      "placa": "02:14 - ROTA DE ENTREGA",
+      "legenda": "O PEDIDO CAIU AS DUAS DA MANHA PARA UM SITIO NO SERTAO",
+      "destaques": ["DUAS DA MANHA", "SERTAO"]
     },
     {
-      "fala": "A moto atolou no areiao e tive que seguir a pe com a bag nas costas.",
-      "destaques": ["A PE", "BAG NAS COSTAS"],
+      "inicio": 4,
+      "fim": 8.5,
       "camera": "corpo_inteiro",
-      "expressao": "tenso"
+      "expressao": "tenso",
+      "legenda": "A MOTO ATOLOU E SEGUI A PE COM A BAG NAS COSTAS",
+      "destaques": ["A PE", "BAG NAS COSTAS"]
     },
     {
-      "fala": "Quando iluminei a beira da cerca, tinha algo parado entre os mandacarus.",
-      "destaques": ["ALGO PARADO", "MANDACARUS"],
+      "inicio": 8.5,
+      "fim": 12.5,
       "camera": "angulo_baixo_vulto",
       "andando": false,
-      "expressao": "assustado"
+      "expressao": "assustado",
+      "legenda": "TINHA ALGO PARADO ENTRE OS MANDACARUS",
+      "destaques": ["ALGO PARADO", "MANDACARUS"]
     },
     {
-      "fala": "Nao se mexia, mas aqueles dois olhos vermelhos acompanhavam cada passo.",
-      "destaques": ["OLHOS VERMELHOS"],
+      "inicio": 12.5,
+      "fim": 16,
       "camera": "dolly_zoom",
       "andando": false,
-      "expressao": "assustado"
+      "expressao": "assustado",
+      "legenda": "AQUELES OLHOS VERMELHOS ACOMPANHAVAM CADA PASSO",
+      "destaques": ["OLHOS VERMELHOS"]
     },
     {
-      "fala": "E a casa onde eu ia deixar o lanche estava com a luz vermelha acesa.",
-      "destaques": ["LUZ VERMELHA ACESA"],
+      "inicio": 16,
+      "fim": 19.5,
       "camera": "close_cabana",
-      "expressao": "tenso"
+      "expressao": "tenso",
+      "legenda": "E A CASA DA ENTREGA ESTAVA COM A LUZ VERMELHA ACESA",
+      "destaques": ["LUZ VERMELHA ACESA"]
     }
   ]
 }
