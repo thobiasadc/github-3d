@@ -128,10 +128,26 @@
     <span>CRIATURA (2.35m)</span>
   </div>
 
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "three",
+        "three/addons/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script>
+    window.addEventListener("error", (e) => {
+      const d = document.createElement("div");
+      d.style.cssText = "position:fixed;top:14px;left:340px;right:14px;z-index:99999;background:#7f1d1d;color:#fff;padding:12px;font:13px monospace;border-radius:8px;";
+      d.textContent = "ERRO NO ESTUDIO: " + (e.message || e.error);
+      document.body.appendChild(d);
+    });
+  </script>
   <script type="module">
-    import * as THREE from "/node_modules/three/build/three.module.js";
-    import { OrbitControls } from "/node_modules/three/examples/jsm/controls/OrbitControls.js";
-    import { GLTFLoader } from "/node_modules/three/examples/jsm/loaders/GLTFLoader.js";
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
     import {
       criarPersonagem,
       aplicarPosturaParada,
