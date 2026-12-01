@@ -5,13 +5,13 @@
   <title>Palco 3D Low Poly Terror</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { background: #04060a; overflow: hidden; width: 100vw; height: 100vh; }
+    body { background: #060913; overflow: hidden; width: 100vw; height: 100vh; }
     canvas { display: block; width: 100%; height: 100%; }
     #vinheta {
       position: fixed;
       inset: 0;
       pointer-events: none;
-      background: radial-gradient(circle at 50% 45%, rgba(0,0,0,0) 42%, rgba(2,4,8,0.88) 100%);
+      background: radial-gradient(circle at 50% 45%, rgba(0,0,0,0) 48%, rgba(2,4,8,0.82) 100%);
     }
     #legenda-cena {
       position: fixed;
@@ -19,11 +19,12 @@
       left: 8%;
       right: 8%;
       text-align: center;
-      color: #e2e8f0;
+      color: #f1f5f9;
       font-family: "Courier New", monospace;
       font-size: 2.4vh;
+      font-weight: bold;
       letter-spacing: 0.06em;
-      text-shadow: 0 2px 10px rgba(0,0,0,0.95);
+      text-shadow: 0 2px 12px rgba(0,0,0,1);
       pointer-events: none;
     }
   </style>
@@ -40,39 +41,41 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
+    renderer.toneMappingExposure = 1.35;
     document.body.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x050811);
-    scene.fog = new THREE.FogExp2(0x050811, 0.052);
+    scene.background = new THREE.Color(0x09101d);
+    scene.fog = new THREE.FogExp2(0x09101d, 0.032);
 
     const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 120);
 
-    // Luz ambiente fria de luar (low-key)
-    const luzLuar = new THREE.HemisphereLight(0x1e293b, 0x090a0f, 0.42);
+    // Luar frio para destacar as facetas Low Poly sem perder o clima noturno
+    const luzLuar = new THREE.HemisphereLight(0x475569, 0x111827, 0.95);
     scene.add(luzLuar);
 
-    const dirLuar = new THREE.DirectionalLight(0x3b5278, 0.45);
-    dirLuar.position.set(8, 16, 6);
+    const dirLuar = new THREE.DirectionalLight(0x7da2d6, 1.15);
+    dirLuar.position.set(10, 18, 8);
+    dirLuar.castShadow = true;
+    dirLuar.shadow.mapSize.set(1024, 1024);
     scene.add(dirLuar);
 
     // Terreno Low Poly irregular
-    const geoChao = new THREE.PlaneGeometry(70, 90, 28, 36);
+    const geoChao = new THREE.PlaneGeometry(70, 90, 32, 40);
     geoChao.rotateX(-Math.PI / 2);
     const pos = geoChao.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
       const z = pos.getZ(i);
       if (Math.abs(x) > 1.7) {
-        const relevo = Math.abs(Math.sin(x * 0.7 + z * 0.4) * Math.cos(z * 0.35)) * 1.1;
+        const relevo = Math.abs(Math.sin(x * 0.75 + z * 0.45) * Math.cos(z * 0.35)) * 1.15;
         pos.setY(i, relevo);
       }
     }
     geoChao.computeVertexNormals();
     const matChao = new THREE.MeshStandardMaterial({
-      color: 0x131720,
-      roughness: 0.95,
+      color: 0x1e2636,
+      roughness: 0.9,
       flatShading: true
     });
     const chao = new THREE.Mesh(geoChao, matChao);
@@ -81,19 +84,19 @@
 
     // Trilha de terra central
     const trilha = new THREE.Mesh(
-      new THREE.BoxGeometry(2.6, 0.04, 90),
-      new THREE.MeshStandardMaterial({ color: 0x1f1b18, roughness: 1, flatShading: true })
+      new THREE.BoxGeometry(2.7, 0.05, 90),
+      new THREE.MeshStandardMaterial({ color: 0x332b24, roughness: 0.95, flatShading: true })
     );
     trilha.position.set(0, 0.01, -20);
     trilha.receiveShadow = true;
     scene.add(trilha);
 
-    // Funcao para criar arvore morta Low Poly
+    // Arvores mortas Low Poly
     function criarArvoreMorta(x, z, escala, rotacao) {
       const grupo = new THREE.Group();
       const matMadeira = new THREE.MeshStandardMaterial({
-        color: 0x1a1715,
-        roughness: 0.95,
+        color: 0x29231f,
+        roughness: 0.9,
         flatShading: true
       });
 
@@ -123,9 +126,9 @@
     }
 
     const arvores = [
-      [-2.8, 1, 1.1, 0.3], [3.1, -2, 1.25, 1.2], [-3.4, -6, 1.3, 2.1],
-      [2.7, -9, 1.05, 0.8], [-2.5, -13, 1.4, 1.7], [3.5, -15, 1.2, 2.8],
-      [-3.2, -19, 1.15, 0.5], [2.9, -22, 1.35, 1.9], [-4.1, -25, 1.3, 2.4]
+      [-2.9, 1, 1.1, 0.3], [3.1, -2, 1.25, 1.2], [-3.4, -6, 1.3, 2.1],
+      [2.8, -9, 1.05, 0.8], [-3.2, -13.4, 1.4, 1.7], [3.5, -15, 1.2, 2.8],
+      [-3.3, -19, 1.15, 0.5], [2.9, -22, 1.35, 1.9], [-4.1, -25, 1.3, 2.4]
     ];
     arvores.forEach(([x, z, s, r]) => criarArvoreMorta(x, z, s, r));
 
@@ -133,7 +136,7 @@
     const cabana = new THREE.Group();
     const parede = new THREE.Mesh(
       new THREE.BoxGeometry(4.4, 2.7, 3.6),
-      new THREE.MeshStandardMaterial({ color: 0x181512, roughness: 0.95, flatShading: true })
+      new THREE.MeshStandardMaterial({ color: 0x2b231d, roughness: 0.9, flatShading: true })
     );
     parede.position.y = 1.35;
     parede.castShadow = true;
@@ -142,7 +145,7 @@
 
     const telhado = new THREE.Mesh(
       new THREE.ConeGeometry(3.5, 1.7, 4),
-      new THREE.MeshStandardMaterial({ color: 0x100e0d, roughness: 0.9, flatShading: true })
+      new THREE.MeshStandardMaterial({ color: 0x1c1714, roughness: 0.85, flatShading: true })
     );
     telhado.position.y = 3.55;
     telhado.rotation.y = Math.PI / 4;
@@ -150,30 +153,30 @@
     cabana.add(telhado);
 
     const janela = new THREE.Mesh(
-      new THREE.BoxGeometry(0.75, 0.75, 0.1),
+      new THREE.BoxGeometry(0.78, 0.78, 0.12),
       new THREE.MeshStandardMaterial({
-        color: 0xff3b1f,
-        emissive: 0xff2200,
-        emissiveIntensity: 2.5,
+        color: 0x990000,
+        emissive: 0xdc1414,
+        emissiveIntensity: 1.35,
         flatShading: true
       })
     );
     janela.position.set(1.0, 1.5, 1.81);
     cabana.add(janela);
 
-    const luzCabana = new THREE.PointLight(0xff3311, 5.5, 14);
-    luzCabana.position.set(1.0, 1.6, 2.4);
+    const luzCabana = new THREE.PointLight(0xdc1414, 9.0, 16);
+    luzCabana.position.set(1.0, 1.7, 2.8);
     cabana.add(luzCabana);
 
     cabana.position.set(0, 0, -25);
     scene.add(cabana);
 
-    // Funcao para construir personagem Low Poly articulado
+    // Personagem Low Poly articulado
     function criarPersonagem(corCasaco, corCalca, comLanterna) {
       const raiz = new THREE.Group();
-      const matPele = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8, flatShading: true });
-      const matCasaco = new THREE.MeshStandardMaterial({ color: corCasaco, roughness: 0.85, flatShading: true });
-      const matCalca = new THREE.MeshStandardMaterial({ color: corCalca, roughness: 0.9, flatShading: true });
+      const matPele = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.75, flatShading: true });
+      const matCasaco = new THREE.MeshStandardMaterial({ color: corCasaco, roughness: 0.8, flatShading: true });
+      const matCalca = new THREE.MeshStandardMaterial({ color: corCalca, roughness: 0.85, flatShading: true });
 
       const tronco = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.78, 0.32), matCasaco);
       tronco.position.y = 1.12;
@@ -186,7 +189,7 @@
       cranio.castShadow = true;
       cabeca.add(cranio);
 
-      const matOlho = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+      const matOlho = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
       const olhoE = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.04), matOlho);
       olhoE.position.set(-0.08, 0.03, -0.21);
       const olhoD = olhoE.clone();
@@ -214,40 +217,52 @@
       bracoD.position.set(0.39, 1.46, 0);
 
       let lanterna = null;
+      let alvoLanterna = null;
       if (comLanterna) {
         bracoD.rotation.x = 1.05;
-        lanterna = new THREE.SpotLight(0xe0f2fe, 22, 26, Math.PI / 6.5, 0.5, 1.1);
-        lanterna.position.set(0, -0.62, -0.05);
+
+        // Corpo fisico da lanterna na mao
+        const tuboLanterna = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.045, 0.035, 0.24, 6),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, flatShading: true })
+        );
+        tuboLanterna.rotation.x = Math.PI / 2;
+        tuboLanterna.position.set(0, -0.62, -0.08);
+        bracoD.add(tuboLanterna);
+
+        lanterna = new THREE.SpotLight(0xe0f2fe, 65, 32, Math.PI / 5.5, 0.45, 1.1);
+        lanterna.position.set(0, -0.62, -0.18);
         lanterna.castShadow = true;
         lanterna.shadow.mapSize.set(1024, 1024);
 
-        const alvo = new THREE.Object3D();
-        alvo.position.set(0, -0.8, -8);
-        bracoD.add(alvo);
-        lanterna.target = alvo;
+        // Alvo preso na raiz do personagem (nao gira para cima com o braco)
+        alvoLanterna = new THREE.Object3D();
+        alvoLanterna.position.set(0, 0.55, -7.5);
+        raiz.add(alvoLanterna);
+        lanterna.target = alvoLanterna;
         bracoD.add(lanterna);
       }
 
       raiz.add(pernaE, pernaD, bracoE, bracoD);
-      return { raiz, cabeca, pernaE, pernaD, bracoE, bracoD, lanterna };
+      return { raiz, cabeca, pernaE, pernaD, bracoE, bracoD, lanterna, alvoLanterna };
     }
 
-    const protagonista = criarPersonagem(0x27364b, 0x111827, true);
+    const protagonista = criarPersonagem(0x3b5270, 0x1e293b, true);
     scene.add(protagonista.raiz);
 
-    // Vulto sombrio atras da arvore
-    const vulto = criarPersonagem(0x050608, 0x050608, false);
-    vulto.raiz.scale.set(1.05, 1.28, 1.05);
-    vulto.raiz.position.set(-2.1, 0, -12.6);
-    vulto.raiz.rotation.y = -0.9;
+    // Vulto sombrio entre as arvores
+    const vulto = criarPersonagem(0x090c12, 0x090c12, false);
+    vulto.raiz.scale.set(1.08, 1.32, 1.08);
+    vulto.raiz.position.set(-2.2, 0, -12.6);
+    vulto.raiz.rotation.y = -1.05;
     scene.add(vulto.raiz);
 
     let roteiroAtual = {
       duracaoTotal: 12,
       cenas: [
         { inicio: 0, fim: 4, camera: "seguir_costas", legenda: "02:14 - A ESTRADA PARA O SITIO" },
-        { inicio: 4, fim: 8, camera: "angulo_baixo_vulto", legenda: "ALGO ESTAVA ENTRE AS ARVORES" },
-        { inicio: 8, fim: 12, camera: "close_cabana", legenda: "A LUZ DA CABANA AINDA ESTAVA ACESA" }
+        { inicio: 4, fim: 8, camera: "angulo_baixo_vulto", legenda: "ALGO OBSERVAVA ENTRE AS ARVORES" },
+        { inicio: 8, fim: 12, camera: "close_cabana", legenda: "A LUZ VERMELHA AINDA ESTAVA ACESA" }
       ]
     };
 
@@ -273,20 +288,30 @@
 
       // Oscilacao de luz de terror
       const flicker = 0.85 + 0.15 * Math.sin(t * 29) * Math.cos(t * 11);
-      luzCabana.intensity = 5.5 * flicker;
+      luzCabana.intensity = 9.0 * flicker;
       if (protagonista.lanterna) {
-        protagonista.lanterna.intensity = 22 * (0.92 + 0.08 * Math.sin(t * 37));
+        protagonista.lanterna.intensity = 65 * (0.92 + 0.08 * Math.sin(t * 37));
       }
 
-      // Enquadramento por tipo de camera
+      // Reset de mira da cabeca e lanterna
       protagonista.cabeca.rotation.y = 0;
+      protagonista.bracoD.rotation.y = 0;
+      if (protagonista.alvoLanterna) {
+        protagonista.alvoLanterna.position.set(0, 0.55, -7.5);
+      }
+
       if (cena.camera === "seguir_costas") {
-        camera.position.set(0.85, 2.05, zAtual + 3.6);
-        camera.lookAt(0, 1.25, zAtual - 5.5);
+        camera.position.set(0.95, 2.15, zAtual + 3.8);
+        camera.lookAt(0, 1.15, zAtual - 5.5);
       } else if (cena.camera === "angulo_baixo_vulto") {
+        // Protagonista vira a lanterna e o rosto para o vulto na mata
         protagonista.cabeca.rotation.y = 0.65;
-        camera.position.set(1.45, 0.75, zAtual + 1.5);
-        camera.lookAt(-1.1, 1.45, zAtual - 4.2);
+        protagonista.bracoD.rotation.y = 0.45;
+        if (protagonista.alvoLanterna) {
+          protagonista.alvoLanterna.position.set(-2.3, 1.25, -5.2);
+        }
+        camera.position.set(1.15, 1.15, zAtual - 0.55);
+        camera.lookAt(-1.65, 1.35, -12.4);
       } else {
         camera.position.set(-1.15, 1.75, zAtual - 2.3);
         camera.lookAt(0.15, 1.55, zAtual - 8.5);
