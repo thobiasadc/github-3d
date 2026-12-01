@@ -147,6 +147,8 @@
 
   <script type="module">
     import * as THREE from "/node_modules/three/build/three.module.js";
+    import { criarPersonagem } from "/engine/personagens.js";
+    import { carregarCenario } from "/cenarios/index.js";
 
     const container = document.getElementById("palco-container");
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -158,7 +160,6 @@
     renderer.toneMappingExposure = 1.15;
     container.insertBefore(renderer.domElement, container.firstChild);
 
-    // Gerador deterministico de granulacao de filme (24fps)
     const grainCanvas = document.getElementById("grain-canvas");
     const grainCtx = grainCanvas.getContext("2d");
     const grainImg = grainCtx.createImageData(grainCanvas.width, grainCanvas.height);
@@ -185,9 +186,6 @@
     }
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x060a14);
-    scene.fog = new THREE.FogExp2(0x060a14, 0.036);
-
     const camera = new THREE.PerspectiveCamera(48, container.clientWidth / container.clientHeight, 0.1, 120);
 
     window.addEventListener("resize", () => {
@@ -196,265 +194,56 @@
       renderer.setSize(container.clientWidth, container.clientHeight);
     });
 
-    // Luar noturno equilibrado: silhuetas visiveis sem perder o clima sombrio
-    const luzLuar = new THREE.HemisphereLight(0x3a4d6e, 0x0b0f19, 0.58);
-    scene.add(luzLuar);
-
-    const dirLuar = new THREE.DirectionalLight(0x6c8ec4, 0.68);
-    dirLuar.position.set(10, 18, 8);
-    dirLuar.castShadow = true;
-    dirLuar.shadow.mapSize.set(1024, 1024);
-    scene.add(dirLuar);
-
-    // Terreno Low Poly irregular
-    const geoChao = new THREE.PlaneGeometry(70, 90, 32, 40);
-    geoChao.rotateX(-Math.PI / 2);
-    const pos = geoChao.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const z = pos.getZ(i);
-      if (Math.abs(x) > 1.7) {
-        const relevo = Math.abs(Math.sin(x * 0.75 + z * 0.45) * Math.cos(z * 0.35)) * 1.15;
-        pos.setY(i, relevo);
-      }
-    }
-    geoChao.computeVertexNormals();
-    const matChao = new THREE.MeshStandardMaterial({
-      color: 0x161c29,
-      roughness: 0.92,
-      flatShading: true
+    // Atores reutilizaveis com joelhos, cotovelos e expressoes
+    const protagonista = criarPersonagem({
+      corPele: 0xcbd5e1,
+      corCasaco: 0x364b69,
+      corCalca: 0x1b2538,
+      corOlho: 0xf8fafc,
+      comLanterna: true,
+      comMochila: true,
+      scene
     });
-    const chao = new THREE.Mesh(geoChao, matChao);
-    chao.receiveShadow = true;
-    scene.add(chao);
-
-    // Trilha de terra central
-    const trilha = new THREE.Mesh(
-      new THREE.BoxGeometry(2.7, 0.05, 90),
-      new THREE.MeshStandardMaterial({ color: 0x26201b, roughness: 0.95, flatShading: true })
-    );
-    trilha.position.set(0, 0.01, -20);
-    trilha.receiveShadow = true;
-    scene.add(trilha);
-
-    // Arvores mortas Low Poly
-    function criarArvoreMorta(x, z, escala, rotacao) {
-      const grupo = new THREE.Group();
-      const matMadeira = new THREE.MeshStandardMaterial({
-        color: 0x1f1a16,
-        roughness: 0.92,
-        flatShading: true
-      });
-
-      const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 3.8, 5), matMadeira);
-      tronco.position.y = 1.9;
-      tronco.castShadow = true;
-      tronco.receiveShadow = true;
-      grupo.add(tronco);
-
-      const galho1 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.09, 1.5, 4), matMadeira);
-      galho1.position.set(0.45, 2.8, 0);
-      galho1.rotation.z = -0.75;
-      galho1.castShadow = true;
-      grupo.add(galho1);
-
-      const galho2 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.08, 1.3, 4), matMadeira);
-      galho2.position.set(-0.4, 2.4, 0.2);
-      galho2.rotation.z = 0.85;
-      galho2.rotation.x = 0.3;
-      galho2.castShadow = true;
-      grupo.add(galho2);
-
-      grupo.position.set(x, 0, z);
-      grupo.scale.setScalar(escala);
-      grupo.rotation.y = rotacao;
-      scene.add(grupo);
-    }
-
-    const arvores = [
-      [-2.9, 1, 1.1, 0.3], [3.1, -2, 1.25, 1.2], [-3.4, -6, 1.3, 2.1],
-      [2.8, -9, 1.05, 0.8], [-2.9, -12.6, 1.45, 1.7], [3.5, -15, 1.2, 2.8],
-      [-3.3, -19, 1.15, 0.5], [2.9, -22, 1.35, 1.9], [-4.1, -25, 1.3, 2.4]
-    ];
-    arvores.forEach(([x, z, s, r]) => criarArvoreMorta(x, z, s, r));
-
-    // Cabana isolada ao fundo
-    const cabana = new THREE.Group();
-    const parede = new THREE.Mesh(
-      new THREE.BoxGeometry(4.4, 2.7, 3.6),
-      new THREE.MeshStandardMaterial({ color: 0x1a1411, roughness: 0.94, flatShading: true })
-    );
-    parede.position.y = 1.35;
-    parede.castShadow = true;
-    parede.receiveShadow = true;
-    cabana.add(parede);
-
-    const telhado = new THREE.Mesh(
-      new THREE.ConeGeometry(3.5, 1.7, 4),
-      new THREE.MeshStandardMaterial({ color: 0x100c0a, roughness: 0.9, flatShading: true })
-    );
-    telhado.position.y = 3.55;
-    telhado.rotation.y = Math.PI / 4;
-    telhado.castShadow = true;
-    cabana.add(telhado);
-
-    const janela = new THREE.Mesh(
-      new THREE.BoxGeometry(0.78, 0.78, 0.12),
-      new THREE.MeshStandardMaterial({
-        color: 0x8a0000,
-        emissive: 0xe61212,
-        emissiveIntensity: 1.65,
-        flatShading: true
-      })
-    );
-    janela.position.set(1.0, 1.5, 1.81);
-    cabana.add(janela);
-
-    const luzCabana = new THREE.PointLight(0xe61212, 11.5, 17);
-    luzCabana.position.set(1.0, 1.7, 2.9);
-    cabana.add(luzCabana);
-
-    cabana.position.set(0, 0, -25);
-    scene.add(cabana);
-
-    // Particulas de poeira iluminadas pela lanterna e pela luz vermelha
-    const totalParticulas = 260;
-    const particulasMeta = [];
-    const posParticulas = new Float32Array(totalParticulas * 3);
-    const corParticulas = new Float32Array(totalParticulas * 3);
-
-    for (let i = 0; i < totalParticulas; i++) {
-      const s1 = Math.sin(i * 12.9898) * 43758.5453;
-      const r1 = s1 - Math.floor(s1);
-      const s2 = Math.sin(i * 78.233) * 43758.5453;
-      const r2 = s2 - Math.floor(s2);
-      const s3 = Math.sin(i * 45.164) * 43758.5453;
-      const r3 = s3 - Math.floor(s3);
-
-      particulasMeta.push({
-        x: (r1 - 0.5) * 9.0,
-        y: r2 * 3.6,
-        z: 3.0 - r3 * 30.0,
-        phase: r1 * Math.PI * 2,
-        speed: 0.4 + r2 * 0.7
-      });
-    }
-
-    const geoParticulas = new THREE.BufferGeometry();
-    geoParticulas.setAttribute("position", new THREE.BufferAttribute(posParticulas, 3));
-    geoParticulas.setAttribute("color", new THREE.BufferAttribute(corParticulas, 3));
-
-    const matParticulas = new THREE.PointsMaterial({
-      size: 0.055,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.88,
-      depthWrite: false
-    });
-    const sistemaParticulas = new THREE.Points(geoParticulas, matParticulas);
-    scene.add(sistemaParticulas);
-
-    // Personagem Low Poly articulado
-    function criarPersonagem(corPele, corCasaco, corCalca, corOlho, comLanterna) {
-      const raiz = new THREE.Group();
-      const matPele = new THREE.MeshStandardMaterial({ color: corPele, roughness: 0.84, flatShading: true });
-      const matCasaco = new THREE.MeshStandardMaterial({ color: corCasaco, roughness: 0.86, flatShading: true });
-      const matCalca = new THREE.MeshStandardMaterial({ color: corCalca, roughness: 0.88, flatShading: true });
-
-      const tronco = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.78, 0.32), matCasaco);
-      tronco.position.y = 1.12;
-      tronco.castShadow = true;
-      raiz.add(tronco);
-
-      const cabeca = new THREE.Group();
-      cabeca.position.y = 1.72;
-      const cranio = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), matPele);
-      cranio.castShadow = true;
-      cabeca.add(cranio);
-
-      const matOlho = new THREE.MeshBasicMaterial({ color: corOlho });
-      const olhoE = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.04, 0.04), matOlho);
-      olhoE.position.set(-0.08, 0.03, -0.21);
-      const olhoD = olhoE.clone();
-      olhoD.position.x = 0.08;
-      cabeca.add(olhoE, olhoD);
-      raiz.add(cabeca);
-
-      function criarMembro(larg, alt, mat, yOffset) {
-        const pivo = new THREE.Group();
-        const malha = new THREE.Mesh(new THREE.BoxGeometry(larg, alt, larg), mat);
-        malha.position.y = yOffset;
-        malha.castShadow = true;
-        pivo.add(malha);
-        return pivo;
-      }
-
-      const pernaE = criarMembro(0.2, 0.74, matCalca, -0.37);
-      pernaE.position.set(-0.16, 0.74, 0);
-      const pernaD = criarMembro(0.2, 0.74, matCalca, -0.37);
-      pernaD.position.set(0.16, 0.74, 0);
-
-      const bracoE = criarMembro(0.16, 0.66, matCasaco, -0.3);
-      bracoE.position.set(-0.39, 1.46, 0);
-      const bracoD = criarMembro(0.16, 0.66, matCasaco, -0.3);
-      bracoD.position.set(0.39, 1.46, 0);
-
-      let lanterna = null;
-      let alvoLanterna = null;
-      if (comLanterna) {
-        bracoD.rotation.x = 1.05;
-
-        const tuboLanterna = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.045, 0.035, 0.24, 6),
-          new THREE.MeshStandardMaterial({ color: 0x0f172a, flatShading: true })
-        );
-        tuboLanterna.rotation.x = Math.PI / 2;
-        tuboLanterna.position.set(0, -0.62, -0.08);
-        bracoD.add(tuboLanterna);
-
-        lanterna = new THREE.SpotLight(0xe0f2fe, 58, 30, Math.PI / 5.4, 0.48, 1.1);
-        lanterna.position.set(0, -0.62, -0.18);
-        lanterna.castShadow = true;
-        lanterna.shadow.mapSize.set(1024, 1024);
-
-        alvoLanterna = new THREE.Object3D();
-        scene.add(alvoLanterna);
-        lanterna.target = alvoLanterna;
-        bracoD.add(lanterna);
-      }
-
-      raiz.add(pernaE, pernaD, bracoE, bracoD);
-      return { raiz, cabeca, pernaE, pernaD, bracoE, bracoD, lanterna, alvoLanterna };
-    }
-
-    const protagonista = criarPersonagem(0xcbd5e1, 0x364b69, 0x1b2538, 0xf8fafc, true);
     scene.add(protagonista.raiz);
 
-    const vulto = criarPersonagem(0x090c12, 0x090c12, 0x090c12, 0xff2424, false);
-    vulto.raiz.scale.set(1.15, 1.32, 1.15);
-    vulto.raiz.position.set(-2.35, 0, -13.1);
-    vulto.raiz.rotation.y = -1.15;
+    const vulto = criarPersonagem({
+      corPele: 0x090c12,
+      corCasaco: 0x090c12,
+      corCalca: 0x090c12,
+      corOlho: 0xff2424,
+      comLanterna: false,
+      comMochila: false,
+      scene
+    });
     scene.add(vulto.raiz);
 
+    let nomeCenarioAtual = "estrada_sertao";
+    let cenarioAtual = carregarCenario(scene, nomeCenarioAtual);
+
     let roteiroAtual = {
+      cenario: "estrada_sertao",
       estilo: "vhs",
       duracaoTotal: 12,
       cenas: [
-        { inicio: 0, fim: 4, camera: "seguir_costas", legenda: "02:14 - A ESTRADA PARA O SITIO" },
-        { inicio: 4, fim: 8, camera: "angulo_baixo_vulto", legenda: "ALGO OBSERVAVA ENTRE AS ARVORES" },
-        { inicio: 8, fim: 12, camera: "close_cabana", legenda: "A LUZ VERMELHA AINDA ESTAVA ACESA" }
+        { inicio: 0, fim: 4, camera: "seguir_costas", expressao: "neutro", legenda: "02:14 - A ESTRADA PARA O SITIO" },
+        { inicio: 4, fim: 8, camera: "angulo_baixo_vulto", expressao: "assustado", legenda: "ALGO OBSERVAVA ENTRE AS ARVORES" },
+        { inicio: 8, fim: 12, camera: "close_cabana", expressao: "tenso", legenda: "A LUZ VERMELHA AINDA ESTAVA ACESA" }
       ]
     };
 
     window.carregarRoteiro = (novoRoteiro) => {
       roteiroAtual = novoRoteiro;
+      const cenarioDesejado = roteiroAtual.cenario || "estrada_sertao";
+      if (cenarioDesejado !== nomeCenarioAtual) {
+        if (cenarioAtual && cenarioAtual.grupo) {
+          scene.remove(cenarioAtual.grupo);
+        }
+        nomeCenarioAtual = cenarioDesejado;
+        cenarioAtual = carregarCenario(scene, nomeCenarioAtual);
+      }
       const barra = document.getElementById("barra-tempo");
       if (barra) barra.max = String(roteiroAtual.duracaoTotal || 12);
     };
-
-    const vecOrigemLanterna = new THREE.Vector3();
-    const vecDirLanterna = new THREE.Vector3();
-    const vecParticula = new THREE.Vector3();
 
     window.renderizarInstante = (t) => {
       const cena = roteiroAtual.cenas.find(c => t >= c.inicio && t < c.fim)
@@ -473,103 +262,7 @@
       }
 
       atualizarFilmGrain(t);
-
-      const zAtual = Math.max(-15.5, 1.5 - t * 1.45);
-      const andando = zAtual > -15.49;
-      protagonista.raiz.position.set(0, 0, zAtual);
-
-      const passo = andando ? Math.sin(t * 6.5) * 0.45 : 0;
-      protagonista.pernaE.rotation.x = passo;
-      protagonista.pernaD.rotation.x = -passo;
-      protagonista.bracoE.rotation.x = -passo * 0.7;
-      protagonista.raiz.position.y = andando ? Math.abs(Math.cos(t * 6.5)) * 0.04 : 0;
-
-      const flicker = 0.85 + 0.15 * Math.sin(t * 29) * Math.cos(t * 11);
-      luzCabana.intensity = 11.5 * flicker;
-      const intLanterna = 58 * (0.92 + 0.08 * Math.sin(t * 37));
-
-      protagonista.cabeca.rotation.y = 0;
-      protagonista.bracoD.rotation.y = 0;
-
-      let camX = 0, camY = 1.6, camZ = 0;
-      let alvoX = 0, alvoY = 1.2, alvoZ = -5;
-      let nivelTremor = 0.025;
-
-      if (cena.camera === "seguir_costas") {
-        if (protagonista.lanterna) {
-          protagonista.lanterna.intensity = intLanterna;
-          protagonista.alvoLanterna.position.set(0, 0.25, zAtual - 7.5);
-        }
-        camX = 0.95; camY = 2.15; camZ = zAtual + 3.8;
-        alvoX = 0; alvoY = 1.15; alvoZ = zAtual - 5.5;
-        nivelTremor = 0.032;
-      } else if (cena.camera === "angulo_baixo_vulto") {
-        protagonista.cabeca.rotation.y = 0.65;
-        protagonista.bracoD.rotation.y = 0.45;
-        if (protagonista.lanterna) {
-          protagonista.lanterna.intensity = intLanterna;
-          protagonista.alvoLanterna.position.set(-2.35, 1.35, -13.1);
-        }
-        camX = 1.15; camY = 1.15; camZ = zAtual - 0.55;
-        alvoX = -1.85; alvoY = 1.4; alvoZ = -13.0;
-        nivelTremor = 0.062;
-      } else {
-        if (protagonista.lanterna) {
-          protagonista.lanterna.intensity = 20;
-          protagonista.alvoLanterna.position.set(0.4, 0.0, zAtual - 4.5);
-        }
-        const avancoCam = (t - 8) * 0.35;
-        camX = -1.35; camY = 1.65; camZ = -16.8 - avancoCam;
-        alvoX = 0.25; alvoY = 1.65; alvoZ = -24.5;
-        nivelTremor = 0.022;
-      }
-
-      const shakeX = (Math.sin(t * 11.3) * 0.65 + Math.sin(t * 23.7) * 0.35) * nivelTremor;
-      const shakeY = (Math.cos(t * 9.1) * 0.65 + Math.sin(t * 19.4) * 0.35) * nivelTremor;
-      camera.position.set(camX + shakeX, camY + shakeY, camZ);
-      camera.lookAt(alvoX + shakeX * 0.5, alvoY + shakeY * 0.5, alvoZ);
-
-      scene.updateMatrixWorld();
-      if (protagonista.lanterna) {
-        protagonista.lanterna.getWorldPosition(vecOrigemLanterna);
-        vecDirLanterna.subVectors(protagonista.alvoLanterna.position, vecOrigemLanterna).normalize();
-      }
-
-      for (let i = 0; i < totalParticulas; i++) {
-        const m = particulasMeta[i];
-        const px = m.x + Math.sin(t * m.speed + m.phase) * 0.45;
-        const py = 0.25 + ((m.y + t * 0.14) % 3.5);
-        const pz = m.z + Math.cos(t * m.speed * 0.8 + m.phase) * 0.45;
-
-        posParticulas[i * 3] = px;
-        posParticulas[i * 3 + 1] = py;
-        posParticulas[i * 3 + 2] = pz;
-
-        let fatorLanterna = 0;
-        if (protagonista.lanterna) {
-          vecParticula.set(px - vecOrigemLanterna.x, py - vecOrigemLanterna.y, pz - vecOrigemLanterna.z);
-          const dist = vecParticula.length();
-          if (dist > 0.25 && dist < 18.0) {
-            const cosAngulo = vecParticula.dot(vecDirLanterna) / dist;
-            if (cosAngulo > 0.81) {
-              fatorLanterna = ((cosAngulo - 0.81) / 0.19) * (1 - dist / 18.0);
-            }
-          }
-        }
-
-        const dxCab = px - 1.0;
-        const dyCab = py - 1.7;
-        const dzCab = pz - (-22.1);
-        const distCab = Math.sqrt(dxCab * dxCab + dyCab * dyCab + dzCab * dzCab);
-        const fatorCabana = distCab < 11.0 ? (1 - distCab / 11.0) * 0.9 * flicker : 0;
-
-        corParticulas[i * 3] = Math.min(1, 0.09 + fatorLanterna * 1.15 + fatorCabana * 1.1);
-        corParticulas[i * 3 + 1] = Math.min(1, 0.11 + fatorLanterna * 1.25 + fatorCabana * 0.12);
-        corParticulas[i * 3 + 2] = Math.min(1, 0.16 + fatorLanterna * 1.35 + fatorCabana * 0.12);
-      }
-      geoParticulas.attributes.position.needsUpdate = true;
-      geoParticulas.attributes.color.needsUpdate = true;
-
+      cenarioAtual.atualizar(t, cena, { protagonista, vulto }, camera);
       renderer.render(scene, camera);
       return true;
     };

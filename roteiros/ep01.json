@@ -1,5 +1,6 @@
 {
   "titulo": "A Luz na Cabana",
+  "cenario": "estrada_sertao",
   "estilo": "vhs",
   "trilha": "trilha.mp3",
   "passos": {
@@ -15,6 +16,7 @@
       "inicio": 0,
       "fim": 4,
       "camera": "seguir_costas",
+      "expressao": "neutro",
       "legenda": "02:14 - A ESTRADA PARA O SITIO",
       "sfx": [
         { "som": "estatica_vhs.wav", "em": 0.15, "volume": 0.65 }
@@ -25,6 +27,7 @@
       "inicio": 4,
       "fim": 8,
       "camera": "angulo_baixo_vulto",
+      "expressao": "assustado",
       "legenda": "ALGO OBSERVAVA ENTRE AS ARVORES",
       "sfx": [
         { "som": "galho_quebrando.wav", "em": 4.1, "volume": 0.95 }
@@ -35,6 +38,7 @@
       "inicio": 8,
       "fim": 12,
       "camera": "close_cabana",
+      "expressao": "tenso",
       "legenda": "A LUZ VERMELHA AINDA ESTAVA ACESA",
       "sfx": [
         { "som": "batida_grave.wav", "em": 8.0, "volume": 1.0 }
