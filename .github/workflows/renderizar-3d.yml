@@ -1,0 +1,67 @@
+name: Renderizar 3D Low Poly
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "O que renderizar"
+        required: true
+        default: "folha"
+        type: choice
+        options:
+          - folha
+          - video
+          - ambos
+      episodio:
+        description: "Nome do roteiro em roteiros/ (sem .json)"
+        required: true
+        default: "ep01"
+        type: string
+  push:
+    paths:
+      - "roteiros/**"
+      - "engine/**"
+      - "cenarios/**"
+      - "audio/**"
+
+jobs:
+  renderizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Instalar FFmpeg e dependencias do Chrome
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg xvfb libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1
+
+      - name: Instalar pacotes Node
+        run: npm ci
+
+      - name: Gerar Folha de Contato
+        if: github.event.inputs.modo != 'video'
+        run: |
+          mkdir -p out
+          node scripts/gerar-folha.js ${{ github.event.inputs.episodio || 'ep01' }}
+
+      - name: Renderizar Video Final
+        if: github.event.inputs.modo == 'video' || github.event.inputs.modo == 'ambos'
+        run: |
+          mkdir -p out
+          node scripts/renderizar.js ${{ github.event.inputs.episodio || 'ep01' }}
+
+      - name: Salvar arquivos gerados (Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-${{ github.event.inputs.episodio || 'ep01' }}-${{ github.run_number }}
+          path: out/
+          if-no-files-found: warn
