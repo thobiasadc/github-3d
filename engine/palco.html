@@ -269,15 +269,12 @@
       renderer.setSize(container.clientWidth, container.clientHeight);
     });
 
-    const _urlParams = new URLSearchParams(window.location.search);
-    const _modeloAlvo = _urlParams.get("modelo") || "protagonista.glb";
     const protagonista = criarPersonagem({
-      modeloUrl: `/assets/personagens/${_modeloAlvo}`,
       corPele: 0xdba886,
       corCasaco: 0x2d3f59,
       corCalca: 0x1a2230,
       corOlho: 0xf8fafc,
-      comLanterna: false,
+      comLanterna: true,
       comMochila: false,
       scene
     });
@@ -307,7 +304,7 @@
     let nomeCenarioAtual = "estrada_sertao";
     let cenarioAtual = carregarCenario(scene, nomeCenarioAtual);
 
-    function garantirCenario(nomeDesejado) {
+    async function garantirCenario(nomeDesejado) {
       const alvo = MAPA_CENARIOS[nomeDesejado] || "estrada_sertao";
       if (alvo !== nomeCenarioAtual) {
         if (cenarioAtual && cenarioAtual.grupo) {
@@ -315,6 +312,9 @@
         }
         nomeCenarioAtual = alvo;
         cenarioAtual = carregarCenario(scene, nomeCenarioAtual);
+      }
+      if (cenarioAtual && cenarioAtual.pronto) {
+        await cenarioAtual.pronto;
       }
     }
 
@@ -380,18 +380,18 @@
       ]
     });
 
-    window.carregarRoteiro = (novoRoteiro) => {
+    window.carregarRoteiro = async (novoRoteiro) => {
       roteiroAtual = normalizarRoteiro(novoRoteiro);
-      garantirCenario(roteiroAtual.cenario || (roteiroAtual.cenas[0] && roteiroAtual.cenas[0].cenario));
+      await garantirCenario(roteiroAtual.cenario || (roteiroAtual.cenas[0] && roteiroAtual.cenas[0].cenario));
       const barra = document.getElementById("barra-tempo");
       if (barra) barra.max = String(roteiroAtual.duracaoTotal || 20);
     };
 
-    window.renderizarInstante = (t) => {
+    window.renderizarInstante = async (t) => {
       const cena = roteiroAtual.cenas.find(c => t >= c.inicio && t < c.fim)
         || roteiroAtual.cenas[roteiroAtual.cenas.length - 1];
 
-      garantirCenario(cena.cenario || roteiroAtual.cenario);
+      await garantirCenario(cena.cenario || roteiroAtual.cenario);
 
       const legendaEl = document.getElementById("legenda-cena");
       legendaEl.innerHTML = formatarLegendaComDestaques(cena.legenda || cena.fala || "", cena.destaques);
@@ -455,8 +455,11 @@
 
       fetch(`/roteiros/${ep}.json`)
         .then(r => r.ok ? r.json() : null)
-        .then(dados => {
-          if (dados) window.carregarRoteiro(dados);
+        .then(async dados => {
+          if (dados) {
+            await window.carregarRoteiro(dados);
+            window.renderizarInstante(tempoAtual);
+          }
         })
         .catch(() => {});
 
@@ -509,5 +512,55 @@
       requestAnimationFrame(loopPreview);
     }
   </script>
+<script>
+window.__AUDIO_SYNC_PREVIEW__ = (() => {
+  let audioNarracao = null;
+  let ultimoTempo = -1;
+  const sfxDisparados = new Set();
+
+  function iniciar(roteiro) {
+    if (!roteiro || !roteiro.narracao || audioNarracao) return;
+    audioNarracao = new Audio(roteiro.narracao);
+    audioNarracao.preload = "auto";
+  }
+
+  function atualizar(t, pausado, roteiro) {
+    if (!roteiro) return;
+    iniciar(roteiro);
+
+    if (audioNarracao) {
+      if (pausado) {
+        if (!audioNarracao.paused) audioNarracao.pause();
+      } else {
+        if (Math.abs(audioNarracao.currentTime - t) > 0.35) {
+          audioNarracao.currentTime = Math.max(0, t);
+        }
+        if (audioNarracao.paused && t < (audioNarracao.duration || 999)) {
+          audioNarracao.play().catch(() => {});
+        }
+      }
+    }
+
+    if (!pausado && Array.isArray(roteiro.cenas)) {
+      if (t < ultimoTempo - 0.5) sfxDisparados.clear();
+      ultimoTempo = t;
+
+      roteiro.cenas.forEach((c, idx) => {
+        const inicio = c.inicio ?? c.t ?? 0;
+        const arqSfx = c.sfx || (c.som ? `/audio/${c.som}.wav` : null);
+        const chave = `${idx}_${arqSfx}`;
+        if (arqSfx && t >= inicio && t < inicio + 0.25 && !sfxDisparados.has(chave)) {
+          sfxDisparados.add(chave);
+          const s = new Audio(arqSfx);
+          s.volume = 0.65;
+          s.play().catch(() => {});
+        }
+      });
+    }
+  }
+
+  return { atualizar };
+})();
+</script>
 </body>
 </html>
