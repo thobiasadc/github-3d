@@ -174,17 +174,37 @@ export function criarPersonagem({
   cranio.receiveShadow = true;
   cabeca.add(cranio);
 
-  // Cabelo posicionado estritamente no topo e atras (nunca invade a frente)
-  const cabeloTopo = new THREE.Mesh(new THREE.DodecahedronGeometry(0.218, 0), matCabelo);
-  cabeloTopo.scale.set(0.90, 0.55, 0.96);
-  cabeloTopo.position.set(0, 0.135, 0.015);
-  cabeloTopo.castShadow = true;
-  cabeca.add(cabeloTopo);
+  // Calota unica de cabelo low poly cobrindo topo, laterais e nuca inteira sem frestas
+  const geoCabelo = new THREE.SphereGeometry(0.232, 10, 8);
+  const posCab = geoCabelo.attributes.position;
+  for (let i = 0; i < posCab.count; i++) {
+    let x = posCab.getX(i);
+    let y = posCab.getY(i);
+    let z = posCab.getZ(i);
 
-  const cabeloNuca = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.18, 0.11), matCabelo);
-  cabeloNuca.position.set(0, 0.04, 0.115);
-  cabeloNuca.castShadow = true;
-  cabeca.add(cabeloNuca);
+    x *= 0.89;
+    z *= 0.96;
+
+    // Na frente (-Z), para na linha da testa acima das sobrancelhas
+    if (z < -0.02 && y < 0.072) {
+      y = 0.072;
+      z *= 0.88;
+    }
+
+    // Nas laterais e atras (+Z), desce ate a nuca sem deixar pele exposta
+    if (z >= -0.02 && y < -0.105) {
+      y = -0.105;
+      z *= 0.92;
+    }
+
+    posCab.setXYZ(i, x, y, z);
+  }
+  geoCabelo.computeVertexNormals();
+
+  const cabelo = new THREE.Mesh(geoCabelo, matCabelo);
+  cabelo.position.set(0, 0.012, 0.012);
+  cabelo.castShadow = true;
+  cabeca.add(cabelo);
 
   // Orelhas
   const orelhaE = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.056, 0.036), matPele);
