@@ -1,0 +1,111 @@
+{
+  "titulo": "A Luz no Fim da Estrada",
+  "voz": "pt-BR-AntonioNeural",
+  "rate": "+16%",
+  "estilo": "vhs",
+  "passos": {
+    "ativo": true,
+    "frequencia": 6.5,
+    "volume": 0.42
+  },
+  "fps": 30,
+  "blocos": [
+    {
+      "fala": "Às duas da manhã, a estrada sumia na névoa.",
+      "destaques": ["DUAS", "NÉVOA"],
+      "cenario": "estrada_sertao",
+      "camera": "aerea",
+      "ator": "protagonista",
+      "rival": "vulto",
+      "acao": "caminhando",
+      "acao_rival": "parado",
+      "expressao": "tenso",
+      "expressao_rival": "sombrio",
+      "prop": "lanterna"
+    },
+    {
+      "fala": "Uma janela vermelha acendeu sozinha no meio do mato.",
+      "destaques": ["VERMELHA", "MATO"],
+      "cenario": "estrada_sertao",
+      "camera": "plano_medio",
+      "ator": "protagonista",
+      "rival": "vulto",
+      "acao": "parado",
+      "acao_rival": "observando",
+      "expressao": "tenso",
+      "expressao_rival": "sombrio",
+      "prop": "lanterna"
+    },
+    {
+      "fala": "Eu não devia ter entrado naquela cabana.",
+      "destaques": ["NÃO DEVIA", "CABANA"],
+      "cenario": "interior_cabana",
+      "camera": "close",
+      "ator": "protagonista",
+      "personagem_fala": true,
+      "acao": "parado",
+      "expressao": "assustado",
+      "prop": "lanterna"
+    },
+    {
+      "fala": "O rádio chiou e um vulto surgiu no corredor.",
+      "destaques": ["CHIOU", "VULTO"],
+      "cenario": "interior_cabana",
+      "camera": "close_rival",
+      "ator": "protagonista",
+      "rival": "vulto",
+      "acao": "parado",
+      "acao_rival": "parado",
+      "expressao": "assustado",
+      "expressao_rival": "sombrio"
+    },
+    {
+      "fala": "A porta bateu atrás de mim no escuro.",
+      "destaques": ["BATEU", "ESCURO"],
+      "cenario": "interior_cabana",
+      "camera": "pov_primeira_pessoa",
+      "ator": "protagonista",
+      "personagem_fala": true,
+      "acao": "parado",
+      "expressao": "assustado",
+      "prop": "lanterna"
+    },
+    {
+      "fala": "Quando olhei para trás, ele corria na minha direção.",
+      "destaques": ["CORRIA", "DIREÇÃO"],
+      "cenario": "estrada_sertao",
+      "camera": "tracking_lateral",
+      "ator": "protagonista",
+      "rival": "vulto",
+      "escala_rival": 1.35,
+      "acao": "correndo",
+      "acao_rival": "atacando",
+      "placa": "02:17 • SEM SAÍDA",
+      "expressao": "assustado",
+      "expressao_rival": "sombrio",
+      "prop": "lanterna"
+    },
+    {
+      "fala": "A lanterna piscou uma vez e apagou de vez.",
+      "destaques": ["PISCOU", "APAGOU"],
+      "cenario": "interior_cabana",
+      "camera": "close",
+      "ator": "protagonista",
+      "personagem_fala": true,
+      "acao": "parado",
+      "expressao": "assustado"
+    },
+    {
+      "fala": "Comenta aqui se você teria coragem de abrir.",
+      "destaques": ["COMENTA", "CORAGEM"],
+      "cenario": "interior_cabana",
+      "camera": "plano_medio",
+      "ator": "protagonista",
+      "rival": "vulto",
+      "acao": "parado",
+      "acao_rival": "observando",
+      "expressao": "tenso",
+      "expressao_rival": "sombrio"
+    }
+  ]
+}

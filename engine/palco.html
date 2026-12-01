@@ -82,18 +82,41 @@
       margin-right: 0.6vh;
       vertical-align: middle;
     }
+    #placa-cena {
+      display: none;
+      position: absolute;
+      top: 11%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(127, 29, 29, 0.88);
+      border: 1px solid #ef4444;
+      color: #fef2f2;
+      padding: 0.6vh 1.6vh;
+      font-size: 1.75vh;
+      font-weight: bold;
+      letter-spacing: 0.12em;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+    }
     #legenda-cena {
       position: absolute;
       bottom: 9%;
-      left: 8%;
-      right: 8%;
+      left: 7%;
+      right: 7%;
       text-align: center;
       color: #f8fafc;
       font-size: 2.35vh;
       font-weight: bold;
-      letter-spacing: 0.06em;
+      line-height: 1.25;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
       text-shadow: 2px 0 0 rgba(220, 38, 38, 0.45), -2px 0 0 rgba(56, 189, 248, 0.45), 0 2px 12px rgba(0,0,0,1);
       pointer-events: none;
+    }
+    #legenda-cena .destaque {
+      color: #facc15;
+      text-shadow: 0 0 12px rgba(239, 68, 68, 0.9), 0 2px 10px rgba(0,0,0,1);
     }
     #hud-preview {
       display: none;
@@ -151,7 +174,7 @@
   <div id="hud-preview">
     <div class="linha-controle">
       <button id="btn-play">Pausar</button>
-      <input id="barra-tempo" type="range" min="0" max="19.5" step="0.05" value="0" />
+      <input id="barra-tempo" type="range" min="0" max="20" step="0.05" value="0" />
       <span id="texto-tempo">0.0s</span>
     </div>
     <div class="linha-controle">
@@ -168,6 +191,7 @@
       <span><span id="ponto-rec"></span>REC</span>
       <span id="relogio-vhs">02:14:00</span>
     </div>
+    <div id="placa-cena"></div>
     <div id="legenda-cena"></div>
   </div>
 
@@ -214,7 +238,6 @@
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(48, container.clientWidth / container.clientHeight, 0.1, 120);
 
-    // Luz auxiliar exclusiva para inspecao no preview (invisivel no render final)
     const luzInspecao = new THREE.HemisphereLight(0xf8fafc, 0x64748b, 1.85);
     luzInspecao.visible = false;
     scene.add(luzInspecao);
@@ -231,9 +254,9 @@
     });
 
     const protagonista = criarPersonagem({
-      corPele: 0xcbd5e1,
-      corCasaco: 0x364b69,
-      corCalca: 0x1b2538,
+      corPele: 0xdba886,
+      corCasaco: 0x2d3f59,
+      corCalca: 0x1a2230,
       corOlho: 0xf8fafc,
       comLanterna: true,
       comMochila: true,
@@ -241,7 +264,8 @@
     });
     scene.add(protagonista.raiz);
 
-    const vulto = criarPersonagem({ tipo: "criatura",
+    const vulto = criarPersonagem({
+      tipo: "criatura",
       corPele: 0x090c12,
       corCasaco: 0x090c12,
       corCalca: 0x090c12,
@@ -253,11 +277,18 @@
     });
     scene.add(vulto.raiz);
 
+    const MAPA_CENARIOS = {
+      sala_3d: "interior_cabana",
+      arena_3d: "estrada_sertao",
+      estrada_sertao: "estrada_sertao",
+      interior_cabana: "interior_cabana"
+    };
+
     let nomeCenarioAtual = "estrada_sertao";
     let cenarioAtual = carregarCenario(scene, nomeCenarioAtual);
 
     function garantirCenario(nomeDesejado) {
-      const alvo = nomeDesejado || "estrada_sertao";
+      const alvo = MAPA_CENARIOS[nomeDesejado] || "estrada_sertao";
       if (alvo !== nomeCenarioAtual) {
         if (cenarioAtual && cenarioAtual.grupo) {
           scene.remove(cenarioAtual.grupo);
@@ -267,7 +298,56 @@
       }
     }
 
-    let roteiroAtual = {
+    function normalizarRoteiro(dados) {
+      if (Array.isArray(dados.cenas)) return dados;
+
+      // Converte formato declarativo "blocos" com cortes rapidos (1.8s - 3.0s)
+      const rateNum = parseFloat(String(dados.rate || "0").replace("%", "")) || 0;
+      const fatorVelocidade = 1 + rateNum / 100;
+      let cursor = 0;
+
+      const cenas = (dados.blocos || []).map((b, idx) => {
+        const palavras = String(b.fala || "").trim().split(/\s+/).filter(Boolean).length;
+        const durBruta = (palavras / (3.1 * fatorVelocidade)) + 0.35;
+        const duracao = Math.max(1.8, Math.min(3.0, Number(durBruta.toFixed(2))));
+        const inicio = Number(cursor.toFixed(2));
+        const fim = Number((cursor + duracao).toFixed(2));
+        cursor = fim;
+
+        return {
+          ...b,
+          id: idx + 1,
+          inicio,
+          fim,
+          legenda: b.fala || "",
+          falando: Boolean(b.personagem_fala),
+          rival_falando: Boolean(b.rival_fala)
+        };
+      });
+
+      return {
+        ...dados,
+        estilo: dados.estilo || "vhs",
+        duracaoTotal: Number(cursor.toFixed(2)) || 18,
+        cenas
+      };
+    }
+
+    function formatarLegendaComDestaques(texto, destaques = []) {
+      const div = document.createElement("div");
+      div.textContent = texto || "";
+      let html = div.innerHTML;
+
+      (destaques || []).forEach((termo) => {
+        if (!termo) return;
+        const escapado = termo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const regex = new RegExp(`(${escapado})`, "gi");
+        html = html.replace(regex, '<span class="destaque">$1</span>');
+      });
+      return html;
+    }
+
+    let roteiroAtual = normalizarRoteiro({
       cenario: "estrada_sertao",
       estilo: "vhs",
       duracaoTotal: 19.5,
@@ -278,13 +358,13 @@
         { inicio: 12.5, fim: 16, camera: "dolly_zoom", andando: false, expressao: "assustado", legenda: "ELE NAO ESTAVA SOZINHO" },
         { inicio: 16, fim: 19.5, camera: "close_cabana", expressao: "tenso", legenda: "A LUZ VERMELHA AINDA ESTAVA ACESA" }
       ]
-    };
+    });
 
     window.carregarRoteiro = (novoRoteiro) => {
-      roteiroAtual = novoRoteiro;
-      garantirCenario(roteiroAtual.cenario);
+      roteiroAtual = normalizarRoteiro(novoRoteiro);
+      garantirCenario(roteiroAtual.cenario || (roteiroAtual.cenas[0] && roteiroAtual.cenas[0].cenario));
       const barra = document.getElementById("barra-tempo");
-      if (barra) barra.max = String(roteiroAtual.duracaoTotal || 19.5);
+      if (barra) barra.max = String(roteiroAtual.duracaoTotal || 20);
     };
 
     window.renderizarInstante = (t) => {
@@ -293,7 +373,16 @@
 
       garantirCenario(cena.cenario || roteiroAtual.cenario);
 
-      document.getElementById("legenda-cena").textContent = cena.legenda || "";
+      const legendaEl = document.getElementById("legenda-cena");
+      legendaEl.innerHTML = formatarLegendaComDestaques(cena.legenda || cena.fala || "", cena.destaques);
+
+      const placaEl = document.getElementById("placa-cena");
+      if (cena.placa) {
+        placaEl.style.display = "block";
+        placaEl.textContent = cena.placa;
+      } else {
+        placaEl.style.display = "none";
+      }
 
       const ehVhs = roteiroAtual.estilo === "vhs";
       const esconderFx = !navigator.webdriver && estadoInspecao.desativarTerrorFx;
@@ -317,7 +406,6 @@
 
       cenarioAtual.atualizar(t, cena, { protagonista, vulto }, camera);
 
-      // Aplica iluminacao de inspecao apenas no preview quando ativada
       const modoClaro = !navigator.webdriver && estadoInspecao.clarearCena;
       luzInspecao.visible = modoClaro;
       renderer.toneMappingExposure = modoClaro ? 1.65 : 1.15;
@@ -342,7 +430,7 @@
       hud.style.display = "flex";
 
       const params = new URLSearchParams(window.location.search);
-      const ep = params.get("ep") || "ep01";
+      const ep = params.get("ep") || "ep02";
 
       fetch(`/roteiros/${ep}.json`)
         .then(r => r.ok ? r.json() : null)
@@ -380,14 +468,13 @@
       barra.addEventListener("input", () => {
         tempoAtual = parseFloat(barra.value);
         window.renderizarInstante(tempoAtual);
-        const dur = roteiroAtual.duracaoTotal || 19.5;
         textoTempo.textContent = `${tempoAtual.toFixed(1)}s`;
       });
 
       function loopPreview(agora) {
         const dt = (agora - ultimoTick) / 1000;
         ultimoTick = agora;
-        const dur = roteiroAtual.duracaoTotal || 19.5;
+        const dur = roteiroAtual.duracaoTotal || 20;
 
         if (tocando) {
           tempoAtual += dt;

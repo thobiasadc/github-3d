@@ -85,21 +85,23 @@ export function criarCenarioInteriorCabana(scene) {
     const flicker = 0.75 + 0.25 * Math.sin(t * 33) * Math.cos(t * 17);
     luzTeto.intensity = 14 * flicker;
 
-    const andando = Boolean(cena.andando);
+    const andando = cena.acao === "caminhando" || cena.acao === "correndo" || Boolean(cena.andando);
     const quiqueY = animarCaminhada(protagonista, t, andando, 6.0);
+    protagonista.raiz.visible = cena.camera !== "pov_primeira_pessoa";
     protagonista.raiz.position.set(-0.25, quiqueY, 0.9);
     protagonista.raiz.rotation.y = 0;
 
     aplicarExpressao(protagonista, cena.expressao || "assustado", t, Boolean(cena.falando));
-    aplicarExpressao(vulto, "sombrio", t, false);
+    aplicarExpressao(vulto, cena.expressao_rival || "sombrio", t, Boolean(cena.rival_falando));
 
+    const escalaRival = cena.escala_rival || 1.12;
     vulto.raiz.visible = true;
-    vulto.raiz.scale.set(1.12, 1.30, 1.12);
+    vulto.raiz.scale.set(escalaRival, escalaRival * 1.16, escalaRival);
     vulto.raiz.position.set(0.0, 0, -4.1);
     vulto.raiz.rotation.y = Math.PI;
 
     if (protagonista.lanterna) {
-      protagonista.lanterna.intensity = 52;
+      protagonista.lanterna.intensity = cena.prop === "lanterna" ? 52 : 12;
       protagonista.alvoLanterna.position.set(0.0, 1.35, -4.1);
     }
 
@@ -109,7 +111,9 @@ export function criarCenarioInteriorCabana(scene) {
     let nivelTremor = 0.035;
     let fov = 48;
 
-    if (cena.camera === "dolly_zoom") {
+    const camTipo = cena.camera;
+
+    if (camTipo === "dolly_zoom") {
       const dist = lerp(0.85, 2.25, pSmooth);
       fov = lerp(56, 26, pSmooth);
       camX = 0.28;
@@ -119,14 +123,32 @@ export function criarCenarioInteriorCabana(scene) {
       alvoY = 1.74;
       alvoZ = 0.9;
       nivelTremor = 0.055;
-    } else if (cena.camera === "rosto_protagonista") {
-      camX = 0.35;
-      camY = 1.75;
-      camZ = lerp(-0.45, -0.15, pSmooth);
+    } else if (camTipo === "rosto_protagonista" || camTipo === "close") {
+      camX = 0.28;
+      camY = 1.76;
+      camZ = lerp(-0.32, -0.05, pSmooth);
       alvoX = -0.25;
-      alvoY = 1.72;
+      alvoY = 1.74;
       alvoZ = 0.9;
-    } else if (cena.camera === "angulo_baixo_vulto") {
+      nivelTremor = 0.042;
+    } else if (camTipo === "close_rival") {
+      camX = -0.45;
+      camY = 1.82;
+      camZ = lerp(-2.25, -2.65, pSmooth);
+      alvoX = 0.0;
+      alvoY = 1.76;
+      alvoZ = -4.1;
+      nivelTremor = 0.048;
+    } else if (camTipo === "pov_primeira_pessoa") {
+      camX = -0.25;
+      camY = 1.72;
+      camZ = 0.65;
+      alvoX = Math.sin(t * 7) * 0.55;
+      alvoY = 1.45;
+      alvoZ = -4.1;
+      nivelTremor = 0.062;
+      fov = 58;
+    } else if (camTipo === "angulo_baixo_vulto") {
       camX = -0.85;
       camY = 1.15;
       camZ = lerp(0.25, -0.2, pSmooth);
@@ -134,6 +156,13 @@ export function criarCenarioInteriorCabana(scene) {
       alvoY = 1.45;
       alvoZ = -4.1;
       nivelTremor = 0.05;
+    } else if (camTipo === "plano_medio") {
+      camX = 1.15;
+      camY = 1.78;
+      camZ = 2.45;
+      alvoX = -0.15;
+      alvoY = 1.38;
+      alvoZ = -2.2;
     }
 
     aplicarCameraCinematografica({

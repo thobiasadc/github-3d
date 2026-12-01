@@ -175,35 +175,55 @@ export function criarCenarioEstradaSertao(scene) {
   const vecParticula = new THREE.Vector3();
 
   function atualizar(t, cena, { protagonista, vulto }, camera) {
-    // Caminhada calibrada: comeca em z = 2.5 a 1.05 u/s
-    const zAtual = Math.max(-15.5, 2.5 - t * 1.05);
-    const andando = cena.andando !== undefined ? cena.andando : zAtual > -15.49;
+    const acao = cena.acao || (cena.andando === false ? "parado" : "caminhando");
+    const correndo = acao === "correndo";
+    const andando = acao === "caminhando" || correndo;
+    const freqPassos = correndo ? 11.5 : 6.5;
 
-    const quiqueY = animarCaminhada(protagonista, t, andando, 6.5);
+    const p = progressoCena(t, cena);
+    const pSmooth = easeInOutCubic(p);
+
+    // Se estiver correndo (perseguicao), foge em direcao a camera (+Z) com o vulto atras
+    let zAtual = Math.max(-15.5, 2.5 - t * 1.05);
+    let rotProtagonista = 0;
+
+    if (correndo) {
+      zAtual = lerp(-12.0, -5.5, pSmooth);
+      rotProtagonista = Math.PI;
+    }
+
+    const quiqueY = animarCaminhada(protagonista, t, andando, freqPassos);
+    protagonista.raiz.visible = cena.camera !== "pov_primeira_pessoa";
     protagonista.raiz.position.set(0, quiqueY, zAtual);
-    protagonista.raiz.rotation.y = 0;
+    protagonista.raiz.rotation.y = rotProtagonista;
 
     aplicarExpressao(protagonista, cena.expressao || "neutro", t, Boolean(cena.falando));
-    aplicarExpressao(vulto, "sombrio", t, false);
+    aplicarExpressao(vulto, cena.expressao_rival || "sombrio", t, Boolean(cena.rival_falando));
 
+    const escalaRival = cena.escala_rival || 1.15;
     vulto.raiz.visible = true;
-    vulto.raiz.scale.set(1.15, 1.32, 1.15);
-    vulto.raiz.position.set(-2.35, 0, -13.1);
-    vulto.raiz.rotation.y = -1.15;
+    vulto.raiz.scale.set(escalaRival, escalaRival * 1.15, escalaRival);
+
+    if (correndo || cena.acao_rival === "atacando") {
+      const quiqueVulto = animarCaminhada(vulto, t, true, 12.0);
+      vulto.raiz.position.set(-0.25, quiqueVulto, zAtual - 2.35);
+      vulto.raiz.rotation.y = Math.PI;
+    } else {
+      animarCaminhada(vulto, t, false, 6.5);
+      vulto.raiz.position.set(-2.35, 0, -13.1);
+      vulto.raiz.rotation.y = -1.15;
+    }
 
     const flicker = 0.85 + 0.15 * Math.sin(t * 29) * Math.cos(t * 11);
     luzCabana.intensity = 11.5 * flicker;
     const intLanterna = 58 * (0.92 + 0.08 * Math.sin(t * 37));
 
-    const p = progressoCena(t, cena);
-    const pSmooth = easeInOutCubic(p);
-    const fatorOlhar = easeOutCubic(Math.min(1, (t - (cena.inicio || 0)) / 0.65));
+    const fatorOlhar = easeOutCubic(Math.min(1, (t - (cena.inicio || 0)) / 0.55));
 
     protagonista.cabeca.rotation.y = 0;
     protagonista.cabeca.rotation.x = 0;
     protagonista.bracoD.ombroPivo.rotation.y = 0;
 
-    // Neblina padrao; abre levemente na vista aerea para mostrar toda a cena
     scene.fog.density = 0.036;
 
     let camX = 0, camY = 1.6, camZ = 0;
@@ -211,7 +231,9 @@ export function criarCenarioEstradaSertao(scene) {
     let nivelTremor = 0.025;
     let fov = 48;
 
-    if (cena.camera === "vista_aerea") {
+    const camTipo = cena.camera;
+
+    if (camTipo === "vista_aerea" || camTipo === "aerea") {
       scene.fog.density = 0.024;
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = intLanterna * 1.25;
@@ -225,12 +247,11 @@ export function criarCenarioEstradaSertao(scene) {
       alvoZ = -11.5;
       nivelTremor = 0.015;
       fov = 50;
-    } else if (cena.camera === "corpo_inteiro" || cena.camera === "seguir_costas") {
+    } else if (camTipo === "corpo_inteiro" || camTipo === "plano_medio" || camTipo === "seguir_costas") {
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = intLanterna;
         protagonista.alvoLanterna.position.set(0, 0.25, zAtual - 8.0);
       }
-      // Enquadramento completo de corpo inteiro (dos pes a cabeca + feixe da lanterna)
       camX = lerp(1.45, 1.15, pSmooth);
       camY = 1.65;
       camZ = zAtual + lerp(4.85, 4.45, pSmooth);
@@ -238,7 +259,45 @@ export function criarCenarioEstradaSertao(scene) {
       alvoY = 1.05;
       alvoZ = zAtual - 2.4;
       nivelTremor = 0.028;
-    } else if (cena.camera === "camera_ombro") {
+    } else if (camTipo === "tracking_lateral") {
+      if (protagonista.lanterna) {
+        protagonista.lanterna.intensity = intLanterna;
+        protagonista.alvoLanterna.position.set(0.3, 0.4, zAtual + 6.0);
+      }
+      camX = 2.85;
+      camY = 1.48;
+      camZ = zAtual - 1.1;
+      alvoX = -0.1;
+      alvoY = 1.25;
+      alvoZ = zAtual - 1.15;
+      nivelTremor = 0.068;
+      fov = 52;
+    } else if (camTipo === "pov_primeira_pessoa") {
+      if (protagonista.lanterna) {
+        protagonista.lanterna.intensity = intLanterna * 1.2;
+        protagonista.alvoLanterna.position.set(Math.sin(t * 4) * 1.2, 1.25, zAtual - 9.0);
+      }
+      camX = 0;
+      camY = 1.72;
+      camZ = zAtual - 0.15;
+      alvoX = Math.sin(t * 4) * 0.9;
+      alvoY = 1.35;
+      alvoZ = zAtual - 8.5;
+      nivelTremor = 0.055;
+      fov = 58;
+    } else if (camTipo === "close_rival") {
+      if (protagonista.lanterna) {
+        protagonista.lanterna.intensity = intLanterna;
+        protagonista.alvoLanterna.position.set(vulto.raiz.position.x, 1.45, vulto.raiz.position.z);
+      }
+      camX = vulto.raiz.position.x + 0.85;
+      camY = 1.82;
+      camZ = vulto.raiz.position.z + lerp(1.65, 1.25, pSmooth);
+      alvoX = vulto.raiz.position.x;
+      alvoY = 1.76;
+      alvoZ = vulto.raiz.position.z;
+      nivelTremor = 0.048;
+    } else if (camTipo === "camera_ombro") {
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = intLanterna;
         protagonista.alvoLanterna.position.set(0, 0.35, zAtual - 8.5);
@@ -250,7 +309,7 @@ export function criarCenarioEstradaSertao(scene) {
       alvoY = 1.55;
       alvoZ = zAtual - 6.5;
       nivelTremor = 0.028;
-    } else if (cena.camera === "angulo_baixo_vulto") {
+    } else if (camTipo === "angulo_baixo_vulto") {
       protagonista.cabeca.rotation.y = 0.65 * fatorOlhar;
       protagonista.bracoD.ombroPivo.rotation.y = 0.45 * fatorOlhar;
       if (protagonista.lanterna) {
@@ -268,7 +327,7 @@ export function criarCenarioEstradaSertao(scene) {
       alvoY = 1.42;
       alvoZ = -13.0;
       nivelTremor = 0.058;
-    } else if (cena.camera === "dolly_zoom") {
+    } else if (camTipo === "dolly_zoom") {
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = 42;
         protagonista.alvoLanterna.position.set(-1.5, 1.0, zAtual - 5.0);
@@ -282,19 +341,19 @@ export function criarCenarioEstradaSertao(scene) {
       alvoY = 1.76;
       alvoZ = zAtual;
       nivelTremor = 0.048;
-    } else if (cena.camera === "rosto_protagonista") {
+    } else if (camTipo === "rosto_protagonista" || camTipo === "close") {
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = 42;
         protagonista.alvoLanterna.position.set(-1.5, 1.0, zAtual - 5.0);
       }
-      camX = -0.42;
+      camX = -0.36;
       camY = 1.79;
-      camZ = zAtual - lerp(1.25, 0.95, pSmooth);
+      camZ = zAtual - lerp(1.18, 0.92, pSmooth);
       alvoX = 0.0;
       alvoY = 1.75;
       alvoZ = zAtual;
       nivelTremor = 0.04;
-    } else if (cena.camera === "espiando_fresta") {
+    } else if (camTipo === "espiando_fresta") {
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = intLanterna;
         protagonista.alvoLanterna.position.set(0, 0.35, zAtual - 8.0);
