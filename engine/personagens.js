@@ -1,5 +1,6 @@
 import * as THREE from "/node_modules/three/build/three.module.js";
 import { GLTFLoader } from "/node_modules/three/examples/jsm/loaders/GLTFLoader.js";
+import { FBXLoader } from "/node_modules/three/examples/jsm/loaders/FBXLoader.js";
 
 const _qMundo = new THREE.Quaternion();
 const _qPai = new THREE.Quaternion();
@@ -26,8 +27,6 @@ function rotacionarOssoNoEspacoPersonagem(osso, refQuat, rx, ry, rz) {
   }
 }
 
-// Alinha o eixo longitudinal de um osso (definido pelo vetor ate o osso filho)
-// diretamente com uma direcao no espaco mundial, anulando qualquer torcao da bind pose
 function apontarOssoParaDirecaoMundo(osso, ossoFilho, dirMundo) {
   if (!osso || !ossoFilho || !osso.parent) return;
   if (ossoFilho.position.lengthSq() < 1e-8) return;
@@ -41,34 +40,70 @@ function apontarOssoParaDirecaoMundo(osso, ossoFilho, dirMundo) {
   osso.quaternion.setFromUnitVectors(_vLocalOsso, _vAlvoPai);
 }
 
+// Normaliza nomes de ossos tanto do padrao Mixamo (mixamorig:RightArm) quanto CharacterArmature (UpperArmR)
+function normalizarNomeOsso(nomeBruto) {
+  const limpo = nomeBruto.replace(/^mixamorig:?/i, "");
+  const mapaFbx = {
+    Abdomen: "Spine",
+    Torso: "Spine1",
+    Chest: "Spine2",
+    Head_end: "HeadTop_End",
+    ShoulderL: "LeftShoulder",
+    UpperArmL: "LeftArm",
+    LowerArmL: "LeftForeArm",
+    WristL: "LeftHand",
+    ShoulderR: "RightShoulder",
+    UpperArmR: "RightArm",
+    LowerArmR: "RightForeArm",
+    WristR: "RightHand",
+    UpperLegL: "LeftUpLeg",
+    LowerLegL: "LeftLeg",
+    FootL: "LeftFoot",
+    UpperLegR: "RightUpLeg",
+    LowerLegR: "RightLeg",
+    FootR: "RightFoot",
+    Index1R: "RightHandIndex1",
+    Index2R: "RightHandIndex2",
+    Index3R: "RightHandIndex3",
+    Middle1R: "RightHandMiddle1",
+    Middle2R: "RightHandMiddle2",
+    Middle3R: "RightHandMiddle3",
+    Ring1R: "RightHandRing1",
+    Ring2R: "RightHandRing2",
+    Ring3R: "RightHandRing3",
+    Pinky1R: "RightHandPinky1",
+    Pinky2R: "RightHandPinky2",
+    Pinky3R: "RightHandPinky3",
+    Thumb1R: "RightHandThumb1",
+    Thumb2R: "RightHandThumb2",
+    Thumb3R: "RightHandThumb3"
+  };
+  return mapaFbx[limpo] || limpo;
+}
+
 function criarTexturaBagIfood() {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 512;
   const ctx = canvas.getContext("2d");
 
-  // Fundo vermelho iFood
   ctx.fillStyle = "#ea1d2c";
   ctx.fillRect(0, 0, 512, 512);
 
-  // Bordas escuras de costura
   ctx.fillStyle = "#18181b";
   ctx.fillRect(0, 0, 512, 26);
   ctx.fillRect(0, 486, 512, 26);
 
-  // Faixas refletivas superior e inferior
   ctx.fillStyle = "#e2e8f0";
   ctx.fillRect(0, 58, 512, 26);
   ctx.fillRect(0, 428, 512, 26);
 
-  // Texto "iFood" em branco
   ctx.fillStyle = "#ffffff";
   ctx.font = "900 136px Arial, Helvetica, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText("iFood", 256, 232);
 
-  // Sorriso curvo caracteristico abaixo do texto
   ctx.strokeStyle = "#ffffff";
   ctx.lineWidth = 18;
   ctx.lineCap = "round";
@@ -76,7 +111,6 @@ function criarTexturaBagIfood() {
   ctx.arc(272, 268, 96, 0.22 * Math.PI, 0.78 * Math.PI);
   ctx.stroke();
 
-  // Ponta da seta do sorriso
   ctx.beginPath();
   ctx.moveTo(334, 336);
   ctx.lineTo(356, 314);
@@ -96,14 +130,17 @@ export function criarPersonagem({
   corOlho = 0xff1e1e,
   comLanterna = false,
   comMochila = true,
+  preservarMateriais = null,
+  alturaCustom = null,
   scene = null
 } = {}) {
   const ehCriatura = tipo === "criatura";
-  const alturaAlvo = ehCriatura ? 2.35 : 1.80;
+  const ehFbx = /\.fbx$/i.test(modeloUrl);
+  const manterMatOriginais = preservarMateriais !== null ? preservarMateriais : ehFbx;
+  const alturaAlvo = alturaCustom || (ehCriatura ? 2.35 : ehFbx ? 1.70 : 1.80);
 
   const raiz = new THREE.Group();
   const suporteModelo = new THREE.Group();
-  // O GLTF olha para +Z; gira PI para olhar para -Z (frente da estrada)
   suporteModelo.rotation.y = Math.PI;
   raiz.add(suporteModelo);
 
@@ -177,8 +214,9 @@ export function criarPersonagem({
   }
 
   const personagem = {
-    tipo: ehCriatura ? "criatura_glb" : "glb",
+    tipo: ehCriatura ? "criatura_glb" : ehFbx ? "fbx" : "glb",
     ehCriatura,
+    ehFbx,
     raiz,
     suporteModelo,
     cabeca: cabecaProxy,
@@ -200,12 +238,13 @@ export function criarPersonagem({
     pronto: null
   };
 
-  const loader = new GLTFLoader();
+  const loader = ehFbx ? new FBXLoader() : new GLTFLoader();
   personagem.pronto = new Promise((resolve) => {
     loader.load(
       modeloUrl,
-      (gltf) => {
-        const cenaModelo = gltf.scene;
+      (resultado) => {
+        const cenaModelo = ehFbx ? resultado : resultado.scene;
+        const clipes = (ehFbx ? resultado.animations : resultado.animations) || [];
 
         const matCorpo = ehCriatura
           ? new THREE.MeshStandardMaterial({
@@ -226,33 +265,37 @@ export function criarPersonagem({
             obj.castShadow = true;
             obj.receiveShadow = true;
             obj.frustumCulled = false;
-            obj.material = matCorpo;
+            if (!manterMatOriginais || ehCriatura) {
+              obj.material = matCorpo;
+            }
           }
           if (obj.isBone) {
-            const chave = obj.name.replace(/^mixamorig:?/i, "");
-            personagem.ossos[chave] = obj;
-            personagem.bindPose[chave] = obj.quaternion.clone();
+            const chave = normalizarNomeOsso(obj.name);
+            if (!personagem.ossos[chave]) {
+              personagem.ossos[chave] = obj;
+              personagem.bindPose[chave] = obj.quaternion.clone();
 
-            if (/^RightHand(Index|Middle|Ring|Pinky|Thumb)[123]$/.test(chave)) {
-              personagem.dedosD.push({ osso: obj, bind: obj.quaternion.clone(), chave });
+              if (/^RightHand(Index|Middle|Ring|Pinky|Thumb)[123]$/.test(chave)) {
+                personagem.dedosD.push({ osso: obj, bind: obj.quaternion.clone(), chave });
+              }
             }
           }
         });
 
         suporteModelo.add(cenaModelo);
 
-        const clipes = gltf.animations || [];
         if (!ehCriatura && clipes.length > 0) {
           const mixer = new THREE.AnimationMixer(cenaModelo);
           personagem.mixer = mixer;
 
-          const buscar = (re) => clipes.find((c) => re.test(c.name)) || clipes[0];
+          const buscar = (re) => clipes.find((c) => re.test(c.name));
           const mapa = {
-            idle: buscar(/\|idle$/i),
-            walk: buscar(/\|walk$/i),
-            run: buscar(/\|run$/i),
+            idle: buscar(/\|idle(_neutral)?$/i) || clipes[0],
+            walk: buscar(/\|walk$/i) || clipes[0],
+            run: buscar(/\|run$/i) || clipes[0],
             death: buscar(/\|death$/i),
-            working: buscar(/\|working$/i)
+            interact: buscar(/\|interact$/i),
+            wave: buscar(/\|wave$/i)
           };
 
           Object.entries(mapa).forEach(([k, clipe]) => {
@@ -277,9 +320,12 @@ export function criarPersonagem({
 
         const posTopo = new THREE.Vector3();
         const posPe = new THREE.Vector3();
-        if (personagem.ossos.HeadTop_End && personagem.ossos.LeftToe_End) {
-          personagem.ossos.HeadTop_End.getWorldPosition(posTopo);
-          personagem.ossos.LeftToe_End.getWorldPosition(posPe);
+        const ossoTopo = personagem.ossos.HeadTop_End || personagem.ossos.Head;
+        const ossoPe = personagem.ossos.LeftToe_End || personagem.ossos.LeftFoot;
+
+        if (ossoTopo && ossoPe) {
+          ossoTopo.getWorldPosition(posTopo);
+          ossoPe.getWorldPosition(posPe);
           const altOssos = Math.max(0.1, posTopo.y - posPe.y);
           const escala = alturaAlvo / altOssos;
 
@@ -290,16 +336,15 @@ export function criarPersonagem({
           }
 
           suporteModelo.updateMatrixWorld(true);
-          personagem.ossos.LeftToe_End.getWorldPosition(posPe);
+          ossoPe.getWorldPosition(posPe);
           const posQuadril = new THREE.Vector3();
           personagem.ossos.Hips.getWorldPosition(posQuadril);
 
           cenaModelo.position.set(-posQuadril.x, -posPe.y + 0.015, -posQuadril.z);
 
-          const invEscala = 1 / (escala * 69.18);
+          const invEscala = 1 / (escala * (ehFbx ? 1.0 : 69.18));
 
-          // Bag termica vermelha com logo "iFood" nas costas do entregador (sem capacete)
-          if (!ehCriatura && comMochila && personagem.ossos.Spine2) {
+          if (!ehCriatura && !ehFbx && comMochila && personagem.ossos.Spine2) {
             const texIfood = criarTexturaBagIfood();
             const matLogoIfood = new THREE.MeshStandardMaterial({
               map: texIfood,
@@ -318,7 +363,6 @@ export function criarPersonagem({
               flatShading: true
             });
 
-            // Materiais por face do cubo: [+X dir, -X esq, +Y topo, -Y base, +Z frente, -Z costas]
             const materiaisCaixa = [
               matLogoIfood,
               matLogoIfood,
@@ -350,28 +394,22 @@ export function criarPersonagem({
             const capuz = new THREE.Group();
             capuz.scale.setScalar(invEscala);
 
-            const mantoCabeca = new THREE.Mesh(
-              new THREE.ConeGeometry(0.14, 0.28, 7),
-              matCorpo
-            );
+            const mantoCabeca = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 7), matCorpo);
             mantoCabeca.position.set(0, 0.125, -0.02);
             mantoCabeca.rotation.x = -0.22;
 
-            const gola = new THREE.Mesh(
-              new THREE.CylinderGeometry(0.125, 0.19, 0.16, 7),
-              matCorpo
-            );
+            const gola = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.19, 0.16, 7), matCorpo);
             gola.position.set(0, 0.01, -0.01);
 
             capuz.add(mantoCabeca, gola);
             personagem.ossos.Head.add(capuz);
           }
 
-          if (personagem.ossos.Head && personagem.ossos.HeadTop_End) {
+          if (personagem.ossos.Head && ossoTopo) {
             const pHead = new THREE.Vector3();
             const pTop = new THREE.Vector3();
             personagem.ossos.Head.getWorldPosition(pHead);
-            personagem.ossos.HeadTop_End.getWorldPosition(pTop);
+            ossoTopo.getWorldPosition(pTop);
             const altCabeca = Math.max(0.15, pTop.y - pHead.y);
             personagem.offsetAlturaOlhos = altCabeca * 0.44;
             personagem.offsetFrenteOlhos = altCabeca * 0.56;
@@ -413,10 +451,8 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5) {
   if (!o.Hips) return 0;
 
   if (p.ehCriatura) {
-    // Zera qualquer torcao assimetrica do quadril da bind pose
     o.Hips.quaternion.set(0, 0, 0, 1);
 
-    // Alinha coluna, pernas e bracos perfeitamente na vertical (postura ereta e imovel)
     const resp = Math.sin(t * 1.5) * 0.012;
     apontarOssoParaDirecaoMundo(o.Spine, o.Spine1, new THREE.Vector3(0, 1, resp));
     apontarOssoParaDirecaoMundo(o.Spine1, o.Spine2, new THREE.Vector3(0, 1, resp));
