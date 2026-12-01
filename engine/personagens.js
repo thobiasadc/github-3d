@@ -97,7 +97,7 @@ function criarCriatura({
 // ============================================================================
 // PROTAGONISTA HUMANO: GEOMETRIA FACETADA SIMETRICA E EXPRESSIVA
 // ============================================================================
-function criarCabecaEstilizada(matPele, matCabelo) {
+function criarCabecaEstilizada(matPele, matNariz, matCabelo) {
   const cabeca = new THREE.Group();
   cabeca.position.y = 1.77;
 
@@ -124,71 +124,79 @@ function criarCabecaEstilizada(matPele, matCabelo) {
     bevelSegments: 2
   });
   geoRosto.center();
-  // Frente plana fica em z = -0.1095
+  // Frente plana do rosto fica em z = -0.1095
 
   const cranio = new THREE.Mesh(geoRosto, matPele);
   cranio.castShadow = true;
   cranio.receiveShadow = true;
   cabeca.add(cranio);
 
-  // 2. Cabelo Low Poly esculpido em blocos limpos (topete/franja + laterais + nuca)
+  // 2. Cabelo Low Poly limpo (cobre todo o topo e nuca, sem invadir os olhos)
   const cabeloGrupo = new THREE.Group();
 
+  // Casco superior cobrindo todo o topo da cabeca (de z = -0.112 ate z = +0.118)
+  const topoCabelo = new THREE.Mesh(new THREE.BoxGeometry(0.246, 0.082, 0.232), matCabelo);
+  topoCabelo.position.set(0, 0.132, 0.004);
+  topoCabelo.castShadow = true;
+  cabeloGrupo.add(topoCabelo);
+
+  // Franja chanfrada na testa (para em y = 0.074, bem acima das sobrancelhas)
   const formaTopete = new THREE.Shape();
-  formaTopete.moveTo(-0.104, 0.068);
+  formaTopete.moveTo(-0.104, 0.074);
   formaTopete.lineTo(-0.096, 0.145);
   formaTopete.lineTo(-0.015, 0.172);
   formaTopete.lineTo(0.092, 0.155);
-  formaTopete.lineTo(0.104, 0.078);
-  formaTopete.lineTo(0.035, 0.092);
-  formaTopete.lineTo(-0.035, 0.075);
+  formaTopete.lineTo(0.104, 0.082);
+  formaTopete.lineTo(0.032, 0.094);
+  formaTopete.lineTo(-0.032, 0.078);
   formaTopete.closePath();
 
   const geoTopete = new THREE.ExtrudeGeometry(formaTopete, {
     steps: 1,
-    depth: 0.165,
+    depth: 0.145,
     bevelEnabled: true,
-    bevelThickness: 0.038,
-    bevelSize: 0.024,
+    bevelThickness: 0.032,
+    bevelSize: 0.020,
     bevelSegments: 2
   });
   geoTopete.center();
   const topete = new THREE.Mesh(geoTopete, matCabelo);
-  topete.position.set(0, 0.032, 0.008);
+  topete.position.set(0, 0.042, -0.015);
   topete.castShadow = true;
   cabeloGrupo.add(topete);
 
-  // Volume traseiro e costeletas
-  const nuca = new THREE.Mesh(new THREE.BoxGeometry(0.228, 0.21, 0.125), matCabelo);
-  nuca.position.set(0, 0.015, 0.058);
+  // Nuca recuada apenas na metade traseira da cabeca (z > 0.015, nunca encosta no rosto)
+  const nuca = new THREE.Mesh(new THREE.BoxGeometry(0.236, 0.225, 0.105), matCabelo);
+  nuca.position.set(0, 0.025, 0.068);
   nuca.castShadow = true;
   cabeloGrupo.add(nuca);
 
-  const costeletaE = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.095, 0.065), matCabelo);
-  costeletaE.position.set(-0.116, 0.035, -0.015);
+  // Costeletas finas nas laterais atras das orelhas/olhos
+  const costeletaE = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.095, 0.045), matCabelo);
+  costeletaE.position.set(-0.120, 0.045, 0.005);
   const costeletaD = costeletaE.clone();
-  costeletaD.position.x = 0.116;
+  costeletaD.position.x = 0.120;
   cabeloGrupo.add(costeletaE, costeletaD);
 
   cabeca.add(cabeloGrupo);
 
   // 3. Orelhas simetricas
   const orelhaE = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.056, 0.034), matPele);
-  orelhaE.position.set(-0.124, -0.005, 0.005);
+  orelhaE.position.set(-0.124, -0.005, 0.008);
   const orelhaD = orelhaE.clone();
   orelhaD.position.x = 0.124;
   cabeca.add(orelhaE, orelhaD);
 
-  // 4. Nariz Low Poly limpo e proporcional sobre o plano facial (-0.1095)
-  const geoNariz = new THREE.CylinderGeometry(0.007, 0.020, 0.070, 3);
-  const nariz = new THREE.Mesh(geoNariz, matPele);
+  // 4. Nariz Low Poly proeminente com sombreamento proprio
+  const geoNariz = new THREE.CylinderGeometry(0.008, 0.024, 0.074, 3);
+  const nariz = new THREE.Mesh(geoNariz, matNariz);
   nariz.rotation.y = Math.PI;
-  nariz.rotation.x = -0.26;
-  nariz.position.set(0, -0.004, -0.116);
+  nariz.rotation.x = -0.32;
+  nariz.position.set(0, -0.004, -0.119);
   nariz.castShadow = true;
   cabeca.add(nariz);
 
-  // 5. Olhos expressivos com palpebra superior movel (sem clipping)
+  // 5. Olhos expressivos com palpebra superior movel
   function criarOlho(xPos) {
     const grupo = new THREE.Group();
     grupo.position.set(xPos, 0.024, -0.110);
@@ -247,7 +255,7 @@ function criarCabecaEstilizada(matPele, matCabelo) {
 
 export function criarPersonagem({
   tipo = "humano",
-  corPele = 0xdcb89e,
+  corPele = 0xe0ac8b,
   corCasaco = 0x2d3a4b,
   corCalca = 0x18202c,
   corOlho = 0xf8fafc,
@@ -263,6 +271,9 @@ export function criarPersonagem({
   const raiz = new THREE.Group();
 
   const matPele = new THREE.MeshStandardMaterial({ color: corPele, roughness: 0.78, flatShading: true });
+  const matNariz = new THREE.MeshStandardMaterial({ color: corPele, roughness: 0.82, flatShading: true });
+  matNariz.color.multiplyScalar(0.91);
+
   const matCasaco = new THREE.MeshStandardMaterial({ color: corCasaco, roughness: 0.85, flatShading: true });
   const matGola = new THREE.MeshStandardMaterial({ color: corCasaco, roughness: 0.9, flatShading: true });
   matGola.color.multiplyScalar(0.72);
@@ -369,7 +380,7 @@ export function criarPersonagem({
   raiz.add(pescoco);
 
   // Cabeca e expressoes faciais
-  const facial = criarCabecaEstilizada(matPele, matCabelo);
+  const facial = criarCabecaEstilizada(matPele, matNariz, matCabelo);
   raiz.add(facial.cabeca);
 
   // Perna articulada limpa
@@ -511,7 +522,6 @@ export function aplicarExpressao(p, expressao = "neutro", t = 0, falando = false
     return;
   }
 
-  // Estado base natural ("neutro")
   p.olhoE.palpebra.position.y = 0.009;
   p.olhoD.palpebra.position.y = 0.009;
   p.olhoE.iris.scale.set(1, 1, 1);
@@ -534,7 +544,6 @@ export function aplicarExpressao(p, expressao = "neutro", t = 0, falando = false
     p.sobrancelhaD.rotation.z = 0.24;
     p.boca.scale.set(0.88, 0.65, 1);
   } else if (expressao === "assustado") {
-    // Palpebra sobe revelando o branco dos olhos, pupila contrai, sobrancelhas em angulo de pavor e boca aberta
     p.olhoE.palpebra.position.y = 0.016;
     p.olhoD.palpebra.position.y = 0.016;
     p.olhoE.iris.scale.set(0.76, 0.76, 1);
