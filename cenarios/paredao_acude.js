@@ -321,7 +321,7 @@ export function criarCenarioParedaoAcude(scene) {
     const ehClose = cena.camera === "close" || cena.camera === "close_mulher";
 
     if (t < tForaMoto) {
-      protagonista.raiz.position.set(0.30, 0.04, zMoto + 0.18);
+      protagonista.raiz.position.set(0.30, 0.04, zMoto + 0.24);
       protagonista.raiz.rotation.y = 0.10;
       animarPilotoMoto(protagonista, t);
     } else if (t >= tInicioPassos && t < tFimPassos && !ehClose) {

@@ -70,7 +70,7 @@ export function criarPersonagem({
   const raiz = new THREE.Group();
   const suporteModelo = new THREE.Group();
   // CharacterArmature ja olha para -Z; mantem alinhado sem inverter costas
-  suporteModelo.rotation.y = 0;
+  suporteModelo.rotation.y = Math.PI;
   raiz.add(suporteModelo);
 
   const cabecaProxy = new THREE.Group();
@@ -313,7 +313,7 @@ export function aplicarPosturaParada(p, t) {
   }
 
   if (o.Head && b.Head) {
-    rotacionarOssoNoEspacoPersonagem(o.Head, o.Head.quaternion.clone(), p.cabeca.rotation.x, p.cabeca.rotation.y, 0);
+    rotacionarOssoNoEspacoPersonagem(o.Head, o.Head.quaternion.clone(), p.cabeca.rotation.x, -p.cabeca.rotation.y, 0);
   }
 
   p.raiz.updateMatrixWorld(true);
@@ -385,17 +385,22 @@ export function animarPilotoMoto(p, t) {
     if (o[nome]) o[nome].quaternion.copy(quat);
   });
 
-  modelo.position.set(p.baseX, p.baseY - 0.36, p.baseZ);
+  modelo.position.set(p.baseX, p.baseY - 0.34, p.baseZ);
 
-  const vib = Math.sin(t * 42) * 0.008;
-  if (o.Spine && b.Spine) rotacionarOssoNoEspacoPersonagem(o.Spine, b.Spine, 0.22 + vib, 0, 0);
-  if (o.LeftUpLeg && b.LeftUpLeg) rotacionarOssoNoEspacoPersonagem(o.LeftUpLeg, b.LeftUpLeg, 0.85, -0.28, -0.22);
-  if (o.RightUpLeg && b.RightUpLeg) rotacionarOssoNoEspacoPersonagem(o.RightUpLeg, b.RightUpLeg, 0.85, 0.28, 0.22);
-  if (o.LeftLeg && b.LeftLeg) rotacionarOssoNoEspacoPersonagem(o.LeftLeg, b.LeftLeg, -1.25, 0, 0);
-  if (o.RightLeg && b.RightLeg) rotacionarOssoNoEspacoPersonagem(o.RightLeg, b.RightLeg, -1.25, 0, 0);
-  if (o.LeftArm && b.LeftArm) rotacionarOssoNoEspacoPersonagem(o.LeftArm, b.LeftArm, 0.75, 0.18, -0.85);
-  if (o.RightArm && b.RightArm) rotacionarOssoNoEspacoPersonagem(o.RightArm, b.RightArm, 0.75, -0.18, 0.85);
-  if (o.Head && b.Head) rotacionarOssoNoEspacoPersonagem(o.Head, b.Head, p.cabeca.rotation.x, p.cabeca.rotation.y, 0);
+  const vib = Math.sin(t * 42) * 0.007;
+  if (o.Spine && b.Spine) rotacionarOssoNoEspacoPersonagem(o.Spine, b.Spine, 0.20 + vib, 0, 0);
+  if (o.LeftUpLeg && b.LeftUpLeg) rotacionarOssoNoEspacoPersonagem(o.LeftUpLeg, b.LeftUpLeg, 0.82, -0.22, -0.18);
+  if (o.RightUpLeg && b.RightUpLeg) rotacionarOssoNoEspacoPersonagem(o.RightUpLeg, b.RightUpLeg, 0.82, 0.22, 0.18);
+  if (o.LeftLeg && b.LeftLeg) rotacionarOssoNoEspacoPersonagem(o.LeftLeg, b.LeftLeg, -1.20, 0, 0);
+  if (o.RightLeg && b.RightLeg) rotacionarOssoNoEspacoPersonagem(o.RightLeg, b.RightLeg, -1.20, 0, 0);
+
+  // Bracos e cotovelos projetados para frente segurando firme o guidao da moto
+  if (o.LeftArm && b.LeftArm) rotacionarOssoNoEspacoPersonagem(o.LeftArm, b.LeftArm, 0.95 + vib, 0.15, -0.55);
+  if (o.RightArm && b.RightArm) rotacionarOssoNoEspacoPersonagem(o.RightArm, b.RightArm, 0.95 + vib, -0.15, 0.55);
+  if (o.LeftForeArm && b.LeftForeArm) rotacionarOssoNoEspacoPersonagem(o.LeftForeArm, b.LeftForeArm, 0.78, 0.10, 0);
+  if (o.RightForeArm && b.RightForeArm) rotacionarOssoNoEspacoPersonagem(o.RightForeArm, b.RightForeArm, 0.78, -0.10, 0);
+
+  if (o.Head && b.Head) rotacionarOssoNoEspacoPersonagem(o.Head, b.Head, p.cabeca.rotation.x - 0.12, -p.cabeca.rotation.y, 0);
 
   p.raiz.updateMatrixWorld(true);
 }
@@ -436,7 +441,7 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5, pesoSuave = 1.
   tocarAcao(p, nomeAcao, t * vel, pesoSuave);
 
   if (o.Head) {
-    rotacionarOssoNoEspacoPersonagem(o.Head, o.Head.quaternion.clone(), p.cabeca.rotation.x, p.cabeca.rotation.y, 0);
+    rotacionarOssoNoEspacoPersonagem(o.Head, o.Head.quaternion.clone(), p.cabeca.rotation.x, -p.cabeca.rotation.y, 0);
   }
 
   p.raiz.updateMatrixWorld(true);
