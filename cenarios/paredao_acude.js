@@ -262,7 +262,7 @@ export function criarCenarioParedaoAcude(scene) {
     tipo: "mulher",
     modeloUrl: "/assets/personagens/protagonista.glb",
     comLanterna: false,
-    alturaCustom: 1.64,
+    alturaCustom: 1.65,
     scene
   });
   grupo.add(mulher.raiz);
