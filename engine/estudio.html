@@ -2,60 +2,181 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <title>Estudio de Personagens - github-3d</title>
+  <title>Estudio Interativo de Personagens - github-3d</title>
   <style>
-    html, body { margin: 0; padding: 0; overflow: hidden; background: #0b1120; font-family: monospace; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; overflow: hidden;
+      background: #090d16; color: #f1f5f9;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
     canvas { display: block; width: 100vw; height: 100vh; }
-    #hud {
-      position: fixed; bottom: 18px; left: 0; right: 0;
-      display: flex; justify-content: space-around;
-      color: #e2e8f0; font-size: 20px; font-weight: bold;
-      text-shadow: 0 2px 8px #000; pointer-events: none;
+
+    #painel {
+      position: fixed; top: 14px; left: 14px; width: 310px;
+      background: rgba(15, 23, 42, 0.90);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px; padding: 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      max-height: calc(100vh - 28px);
+      overflow-y: auto; z-index: 20;
+    }
+    h1 {
+      margin: 0 0 10px 0; font-size: 14px; letter-spacing: 0.06em;
+      text-transform: uppercase; color: #38bdf8;
+    }
+    .grupo { margin-bottom: 12px; }
+    .grupo label {
+      display: block; font-size: 11px; text-transform: uppercase;
+      color: #94a3b8; margin-bottom: 5px; font-weight: 600;
+    }
+    .grid-btns {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px;
+    }
+    button, select {
+      background: #1e293b; color: #e2e8f0;
+      border: 1px solid #334155; border-radius: 6px;
+      padding: 7px 8px; font-size: 12px; cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover, select:hover { background: #334155; border-color: #64748b; }
+    button.ativo {
+      background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600;
+    }
+    select { width: 100%; }
+    .linha-flex { display: flex; gap: 6px; align-items: center; }
+    .linha-flex button { flex: 1; }
+    input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+    #etiquetas {
+      position: fixed; bottom: 14px; left: 340px; right: 14px;
+      display: flex; justify-content: space-around; pointer-events: none;
+      font-size: 13px; font-weight: 700; letter-spacing: 0.05em;
+      color: #cbd5e1; text-shadow: 0 2px 8px #000;
+    }
+    .dica {
+      font-size: 11px; color: #64748b; margin-top: 8px; line-height: 1.35;
     }
   </style>
 </head>
 <body>
-  <div id="hud">
+  <div id="painel">
+    <h1>Estudio 3D - Personagens</h1>
+
+    <div class="grupo">
+      <label>1. Foco do Personagem</label>
+      <div class="grid-btns" id="btns-foco">
+        <button data-foco="todos" class="ativo">Todos (3)</button>
+        <button data-foco="protag">Protagonista</button>
+        <button data-foco="mulher">Mulher</button>
+        <button data-foco="criatura">Criatura</button>
+      </div>
+    </div>
+
+    <div class="grupo">
+      <label>2. Camera &amp; Closes</label>
+      <div class="grid-btns" id="btns-cam">
+        <button data-cam="corpo" class="ativo">Corpo Inteiro</button>
+        <button data-cam="medio">Plano Medio</button>
+        <button data-cam="close">Close Rosto</button>
+        <button data-cam="perfil">Perfil / Costas</button>
+      </div>
+      <div class="linha-flex" style="margin-top:6px;">
+        <button id="btn-girar">Girar 360: OFF</button>
+        <button id="btn-luz">Luz Close: ON</button>
+      </div>
+    </div>
+
+    <div class="grupo">
+      <label>3. Poses &amp; Acoes do Roteiro</label>
+      <div class="grid-btns" id="btns-pose">
+        <button data-pose="parado" class="ativo">Parado (Idle)</button>
+        <button data-pose="andando">Andando (Walk)</button>
+        <button data-pose="correndo">Correndo (Run)</button>
+        <button data-pose="moto">Piloto na Moto</button>
+        <button data-pose="agachada">Mulher Agachada</button>
+        <button data-pose="levantando">Mulher Levantando</button>
+      </div>
+    </div>
+
+    <div class="grupo">
+      <label>4. Clipes Nativos do GLB (24)</label>
+      <select id="select-clip">
+        <option value="">-- Usar Pose do Roteiro Acima --</option>
+      </select>
+    </div>
+
+    <div class="grupo">
+      <label>5. Playback &amp; Rotacao Manual</label>
+      <div class="linha-flex" style="margin-bottom:6px;">
+        <button id="btn-play">Pausar</button>
+        <button data-vel="0.35">0.35x</button>
+        <button data-vel="1" class="ativo">1.0x</button>
+      </div>
+      <label>Rotacao dos Bonecos: <span id="val-rot">0</span> deg</label>
+      <input type="range" id="slider-rot" min="-180" max="180" value="0" />
+    </div>
+
+    <div class="dica">
+      Mouse esquerdo: girar camera | Scroll: zoom | Botao direito: mover enquadramento.
+    </div>
+  </div>
+
+  <div id="etiquetas">
     <span>PROTAGONISTA (1.80m)</span>
     <span>MULHER (1.65m)</span>
     <span>CRIATURA (2.35m)</span>
   </div>
+
   <script type="module">
     import * as THREE from "/node_modules/three/build/three.module.js";
+    import { OrbitControls } from "/node_modules/three/examples/jsm/controls/OrbitControls.js";
+    import { GLTFLoader } from "/node_modules/three/examples/jsm/loaders/GLTFLoader.js";
     import {
       criarPersonagem,
       aplicarPosturaParada,
       animarCaminhada,
-      animarFiguraAgachada
+      animarFiguraAgachada,
+      animarPilotoMoto,
+      obterPosicaoCabecaMundo
     } from "/engine/personagens.js";
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(1);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
     document.body.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0f172a);
-    scene.fog = new THREE.FogExp2(0x0f172a, 0.035);
+    scene.background = new THREE.Color(0x0b1120);
+    scene.fog = new THREE.FogExp2(0x0b1120, 0.028);
 
-    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 1.55, 6.2);
-    camera.lookAt(0, 1.05, 0);
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.05, 100);
+    camera.position.set(0.4, 1.55, 5.8);
 
-    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.4));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.0);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0.4, 1.0, 0);
+
+    // Iluminacao de estudio
+    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 1.3));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
     keyLight.position.set(3.5, 6.0, 5.0);
     keyLight.castShadow = true;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
-    rimLight.position.set(-4.0, 3.5, -4.0);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.0);
+    rimLight.position.set(-4.0, 3.0, -4.0);
     scene.add(rimLight);
 
+    const luzClose = new THREE.PointLight(0xfff3d6, 2.2, 6.0);
+    scene.add(luzClose);
+
+    // Piso e marcas de posicao
     const piso = new THREE.Mesh(
-      new THREE.CircleGeometry(6.5, 32),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
+      new THREE.CircleGeometry(7.0, 48),
+      new THREE.MeshStandardMaterial({ color: 0x131c31, roughness: 0.85 })
     );
     piso.rotation.x = -Math.PI / 2;
     piso.receiveShadow = true;
@@ -65,38 +186,275 @@
     grid.position.y = 0.002;
     scene.add(grid);
 
-    const protag = criarPersonagem({ tipo: "humano", modeloUrl: "/assets/personagens/protagonista.glb", scene });
-    const mulher = criarPersonagem({ tipo: "mulher", modeloUrl: "/assets/personagens/protagonista.glb", scene });
-    const criatura = criarPersonagem({ tipo: "criatura", modeloUrl: "/assets/personagens/protagonista.glb", scene });
+    const MODELO_URL = "/assets/personagens/protagonista.glb";
+    const protag = criarPersonagem({ tipo: "humano", modeloUrl: MODELO_URL, scene });
+    const mulher = criarPersonagem({ tipo: "mulher", modeloUrl: MODELO_URL, scene });
+    const criatura = criarPersonagem({ tipo: "criatura", modeloUrl: MODELO_URL, scene });
 
-    protag.raiz.position.set(-1.75, 0, 0);
+    protag.raiz.position.set(-1.55, 0, 0);
     mulher.raiz.position.set(0.0, 0, 0);
-    criatura.raiz.position.set(1.75, 0, 0);
-
+    criatura.raiz.position.set(1.55, 0, 0);
     scene.add(protag.raiz, mulher.raiz, criatura.raiz);
 
     await Promise.all([protag.pronto, mulher.pronto, criatura.pronto]);
 
-    window.renderizarEstudio = (modo = "padrao", angulo = 0) => {
-      protag.raiz.rotation.y = angulo;
-      mulher.raiz.rotation.y = angulo;
-      criatura.raiz.rotation.y = angulo;
+    // Carrega lista completa de clipes nativos do GLB para o dropdown
+    let clipesNativos = [];
+    const mixersNativos = new Map();
+    const gltfInfo = await new Promise((res) => new GLTFLoader().load(MODELO_URL, res, undefined, () => res(null)));
+    const selectClip = document.getElementById("select-clip");
 
-      if (modo === "acao") {
-        animarCaminhada(protag, 0.45, true, 6.5, 1.0);
-        animarFiguraAgachada(mulher, 0.45, 0.0);
-        aplicarPosturaParada(criatura, 0.45);
-      } else {
-        aplicarPosturaParada(protag, 0.0);
-        aplicarPosturaParada(mulher, 0.0);
-        aplicarPosturaParada(criatura, 0.0);
+    if (gltfInfo && gltfInfo.animations) {
+      clipesNativos = gltfInfo.animations;
+      clipesNativos.forEach((clip) => {
+        const opt = document.createElement("option");
+        opt.value = clip.name;
+        opt.textContent = clip.name.replace("CharacterArmature|", "");
+        selectClip.appendChild(opt);
+      });
+    }
+
+    const estado = {
+      foco: "todos",
+      cam: "corpo",
+      pose: "parado",
+      clipNativo: "",
+      pausado: false,
+      velocidade: 1.0,
+      girar360: false,
+      luzCloseAtiva: true,
+      rotacaoManual: 0,
+      tempo: 0
+    };
+
+    const mapaPersonagens = { protag, mulher, criatura };
+    const _posCabeca = new THREE.Vector3();
+
+    function aplicarEnquadramento() {
+      const alvoObj = estado.foco === "todos" ? null : mapaPersonagens[estado.foco];
+      const offsetPainel = 0.35; // Compensa painel lateral esquerdo
+
+      if (!alvoObj) {
+        if (estado.cam === "close") {
+          camera.position.set(offsetPainel, 1.55, 2.55);
+          controls.target.set(offsetPainel, 1.48, 0);
+        } else if (estado.cam === "medio") {
+          camera.position.set(offsetPainel, 1.35, 3.6);
+          controls.target.set(offsetPainel, 1.15, 0);
+        } else if (estado.cam === "perfil") {
+          camera.position.set(3.8, 1.55, 3.8);
+          controls.target.set(0, 1.05, 0);
+        } else {
+          camera.position.set(offsetPainel, 1.55, 5.6);
+          controls.target.set(offsetPainel, 1.02, 0);
+        }
+        controls.update();
+        return;
       }
 
+      const px = alvoObj.raiz.position.x;
+      const pz = alvoObj.raiz.position.z;
+      obterPosicaoCabecaMundo(alvoObj, _posCabeca);
+
+      if (estado.cam === "close") {
+        camera.position.set(px + 0.12, _posCabeca.y + 0.02, pz + 1.05);
+        controls.target.set(px, _posCabeca.y - 0.04, pz);
+      } else if (estado.cam === "medio") {
+        camera.position.set(px + 0.25, _posCabeca.y - 0.25, pz + 2.05);
+        controls.target.set(px, _posCabeca.y - 0.35, pz);
+      } else if (estado.cam === "perfil") {
+        camera.position.set(px + 2.1, 1.35, pz + 1.4);
+        controls.target.set(px, 0.95, pz);
+      } else {
+        camera.position.set(px + 0.2, 1.45, pz + 3.2);
+        controls.target.set(px, 0.95, pz);
+      }
+      controls.update();
+    }
+
+    function tocarClipeNativo(p, nomeClipe, t) {
+      const modelo = p.suporteModelo.children[0];
+      if (!modelo) return;
+      if (p.mixer) p.mixer.stopAllAction();
+
+      let entry = mixersNativos.get(p);
+      if (!entry) {
+        entry = { mixer: new THREE.AnimationMixer(modelo), acoes: {}, ativa: "" };
+        clipesNativos.forEach((c) => {
+          const a = entry.mixer.clipAction(c);
+          a.setLoop(THREE.LoopRepeat, Infinity);
+          entry.acoes[c.name] = a;
+        });
+        mixersNativos.set(p, entry);
+      }
+
+      const act = entry.acoes[nomeClipe];
+      if (!act) return;
+      if (entry.ativa !== nomeClipe) {
+        Object.values(entry.acoes).forEach((a) => a.stop());
+        act.reset().play();
+        entry.ativa = nomeClipe;
+      }
+      modelo.position.set(p.baseX, p.baseY, p.baseZ);
+      entry.mixer.setTime(t);
+    }
+
+    function atualizarBonecos(t) {
+      const lista = [protag, mulher, criatura];
+      for (const p of lista) {
+        p.raiz.rotation.y = estado.rotacaoManual;
+
+        if (estado.clipNativo) {
+          tocarClipeNativo(p, estado.clipNativo, t);
+          continue;
+        }
+
+        const nat = mixersNativos.get(p);
+        if (nat && nat.ativa) {
+          Object.values(nat.acoes).forEach((a) => a.stop());
+          nat.ativa = "";
+        }
+
+        if (estado.pose === "andando") {
+          animarCaminhada(p, t, true, 6.5, 1.0);
+        } else if (estado.pose === "correndo") {
+          animarCaminhada(p, t, true, 10.5, 1.0);
+        } else if (estado.pose === "moto") {
+          animarPilotoMoto(p, t);
+        } else if (estado.pose === "agachada") {
+          if (p === mulher) animarFiguraAgachada(p, t, 0.0);
+          else aplicarPosturaParada(p, t);
+        } else if (estado.pose === "levantando") {
+          if (p === mulher) {
+            const ciclo = (Math.sin(t * 1.4) + 1) * 0.5;
+            animarFiguraAgachada(p, t, ciclo);
+          } else {
+            aplicarPosturaParada(p, t);
+          }
+        } else {
+          aplicarPosturaParada(p, t);
+        }
+      }
+
+      luzClose.intensity = estado.luzCloseAtiva ? 2.4 : 0;
+      luzClose.position.copy(camera.position);
+    }
+
+    // Eventos da UI
+    document.querySelectorAll("#btns-foco button").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll("#btns-foco button").forEach((b) => b.classList.remove("ativo"));
+        btn.classList.add("ativo");
+        estado.foco = btn.dataset.foco;
+        aplicarEnquadramento();
+      };
+    });
+
+    document.querySelectorAll("#btns-cam button").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll("#btns-cam button").forEach((b) => b.classList.remove("ativo"));
+        btn.classList.add("ativo");
+        estado.cam = btn.dataset.cam;
+        aplicarEnquadramento();
+      };
+    });
+
+    document.querySelectorAll("#btns-pose button").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll("#btns-pose button").forEach((b) => b.classList.remove("ativo"));
+        btn.classList.add("ativo");
+        estado.pose = btn.dataset.pose;
+        estado.clipNativo = "";
+        selectClip.value = "";
+      };
+    });
+
+    selectClip.onchange = () => {
+      estado.clipNativo = selectClip.value;
+      if (estado.clipNativo) {
+        document.querySelectorAll("#btns-pose button").forEach((b) => b.classList.remove("ativo"));
+      }
+    };
+
+    const btnPlay = document.getElementById("btn-play");
+    btnPlay.onclick = () => {
+      estado.pausado = !estado.pausado;
+      btnPlay.textContent = estado.pausado ? "Continuar" : "Pausar";
+    };
+
+    document.querySelectorAll("button[data-vel]").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll("button[data-vel]").forEach((b) => b.classList.remove("ativo"));
+        btn.classList.add("ativo");
+        estado.velocidade = parseFloat(btn.dataset.vel);
+      };
+    });
+
+    const btnGirar = document.getElementById("btn-girar");
+    btnGirar.onclick = () => {
+      estado.girar360 = !estado.girar360;
+      btnGirar.textContent = `Girar 360: ${estado.girar360 ? "ON" : "OFF"}`;
+      btnGirar.classList.toggle("ativo", estado.girar360);
+    };
+
+    const btnLuz = document.getElementById("btn-luz");
+    btnLuz.classList.add("ativo");
+    btnLuz.onclick = () => {
+      estado.luzCloseAtiva = !estado.luzCloseAtiva;
+      btnLuz.textContent = `Luz Close: ${estado.luzCloseAtiva ? "ON" : "OFF"}`;
+      btnLuz.classList.toggle("ativo", estado.luzCloseAtiva);
+    };
+
+    const sliderRot = document.getElementById("slider-rot");
+    const valRot = document.getElementById("val-rot");
+    sliderRot.oninput = () => {
+      const deg = parseFloat(sliderRot.value);
+      valRot.textContent = deg;
+      estado.rotacaoManual = (deg * Math.PI) / 180;
+    };
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // API para renderizacao automatizada de closes e poses no GitHub Actions
+    window.renderizarEstudio = ({ foco = "todos", cam = "corpo", pose = "parado", clipNativo = "", rotacao = 0, tempo = 0.45 } = {}) => {
+      estado.foco = foco;
+      estado.cam = cam;
+      estado.pose = pose;
+      estado.clipNativo = clipNativo;
+      estado.rotacaoManual = rotacao;
+      aplicarEnquadramento();
+      atualizarBonecos(tempo);
       renderer.render(scene, camera);
       return renderer.domElement.toDataURL("image/jpeg", 0.92);
     };
 
-    window.renderizarEstudio("padrao", 0.25);
+    let ultimoTs = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min((now - ultimoTs) / 1000, 0.1);
+      ultimoTs = now;
+
+      if (!estado.pausado) {
+        estado.tempo += dt * estado.velocidade;
+        if (estado.girar360) {
+          estado.rotacaoManual = (estado.rotacaoManual + dt * 0.9) % (Math.PI * 2);
+          const deg = Math.round(((estado.rotacaoManual * 180) / Math.PI + 180) % 360 - 180);
+          sliderRot.value = deg;
+          valRot.textContent = deg;
+        }
+      }
+
+      atualizarBonecos(estado.tempo);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    aplicarEnquadramento();
+    requestAnimationFrame(loop);
     window.__ESTUDIO_PRONTO__ = true;
   </script>
 </body>
