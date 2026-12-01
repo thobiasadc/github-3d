@@ -1,15 +1,13 @@
 import * as THREE from "/node_modules/three/build/three.module.js";
 import { GLTFLoader } from "/node_modules/three/examples/jsm/loaders/GLTFLoader.js";
 
-// Aplica uma rotacao definida nos eixos do personagem (X=direita, Y=cima, Z=frente GLTF)
-// convertendo automaticamente para o espaco local de qualquer osso mixamorig
 const _qMundo = new THREE.Quaternion();
 const _qPai = new THREE.Quaternion();
 const _qLocal = new THREE.Quaternion();
 const _eulerTemp = new THREE.Euler();
 
 function rotacionarOssoNoEspacoPersonagem(osso, bindQuat, rx, ry, rz) {
-  if (!osso) return;
+  if (!osso || !bindQuat) return;
   osso.quaternion.copy(bindQuat);
   if (rx === 0 && ry === 0 && rz === 0) return;
 
@@ -125,20 +123,6 @@ export function criarPersonagem({
       (gltf) => {
         const cenaModelo = gltf.scene;
 
-        const box = new THREE.Box3().setFromObject(cenaModelo);
-        const tamanho = box.getSize(new THREE.Vector3());
-        const escala = alturaAlvo / (tamanho.y || 1);
-
-        if (ehCriatura) {
-          cenaModelo.scale.set(escala * 0.90, escala, escala * 0.90);
-        } else {
-          cenaModelo.scale.setScalar(escala);
-        }
-
-        const boxAjustada = new THREE.Box3().setFromObject(cenaModelo);
-        const centro = boxAjustada.getCenter(new THREE.Vector3());
-        cenaModelo.position.set(-centro.x, -boxAjustada.min.y, -centro.z);
-
         const matCorpo = ehCriatura
           ? new THREE.MeshStandardMaterial({
               color: 0x090d14,
@@ -157,10 +141,12 @@ export function criarPersonagem({
           if (obj.isMesh) {
             obj.castShadow = true;
             obj.receiveShadow = true;
+            obj.frustumCulled = false;
             obj.material = matCorpo;
           }
           if (obj.isBone) {
-            const chave = obj.name.replace(/^mixamorig:/i, "");
+            // GLTFLoader remove o ":" de "mixamorig:Hips" -> "mixamorigHips"
+            const chave = obj.name.replace(/^mixamorig:?/i, "");
             personagem.ossos[chave] = obj;
             personagem.bindPose[chave] = obj.quaternion.clone();
 
@@ -171,6 +157,41 @@ export function criarPersonagem({
         });
 
         suporteModelo.add(cenaModelo);
+        suporteModelo.updateMatrixWorld(true);
+
+        // Calcula altura real pelos ossos (topo da cabeca ate a ponta do pe)
+        const posTopo = new THREE.Vector3();
+        const posPe = new THREE.Vector3();
+        if (personagem.ossos.HeadTop_End && personagem.ossos.LeftToe_End) {
+          personagem.ossos.HeadTop_End.getWorldPosition(posTopo);
+          personagem.ossos.LeftToe_End.getWorldPosition(posPe);
+          const altOssos = Math.max(0.1, posTopo.y - posPe.y);
+          const escala = alturaAlvo / altOssos;
+
+          if (ehCriatura) {
+            cenaModelo.scale.set(escala * 0.90, escala, escala * 0.90);
+          } else {
+            cenaModelo.scale.setScalar(escala);
+          }
+
+          suporteModelo.updateMatrixWorld(true);
+          personagem.ossos.LeftToe_End.getWorldPosition(posPe);
+          const posQuadril = new THREE.Vector3();
+          personagem.ossos.Hips.getWorldPosition(posQuadril);
+
+          cenaModelo.position.set(-posQuadril.x, -posPe.y + 0.015, -posQuadril.z);
+        } else {
+          const box = new THREE.Box3().setFromObject(cenaModelo);
+          const tamanho = box.getSize(new THREE.Vector3());
+          const escala = alturaAlvo / (tamanho.y || 1);
+          cenaModelo.scale.setScalar(escala);
+          const boxAjustada = new THREE.Box3().setFromObject(cenaModelo);
+          const centro = boxAjustada.getCenter(new THREE.Vector3());
+          cenaModelo.position.set(-centro.x, -boxAjustada.min.y, -centro.z);
+        }
+
+        // Aplica pose inicial imediata para nao aparecer em T-pose no frame 0
+        animarCaminhada(personagem, 0, !ehCriatura, 6.5);
         resolve(personagem);
       },
       undefined,
@@ -198,7 +219,6 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5) {
   const correndo = andando && freq >= 9.5;
   const fase = t * freq;
 
-  // 1. Quadril e coluna (respiracao quando parado, balanco e inclinacao andando/correndo)
   if (!andando) {
     const resp = Math.sin(t * 2.2);
     rotacionarOssoNoEspacoPersonagem(o.Hips, b.Hips, 0, Math.sin(t * 1.1) * 0.02, 0);
@@ -214,8 +234,8 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5) {
     rotacionarOssoNoEspacoPersonagem(o.LeftFoot, b.LeftFoot, 0.04, 0, 0);
     rotacionarOssoNoEspacoPersonagem(o.RightFoot, b.RightFoot, 0.04, 0, 0);
 
-    // Braco esquerdo relaxado ao lado do corpo
-    rotacionarOssoNoEspacoPersonagem(o.LeftArm, b.LeftArm, 0.04, 0, -1.28);
+    // Baixa o braco esquerdo da pose T para ao lado do corpo
+    rotacionarOssoNoEspacoPersonagem(o.LeftArm, b.LeftArm, 0.04, 0, -1.32);
     rotacionarOssoNoEspacoPersonagem(o.LeftForeArm, b.LeftForeArm, 0.18, 0.15, 0);
   } else {
     const ampCoxa = correndo ? 0.72 : 0.48;
@@ -229,7 +249,6 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5) {
     rotacionarOssoNoEspacoPersonagem(o.Spine2, b.Spine2, 0, -s * 0.04, 0);
     rotacionarOssoNoEspacoPersonagem(o.Neck, b.Neck, correndo ? -0.14 : -0.04, 0, 0);
 
-    // Pernas (coxa gira no eixo X do personagem; joelho dobra para tras em -X)
     const coxaE = s * ampCoxa;
     const coxaD = -s * ampCoxa;
     const joelhoE = -Math.max(0, Math.sin(fase + 0.4)) * ampJoelho - 0.06;
@@ -242,21 +261,18 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5) {
     rotacionarOssoNoEspacoPersonagem(o.LeftFoot, b.LeftFoot, -joelhoE * 0.4 - coxaE * 0.25, 0, 0);
     rotacionarOssoNoEspacoPersonagem(o.RightFoot, b.RightFoot, -joelhoD * 0.4 - coxaD * 0.25, 0, 0);
 
-    // Braco esquerdo balanca em oposicao a perna esquerda
     const bracoE = -s * (correndo ? 0.75 : 0.45);
     const cotoveloE = (correndo ? 0.95 : 0.25) + Math.max(0, bracoE) * 0.45;
-    rotacionarOssoNoEspacoPersonagem(o.LeftArm, b.LeftArm, bracoE, 0, -1.26);
+    rotacionarOssoNoEspacoPersonagem(o.LeftArm, b.LeftArm, bracoE, 0, -1.30);
     rotacionarOssoNoEspacoPersonagem(o.LeftForeArm, b.LeftForeArm, cotoveloE, 0.2, 0);
   }
 
-  // 2. Braco direito: se tiver lanterna, dobra em L a frente do corpo com os dedos fechados
   if (p.comLanterna) {
     const microBalanco = andando ? Math.sin(fase) * 0.04 : Math.sin(t * 2.2) * 0.015;
-    rotacionarOssoNoEspacoPersonagem(o.RightArm, b.RightArm, 0.45 + microBalanco, -0.15, 1.18);
+    rotacionarOssoNoEspacoPersonagem(o.RightArm, b.RightArm, 0.45 + microBalanco, -0.15, 1.22);
     rotacionarOssoNoEspacoPersonagem(o.RightForeArm, b.RightForeArm, 1.25, -0.35, 0);
     rotacionarOssoNoEspacoPersonagem(o.RightHand, b.RightHand, 0.0, 0.25, -0.15);
 
-    // Fecha os dedos da mao direita em torno do cabo da lanterna
     for (const d of p.dedosD) {
       const ehPolegar = d.chave.includes("Thumb");
       rotacionarOssoNoEspacoPersonagem(d.osso, d.bind, ehPolegar ? 0.35 : 0.65, 0, 0);
@@ -265,14 +281,12 @@ export function animarCaminhada(p, t, andando = true, freq = 6.5) {
     const s = andando ? Math.sin(fase) : 0;
     const bracoD = s * (correndo ? 0.75 : 0.45);
     const cotoveloD = andando ? (correndo ? 0.95 : 0.25) + Math.max(0, bracoD) * 0.45 : 0.18;
-    rotacionarOssoNoEspacoPersonagem(o.RightArm, b.RightArm, bracoD, 0, 1.26);
+    rotacionarOssoNoEspacoPersonagem(o.RightArm, b.RightArm, bracoD, 0, 1.30);
     rotacionarOssoNoEspacoPersonagem(o.RightForeArm, b.RightForeArm, cotoveloD, -0.2, 0);
   }
 
-  // 3. Cabeca (aplica giro de olhar para o vulto)
   rotacionarOssoNoEspacoPersonagem(o.Head, b.Head, p.cabeca.rotation.x, p.cabeca.rotation.y, 0);
 
-  // 4. Atualiza lanterna e olhos vermelhos pela posicao mundial exata dos ossos
   p.raiz.updateMatrixWorld(true);
 
   if (p.comLanterna && p.grupoLanterna && o.RightHand) {
