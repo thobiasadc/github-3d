@@ -259,10 +259,10 @@ export function criarCenarioParedaoAcude(scene) {
 
   // Mulher agachada chorando na beira da cerca (x = -1.45, z = -14.2)
   const mulher = criarPersonagem({
-    modeloUrl: "/assets/personagens/mulher.fbx",
+    tipo: "mulher",
+    modeloUrl: "/assets/personagens/protagonista2.glb",
     comLanterna: false,
-    preservarMateriais: true,
-    alturaCustom: 1.68,
+    alturaCustom: 1.64,
     scene
   });
   grupo.add(mulher.raiz);
