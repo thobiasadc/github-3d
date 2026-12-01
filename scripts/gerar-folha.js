@@ -4,7 +4,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import puppeteer from "puppeteer";
 
-const episodio = process.argv[2] || "ep01";
+const episodio = process.argv[2] || "acude_pt1";
 const raiz = process.cwd();
 const caminhoRoteiro = path.join(raiz, "roteiros", `${episodio}.json`);
 

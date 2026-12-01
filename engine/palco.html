@@ -269,8 +269,8 @@
       corCasaco: 0x2d3f59,
       corCalca: 0x1a2230,
       corOlho: 0xf8fafc,
-      comLanterna: true,
-      comMochila: true,
+      comLanterna: false,
+      comMochila: false,
       scene
     });
     scene.add(protagonista.raiz);
@@ -292,7 +292,8 @@
       sala_3d: "interior_cabana",
       arena_3d: "estrada_sertao",
       estrada_sertao: "estrada_sertao",
-      interior_cabana: "interior_cabana"
+      interior_cabana: "interior_cabana",
+      paredao_acude: "paredao_acude"
     };
 
     let nomeCenarioAtual = "estrada_sertao";
@@ -442,7 +443,7 @@
       hud.style.display = "flex";
 
       const params = new URLSearchParams(window.location.search);
-      const ep = params.get("ep") || "ep02";
+      const ep = params.get("ep") || "acude_pt1";
 
       fetch(`/roteiros/${ep}.json`)
         .then(r => r.ok ? r.json() : null)

@@ -1,0 +1,68 @@
+{
+  "titulo": "O Paredao do Acude - Parte 1",
+  "cenario": "paredao_acude",
+  "estilo": "vhs",
+  "voz": "pt-BR-AntonioNeural",
+  "rate": "+4%",
+  "duracaoTotal": 39.5,
+  "narracao": "Se você passar pelo paredão do açude depois das duas da manhã e vir alguém agachado chorando na beira da cerca, não freie a moto. Eu freei. Eram quase duas da madrugada de uma quinta-feira seca quando peguei o atalho de piçarra voltando de um turno dobrado na oficina. Pouco antes da curva do sangradouro, os grilos pararam de cantar de uma vez e o ar esfriou perto da água parada. Quando o farol amarelo bateu na reta de pedra, iluminou uma figura magra encolhida no chão, abraçando os joelhos, com as duas mãos cobrindo o rosto e os ombros sacudindo num choro baixo. Achei que fosse acidente ou alguém da região passando mal. Parei a moto a quatro metros, deixei o motor ligado e dei dois passos na poeira chamando por ajuda. Naquele exato segundo, o choro cortou seco, como quem arranca um rádio da tomada. A pessoa levantou o corpo devagar demais, sem apoiar as mãos na terra, abaixou os braços moles ao lado do corpo e virou a cabeça direto para a luz do farol.",
+  "cenas": [
+    {
+      "inicio": 0.0,
+      "fim": 6.8,
+      "camera": "gancho_moto",
+      "placa": "PAREDAO DO ACUDE - 02:00",
+      "legenda": "SE VIR ALGUEM CHORANDO NA BEIRA DA CERCA, NAO FREIE A MOTO. EU FREEI.",
+      "destaques": ["NAO FREIE A MOTO", "EU FREEI"]
+    },
+    {
+      "inicio": 6.8,
+      "fim": 13.5,
+      "camera": "atalho_acude",
+      "legenda": "PEGUEI O ATALHO DE PICARRA VOLTANDO DE UM TURNO DOBRADO NA OFICINA",
+      "destaques": ["ATALHO DE PICARRA", "OFICINA"]
+    },
+    {
+      "inicio": 13.5,
+      "fim": 18.5,
+      "camera": "atalho_acude",
+      "legenda": "OS GRILOS PARARAM DE CANTAR E O AR ESFRIOU PERTO DA AGUA PARADA",
+      "destaques": ["GRILOS PARARAM", "AGUA PARADA"]
+    },
+    {
+      "inicio": 18.5,
+      "fim": 24.5,
+      "camera": "farol_figura",
+      "legenda": "O FAROL AMARELO ILUMINOU UMA FIGURA MAGRA ENCOLHIDA CHORANDO NO CHAO",
+      "destaques": ["FAROL AMARELO", "CHORANDO NO CHAO"]
+    },
+    {
+      "inicio": 24.5,
+      "fim": 28.5,
+      "camera": "passos_poeira",
+      "legenda": "PAREI A MOTO A QUATRO METROS E DEI DOIS PASSOS NA POEIRA CHAMANDO AJUDA",
+      "destaques": ["QUATRO METROS", "DOIS PASSOS"]
+    },
+    {
+      "inicio": 28.5,
+      "fim": 31.8,
+      "camera": "corte_seco",
+      "legenda": "NAQUELE SEGUNDO, O CHORO CORTOU SECO COMO QUEM ARRANCA UM RADIO DA TOMADA",
+      "destaques": ["CORTOU SECO"]
+    },
+    {
+      "inicio": 31.8,
+      "fim": 35.5,
+      "camera": "levantando_lento",
+      "legenda": "LEVANTOU O CORPO DEVAGAR DEMAIS, SEM APOIAR AS MAOS NA TERRA",
+      "destaques": ["DEVAGAR DEMAIS", "SEM APOIAR AS MAOS"]
+    },
+    {
+      "inicio": 35.5,
+      "fim": 39.5,
+      "camera": "vira_cabeca",
+      "legenda": "ABAIXOU OS BRACOS MOLES E VIROU A CABECA DIRETO PARA A LUZ DO FAROL",
+      "destaques": ["BRACOS MOLES", "LUZ DO FAROL"]
+    }
+  ]
+}
