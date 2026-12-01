@@ -1,0 +1,28 @@
+{
+  "titulo": "A Luz na Cabana",
+  "fps": 30,
+  "duracaoTotal": 12,
+  "cenas": [
+    {
+      "id": 1,
+      "inicio": 0,
+      "fim": 4,
+      "camera": "seguir_costas",
+      "legenda": "02:14 - A ESTRADA PARA O SITIO"
+    },
+    {
+      "id": 2,
+      "inicio": 4,
+      "fim": 8,
+      "camera": "angulo_baixo_vulto",
+      "legenda": "ALGO OBSERVAVA ENTRE AS ARVORES"
+    },
+    {
+      "id": 3,
+      "inicio": 8,
+      "fim": 12,
+      "camera": "close_cabana",
+      "legenda": "A LUZ VERMELHA AINDA ESTAVA ACESA"
+    }
+  ]
+}
