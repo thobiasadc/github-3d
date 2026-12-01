@@ -38,7 +38,7 @@ export function criarCenarioEstradaSertao(scene) {
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const z = pos.getZ(i);
-    if (Math.abs(x) > 1.7) {
+    if (Math.abs(x) > 2.6) {
       const relevo = Math.abs(Math.sin(x * 0.75 + z * 0.45) * Math.cos(z * 0.35)) * 1.15;
       pos.setY(i, relevo);
     }
@@ -237,7 +237,7 @@ export function criarCenarioEstradaSertao(scene) {
         protagonista.alvoLanterna.position.set(0, 0.25, zAtual - 8.0);
       }
       camX = lerp(1.35, 1.05, pSmooth);
-      camY = 1.52;
+      camY = 1.68;
       camZ = zAtual + lerp(4.35, 4.05, pSmooth);
       alvoX = -0.05;
       alvoY = 1.02;
@@ -256,8 +256,8 @@ export function criarCenarioEstradaSertao(scene) {
       camX = lerp(1.35, 1.15, pSmooth);
       camY = 1.15;
       camZ = zAtual - 0.55;
-      alvoX = -1.95;
-      alvoY = 1.55;
+      alvoX = -2.25;
+      alvoY = 1.48;
       alvoZ = -13.1;
       nivelTremor = 0.025;
     } else if (cena.camera === "dolly_zoom" || cena.camera === "close") {
