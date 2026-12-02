@@ -1,0 +1,208 @@
+{
+	"systeminfo": "WHISPER : VITISAI = 0 | COREML = 0 | OPENVINO = 0 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | OPENMP = 1 | REPACK = 1 | ",
+	"model": {
+		"type": "small",
+		"multilingual": true,
+		"vocab": 51865,
+		"audio": {
+			"ctx": 1500,
+			"state": 768,
+			"head": 12,
+			"layer": 12
+		},
+		"text": {
+			"ctx": 448,
+			"state": 768,
+			"head": 12,
+			"layer": 12
+		},
+		"mels": 80,
+		"ftype": 1
+	},
+	"params": {
+		"model": "C:\\Users\\thobi\\Documents\\studio-faceless-v2\\whisper\\ggml-small.bin",
+		"language": "pt",
+		"translate": false
+	},
+	"result": {
+		"language": "pt"
+	},
+	"transcription": [
+		{
+			"timestamps": {
+				"from": "00:00:00,000",
+				"to": "00:00:05,340"
+			},
+			"offsets": {
+				"from": 0,
+				"to": 5340
+			},
+			"text": " E se você passasse pelo paredão do açude depois das duas da manhã e visse alguém de"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:05,340",
+				"to": "00:00:11,180"
+			},
+			"offsets": {
+				"from": 5340,
+				"to": 11180
+			},
+			"text": " cócoras chorando na beira da cerca, não freia a moto."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:11,180",
+				"to": "00:00:14,200"
+			},
+			"offsets": {
+				"from": 11180,
+				"to": 14200
+			},
+			"text": " Eu freiei."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:14,200",
+				"to": "00:00:20,160"
+			},
+			"offsets": {
+				"from": 14200,
+				"to": 20160
+			},
+			"text": " Eram quase duas da madrugada, de uma quinta-feira seca, quando peguei o atalho de pissarra"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:20,160",
+				"to": "00:00:23,060"
+			},
+			"offsets": {
+				"from": 20160,
+				"to": 23060
+			},
+			"text": " voltando de um turno dobrado na oficina."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:23,060",
+				"to": "00:00:29,600"
+			},
+			"offsets": {
+				"from": 23060,
+				"to": 29600
+			},
+			"text": " Pouco antes da curva do sangradouro, os grilos pararam de cantar de uma vez e o ar se friou."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:29,600",
+				"to": "00:00:36,380"
+			},
+			"offsets": {
+				"from": 29600,
+				"to": 36380
+			},
+			"text": " Perto da água parada, quando o farol amarelo bateu na reta de pedra, iluminou uma figura"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:36,380",
+				"to": "00:00:42,860"
+			},
+			"offsets": {
+				"from": 36380,
+				"to": 42860
+			},
+			"text": " magra encolhida no chão, abraçando os joelhos com as duas mãos cobrindo o rosto e os ombros"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:42,860",
+				"to": "00:00:45,860"
+			},
+			"offsets": {
+				"from": 42860,
+				"to": 45860
+			},
+			"text": " sacudindo num choro baixo."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:45,860",
+				"to": "00:00:50,020"
+			},
+			"offsets": {
+				"from": 45860,
+				"to": 50020
+			},
+			"text": " Achei que fosse acidente ou alguém da região passando mal."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:50,020",
+				"to": "00:00:54,780"
+			},
+			"offsets": {
+				"from": 50020,
+				"to": 54780
+			},
+			"text": " Parei a moto a quatro metros, deixei o motor ligado e dei dois passos na poeira, chamando"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:54,780",
+				"to": "00:00:55,780"
+			},
+			"offsets": {
+				"from": 54780,
+				"to": 55780
+			},
+			"text": " por ajuda."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:55,780",
+				"to": "00:01:01,740"
+			},
+			"offsets": {
+				"from": 55780,
+				"to": 61740
+			},
+			"text": " Naquele exato segundo, o choro cortou seco, como quem arranca um rádio da tomada."
+		},
+		{
+			"timestamps": {
+				"from": "00:01:01,740",
+				"to": "00:01:08,220"
+			},
+			"offsets": {
+				"from": 61740,
+				"to": 68220
+			},
+			"text": " A pessoa levantou o corpo devagar demais, sem apoiar as mãos na terra, abaixou os braços"
+		},
+		{
+			"timestamps": {
+				"from": "00:01:08,220",
+				"to": "00:01:13,180"
+			},
+			"offsets": {
+				"from": 68220,
+				"to": 73180
+			},
+			"text": " mole ao lado do corpo e virou a cabeça direto para a luz do farol."
+		},
+		{
+			"timestamps": {
+				"from": "00:01:13,180",
+				"to": "00:01:17,740"
+			},
+			"offsets": {
+				"from": 73180,
+				"to": 77740
+			},
+			"text": " Comenta a sude se você teria acelerado na hora, a parte dois já vai sair."
+		}
+	]
+}

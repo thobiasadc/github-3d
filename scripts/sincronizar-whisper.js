@@ -11,19 +11,28 @@ if (!fs.existsSync(whisperPath)) {
 const wData = JSON.parse(fs.readFileSync(whisperPath, "utf8"));
 const roteiro = JSON.parse(fs.readFileSync(roteiroPath, "utf8"));
 
-const segmentos = (wData.segmentos || []).map((s) => ({
-  inicio: s.inicio ?? s.start ?? 0,
-  fim: s.fim ?? s.end ?? 0,
-  texto: (s.texto || s.text || "").trim(),
-  palavras: s.palavras || s.words || []
-}));
+let segmentos = [];
+if (Array.isArray(wData.segmentos) || Array.isArray(wData.segments)) {
+  const raw = wData.segmentos || wData.segments;
+  segmentos = raw.map((s) => ({
+    inicio: Number((s.inicio ?? s.start ?? 0).toFixed(2)),
+    fim: Number((s.fim ?? s.end ?? 0).toFixed(2)),
+    texto: (s.texto || s.text || "").trim()
+  }));
+} else if (Array.isArray(wData.transcription)) {
+  segmentos = wData.transcription.map((item) => ({
+    inicio: Number(((item.offsets?.from ?? 0) / 1000).toFixed(2)),
+    fim: Number(((item.offsets?.to ?? 0) / 1000).toFixed(2)),
+    texto: (item.text || "").trim()
+  }));
+}
 
 const duracaoTotal = wData.duracao || (segmentos.length ? segmentos[segmentos.length - 1].fim : roteiro.duracao || 30);
 
 roteiro.duracao = duracaoTotal;
 roteiro.narracao = "/assets/audio/narracao_pt1_acude.wav";
 roteiro.sfx = "/assets/audio/acude_pt1_sfx.wav";
-roteiro.legendas = segmentos.map(({ inicio, fim, texto }) => ({ inicio, fim, texto }));
+roteiro.legendas = segmentos.filter((s) => s.texto);
 
 if (Array.isArray(roteiro.cenas) && roteiro.cenas.length > 0 && segmentos.length > 0) {
   const nCenas = roteiro.cenas.length;
