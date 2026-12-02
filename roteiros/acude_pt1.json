@@ -5,7 +5,6 @@
     "voz":  "pt-BR-AntonioNeural",
     "rate":  "+5%",
     "duracaoTotal":  52.0,
-    "sfx":  "/assets/audio/acude_pt1_sfx.wav",
     "passos":  {
                    "ativo":  true,
                    "frequencia":  5.2,
@@ -144,5 +143,6 @@
                                     ]
                   }
               ],
-    "narracao":  "/audio/sfx/passo_terra_2.wav"
+    "narracao":  "/assets/audio/narracao_pt1_acude.wav",
+    "sfx":  "/assets/audio/acude_pt1_sfx.wav"
 }

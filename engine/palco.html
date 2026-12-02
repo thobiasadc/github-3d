@@ -514,10 +514,11 @@
   </script>
 
 
+
 <script>
 (async () => {
   const badge = document.createElement("div");
-  badge.style.cssText = "position:fixed;top:12px;right:12px;z-index:99999;background:rgba(15,23,42,0.92);color:#38bdf8;border:1px solid #334155;padding:8px 12px;border-radius:6px;font:12px monospace;max-width:360px;";
+  badge.style.cssText = "position:fixed;top:12px;right:12px;z-index:99999;background:rgba(15,23,42,0.92);color:#38bdf8;border:1px solid #334155;padding:7px 11px;border-radius:6px;font:12px monospace;";
   badge.textContent = "Audio: carregando...";
   document.body.appendChild(badge);
 
@@ -529,52 +530,28 @@
     if (r.ok) roteiro = await r.json();
   } catch (e) {}
 
-  let audioCtx = null;
-  let audioNarracao = null;
+  const urlVoz = (roteiro && roteiro.narracao) || `/assets/audio/narracao_pt1_acude.wav`;
+  const urlSfx = (roteiro && roteiro.sfx) || `/assets/audio/acude_pt1_sfx.wav`;
+
+  const audioVoz = new Audio(urlVoz);
+  audioVoz.preload = "auto";
+  audioVoz.volume = 1.0;
+
+  const audioSfx = new Audio(urlSfx);
+  audioSfx.preload = "auto";
+  audioSfx.volume = 0.72;
+
   let desbloqueado = false;
-  let ultimoTempo = -1;
-  let ultimoEvento = "nenhum";
-  const sfxTocadas = new Set();
+  let erroArquivo = "";
 
-  // Sintetizador Web Audio de garantia caso o .wav nao exista em /audio/
-  function tocarArquivoOuSynth(url, label) {
-  if (!url) return;
-  const s = new Audio(url);
-  s.volume = 0.85;
-  s.play().then(() => { ultimoEvento = label; }).catch(() => {});
-}
-    const s = new Audio(url);
-    s.volume = 0.85;
-    s.play().catch(() => {
-      ultimoEvento = `Synth (${label})`;
-      tocarSintetizado(label);
-    });
-    s.addEventListener("error", () => {
-      ultimoEvento = `Synth (${label})`;
-      tocarSintetizado(label);
-    });
-  }
-
-  const urlNarracao = roteiro && (roteiro.narracao || roteiro.audio || roteiro.voz || roteiro.trilha);
-  if (urlNarracao) {
-    audioNarracao = new Audio(urlNarracao);
-    audioNarracao.preload = "auto";
-    audioNarracao.volume = 1.0;
-    audioNarracao.addEventListener("error", () => {
-      ultimoEvento = "Erro 404: " + urlNarracao;
-    });
-  }
+  audioVoz.addEventListener("error", () => { erroArquivo = "Erro ao abrir " + urlVoz; });
+  audioSfx.addEventListener("error", () => { erroArquivo = "Erro ao abrir " + urlSfx; });
 
   const desbloquear = () => {
     desbloqueado = true;
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
-    }
-    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-    if (audioNarracao && audioNarracao.paused) {
-      audioNarracao.play().then(() => audioNarracao.pause()).catch(() => {});
-    }
+    [audioVoz, audioSfx].forEach((a) => {
+      if (a.paused) a.play().then(() => a.pause()).catch(() => {});
+    });
   };
   window.addEventListener("pointerdown", desbloquear);
   window.addEventListener("keydown", desbloquear);
@@ -588,51 +565,45 @@
     return { t, pausado, temSlider: Boolean(slider) };
   }
 
+  function sincronizarFaixa(audio, t, pausado) {
+    if (pausado) {
+      if (!audio.paused) audio.pause();
+      return;
+    }
+    if (audio.duration && t >= audio.duration) {
+      if (!audio.paused) audio.pause();
+      return;
+    }
+    if (Math.abs(audio.currentTime - t) > 0.30) {
+      audio.currentTime = Math.max(0, t);
+    }
+    if (audio.paused) {
+      audio.play().catch(() => {});
+    }
+  }
+
   function tick() {
     requestAnimationFrame(tick);
-    if (!roteiro) return;
-
     const { t, pausado, temSlider } = obterEstadoPlayer();
     if (!temSlider) return;
 
-    if (!desbloqueado) {
-      badge.style.color = "#fbbf24";
-      badge.textContent = "Audio: clique na tela para ativar o som";
+    if (erroArquivo) {
+      badge.style.color = "#f87171";
+      badge.textContent = erroArquivo;
       return;
     }
 
-    const infoVoz = urlNarracao ? `Voz: ${urlNarracao.split("/").pop()}` : "Sem MP3 de voz (so SFX)";
+    if (!desbloqueado) {
+      badge.style.color = "#fbbf24";
+      badge.textContent = "Audio pronto (clique na tela para liberar)";
+      return;
+    }
+
+    sincronizarFaixa(audioVoz, t, pausado);
+    sincronizarFaixa(audioSfx, t, pausado);
+
     badge.style.color = "#4ade80";
-    badge.textContent = `${infoVoz} | ${pausado ? "Pausado" : t.toFixed(1) + "s"} | Ultimo: ${ultimoEvento}`;
-
-    if (audioNarracao) {
-      if (pausado) {
-        if (!audioNarracao.paused) audioNarracao.pause();
-      } else {
-        if (Math.abs(audioNarracao.currentTime - t) > 0.35) {
-          audioNarracao.currentTime = Math.max(0, t);
-        }
-        if (audioNarracao.paused && (!audioNarracao.duration || t < audioNarracao.duration)) {
-          audioNarracao.play().catch((err) => { ultimoEvento = "Bloqueado: " + err.message; });
-        }
-      }
-    }
-
-    if (!pausado && Array.isArray(roteiro.cenas)) {
-      if (t < ultimoTempo - 0.5) sfxTocadas.clear();
-      ultimoTempo = t;
-
-      roteiro.cenas.forEach((c, idx) => {
-        const inicio = c.inicio ?? c.t ?? 0;
-        const nomeSom = c.sfx || c.som || c.audio || "";
-        const arq = nomeSom ? (nomeSom.startsWith("/") ? nomeSom : `/audio/${nomeSom.replace(/\.wav$/i, "")}.wav`) : "";
-        const chave = `${idx}_${inicio}`;
-        if (t >= inicio && t < inicio + 0.35 && !sfxTocadas.has(chave)) {
-          sfxTocadas.add(chave);
-          tocarArquivoOuSynth(arq, nomeSom || `cena_${idx + 1}`);
-        }
-      });
-    }
+    badge.textContent = `Voz + SFX: ${pausado ? "Pausado" : "Tocando"} (${t.toFixed(1)}s)`;
   }
 
   requestAnimationFrame(tick);
