@@ -1,0 +1,1578 @@
+{
+  "titulo": "O Paredao do Acude - Parte 2",
+  "cenario": "paredao_acude",
+  "estilo": "vhs",
+  "voz": "pt-BR-AntonioNeural",
+  "rate": "+5%",
+  "duracaoTotal": 67.8,
+  "duracao": 67.8,
+  "narracao": "/assets/audio/narracao_pt2_acude.wav",
+  "sfx": "/assets/audio/acude_pt2_sfx.wav",
+  "passos": {
+    "ativo": true,
+    "frequencia": 4.5,
+    "inicio": 10.85,
+    "fim": 23.05,
+    "volume": 0.45
+  },
+  "cenas": [
+    {
+      "inicio": 0,
+      "fim": 10.85,
+      "camera": "close",
+      "modo_pt2": "rosto_palido",
+      "placa": "PAREDAO DO ACUDE - 02:02",
+      "legenda": "",
+      "destaques": []
+    },
+    {
+      "inicio": 10.85,
+      "fim": 23.05,
+      "camera": "plano_medio",
+      "modo_pt2": "passos_arrastados",
+      "legenda": "",
+      "destaques": []
+    },
+    {
+      "inicio": 23.05,
+      "fim": 33.9,
+      "camera": "lateral_moto",
+      "modo_pt2": "derrapagem_fuga",
+      "legenda": "",
+      "destaques": []
+    },
+    {
+      "inicio": 33.9,
+      "fim": 46.1,
+      "camera": "over_shoulder",
+      "modo_pt2": "perseguicao_retrovisor",
+      "legenda": "",
+      "destaques": []
+    },
+    {
+      "inicio": 46.1,
+      "fim": 56.27,
+      "camera": "pov_maos",
+      "modo_pt2": "mao_ombro",
+      "legenda": "",
+      "destaques": []
+    },
+    {
+      "inicio": 56.27,
+      "fim": 67.8,
+      "camera": "close",
+      "modo_pt2": "oficina_retrovisor",
+      "placa": "OFICINA - DIA SEGUINTE",
+      "legenda": "",
+      "destaques": []
+    }
+  ],
+  "legendasDinamicas": [
+    {
+      "inicio": 0.3,
+      "fim": 1.31,
+      "texto": "Ela não piscava.",
+      "palavras": [
+        {
+          "palavra": "Ela",
+          "inicio": 0.3,
+          "fim": 0.637
+        },
+        {
+          "palavra": "não",
+          "inicio": 0.637,
+          "fim": 0.973
+        },
+        {
+          "palavra": "piscava.",
+          "inicio": 0.973,
+          "fim": 1.31
+        }
+      ]
+    },
+    {
+      "inicio": 1.31,
+      "fim": 2.32,
+      "texto": "Mesmo com o",
+      "palavras": [
+        {
+          "palavra": "Mesmo",
+          "inicio": 1.31,
+          "fim": 1.647
+        },
+        {
+          "palavra": "com",
+          "inicio": 1.647,
+          "fim": 1.983
+        },
+        {
+          "palavra": "o",
+          "inicio": 1.983,
+          "fim": 2.32
+        }
+      ]
+    },
+    {
+      "inicio": 2.32,
+      "fim": 3.33,
+      "texto": "farol alto da",
+      "palavras": [
+        {
+          "palavra": "farol",
+          "inicio": 2.32,
+          "fim": 2.657
+        },
+        {
+          "palavra": "alto",
+          "inicio": 2.657,
+          "fim": 2.993
+        },
+        {
+          "palavra": "da",
+          "inicio": 2.993,
+          "fim": 3.33
+        }
+      ]
+    },
+    {
+      "inicio": 3.33,
+      "fim": 4.34,
+      "texto": "moto batendo direto",
+      "palavras": [
+        {
+          "palavra": "moto",
+          "inicio": 3.33,
+          "fim": 3.667
+        },
+        {
+          "palavra": "batendo",
+          "inicio": 3.667,
+          "fim": 4.004
+        },
+        {
+          "palavra": "direto",
+          "inicio": 4.004,
+          "fim": 4.34
+        }
+      ]
+    },
+    {
+      "inicio": 4.34,
+      "fim": 5.35,
+      "texto": "no rosto pálido,",
+      "palavras": [
+        {
+          "palavra": "no",
+          "inicio": 4.34,
+          "fim": 4.677
+        },
+        {
+          "palavra": "rosto",
+          "inicio": 4.677,
+          "fim": 5.014
+        },
+        {
+          "palavra": "pálido,",
+          "inicio": 5.014,
+          "fim": 5.35
+        }
+      ]
+    },
+    {
+      "inicio": 5.35,
+      "fim": 6.36,
+      "texto": "os olhos dela",
+      "palavras": [
+        {
+          "palavra": "os",
+          "inicio": 5.35,
+          "fim": 5.687
+        },
+        {
+          "palavra": "olhos",
+          "inicio": 5.687,
+          "fim": 6.024
+        },
+        {
+          "palavra": "dela",
+          "inicio": 6.024,
+          "fim": 6.36
+        }
+      ]
+    },
+    {
+      "inicio": 6.36,
+      "fim": 7.37,
+      "texto": "refletiam a luz",
+      "palavras": [
+        {
+          "palavra": "refletiam",
+          "inicio": 6.36,
+          "fim": 6.697
+        },
+        {
+          "palavra": "a",
+          "inicio": 6.697,
+          "fim": 7.034
+        },
+        {
+          "palavra": "luz",
+          "inicio": 7.034,
+          "fim": 7.37
+        }
+      ]
+    },
+    {
+      "inicio": 7.37,
+      "fim": 8.38,
+      "texto": "iguais aos de",
+      "palavras": [
+        {
+          "palavra": "iguais",
+          "inicio": 7.37,
+          "fim": 7.707
+        },
+        {
+          "palavra": "aos",
+          "inicio": 7.707,
+          "fim": 8.044
+        },
+        {
+          "palavra": "de",
+          "inicio": 8.044,
+          "fim": 8.38
+        }
+      ]
+    },
+    {
+      "inicio": 8.38,
+      "fim": 9.39,
+      "texto": "um bicho na",
+      "palavras": [
+        {
+          "palavra": "um",
+          "inicio": 8.38,
+          "fim": 8.717
+        },
+        {
+          "palavra": "bicho",
+          "inicio": 8.717,
+          "fim": 9.054
+        },
+        {
+          "palavra": "na",
+          "inicio": 9.054,
+          "fim": 9.39
+        }
+      ]
+    },
+    {
+      "inicio": 9.39,
+      "fim": 9.727,
+      "texto": "mata.",
+      "palavras": [
+        {
+          "palavra": "mata.",
+          "inicio": 9.39,
+          "fim": 9.727
+        }
+      ]
+    },
+    {
+      "inicio": 9.727,
+      "fim": 10.737,
+      "texto": "Antes que eu",
+      "palavras": [
+        {
+          "palavra": "Antes",
+          "inicio": 9.727,
+          "fim": 10.064
+        },
+        {
+          "palavra": "que",
+          "inicio": 10.064,
+          "fim": 10.401
+        },
+        {
+          "palavra": "eu",
+          "inicio": 10.401,
+          "fim": 10.737
+        }
+      ]
+    },
+    {
+      "inicio": 10.737,
+      "fim": 11.747,
+      "texto": "conseguisse engatar a",
+      "palavras": [
+        {
+          "palavra": "conseguisse",
+          "inicio": 10.737,
+          "fim": 11.074
+        },
+        {
+          "palavra": "engatar",
+          "inicio": 11.074,
+          "fim": 11.411
+        },
+        {
+          "palavra": "a",
+          "inicio": 11.411,
+          "fim": 11.747
+        }
+      ]
+    },
+    {
+      "inicio": 11.747,
+      "fim": 12.421,
+      "texto": "primeira marcha,",
+      "palavras": [
+        {
+          "palavra": "primeira",
+          "inicio": 11.747,
+          "fim": 12.084
+        },
+        {
+          "palavra": "marcha,",
+          "inicio": 12.084,
+          "fim": 12.421
+        }
+      ]
+    },
+    {
+      "inicio": 12.421,
+      "fim": 13.431,
+      "texto": "a boca dela",
+      "palavras": [
+        {
+          "palavra": "a",
+          "inicio": 12.421,
+          "fim": 12.757
+        },
+        {
+          "palavra": "boca",
+          "inicio": 12.757,
+          "fim": 13.094
+        },
+        {
+          "palavra": "dela",
+          "inicio": 13.094,
+          "fim": 13.431
+        }
+      ]
+    },
+    {
+      "inicio": 13.431,
+      "fim": 14.441,
+      "texto": "abriu sem fazer",
+      "palavras": [
+        {
+          "palavra": "abriu",
+          "inicio": 13.431,
+          "fim": 13.767
+        },
+        {
+          "palavra": "sem",
+          "inicio": 13.767,
+          "fim": 14.104
+        },
+        {
+          "palavra": "fazer",
+          "inicio": 14.104,
+          "fim": 14.441
+        }
+      ]
+    },
+    {
+      "inicio": 14.441,
+      "fim": 15.451,
+      "texto": "um único som,",
+      "palavras": [
+        {
+          "palavra": "um",
+          "inicio": 14.441,
+          "fim": 14.777
+        },
+        {
+          "palavra": "único",
+          "inicio": 14.777,
+          "fim": 15.114
+        },
+        {
+          "palavra": "som,",
+          "inicio": 15.114,
+          "fim": 15.451
+        }
+      ]
+    },
+    {
+      "inicio": 15.451,
+      "fim": 16.461,
+      "texto": "e um cheiro",
+      "palavras": [
+        {
+          "palavra": "e",
+          "inicio": 15.451,
+          "fim": 15.787
+        },
+        {
+          "palavra": "um",
+          "inicio": 15.787,
+          "fim": 16.124
+        },
+        {
+          "palavra": "cheiro",
+          "inicio": 16.124,
+          "fim": 16.461
+        }
+      ]
+    },
+    {
+      "inicio": 16.461,
+      "fim": 17.471,
+      "texto": "forte de lama",
+      "palavras": [
+        {
+          "palavra": "forte",
+          "inicio": 16.461,
+          "fim": 16.797
+        },
+        {
+          "palavra": "de",
+          "inicio": 16.797,
+          "fim": 17.134
+        },
+        {
+          "palavra": "lama",
+          "inicio": 17.134,
+          "fim": 17.471
+        }
+      ]
+    },
+    {
+      "inicio": 17.471,
+      "fim": 18.481,
+      "texto": "podre e água",
+      "palavras": [
+        {
+          "palavra": "podre",
+          "inicio": 17.471,
+          "fim": 17.808
+        },
+        {
+          "palavra": "e",
+          "inicio": 17.808,
+          "fim": 18.144
+        },
+        {
+          "palavra": "água",
+          "inicio": 18.144,
+          "fim": 18.481
+        }
+      ]
+    },
+    {
+      "inicio": 18.481,
+      "fim": 19.491,
+      "texto": "parada invadiu a",
+      "palavras": [
+        {
+          "palavra": "parada",
+          "inicio": 18.481,
+          "fim": 18.818
+        },
+        {
+          "palavra": "invadiu",
+          "inicio": 18.818,
+          "fim": 19.154
+        },
+        {
+          "palavra": "a",
+          "inicio": 19.154,
+          "fim": 19.491
+        }
+      ]
+    },
+    {
+      "inicio": 19.491,
+      "fim": 19.828,
+      "texto": "estrada.",
+      "palavras": [
+        {
+          "palavra": "estrada.",
+          "inicio": 19.491,
+          "fim": 19.828
+        }
+      ]
+    },
+    {
+      "inicio": 19.828,
+      "fim": 20.838,
+      "texto": "Ela deu o",
+      "palavras": [
+        {
+          "palavra": "Ela",
+          "inicio": 19.828,
+          "fim": 20.164
+        },
+        {
+          "palavra": "deu",
+          "inicio": 20.164,
+          "fim": 20.501
+        },
+        {
+          "palavra": "o",
+          "inicio": 20.501,
+          "fim": 20.838
+        }
+      ]
+    },
+    {
+      "inicio": 20.838,
+      "fim": 21.848,
+      "texto": "primeiro passo para",
+      "palavras": [
+        {
+          "palavra": "primeiro",
+          "inicio": 20.838,
+          "fim": 21.174
+        },
+        {
+          "palavra": "passo",
+          "inicio": 21.174,
+          "fim": 21.511
+        },
+        {
+          "palavra": "para",
+          "inicio": 21.511,
+          "fim": 21.848
+        }
+      ]
+    },
+    {
+      "inicio": 21.848,
+      "fim": 22.858,
+      "texto": "frente com os",
+      "palavras": [
+        {
+          "palavra": "frente",
+          "inicio": 21.848,
+          "fim": 22.184
+        },
+        {
+          "palavra": "com",
+          "inicio": 22.184,
+          "fim": 22.521
+        },
+        {
+          "palavra": "os",
+          "inicio": 22.521,
+          "fim": 22.858
+        }
+      ]
+    },
+    {
+      "inicio": 22.858,
+      "fim": 23.531,
+      "texto": "joelhos travados,",
+      "palavras": [
+        {
+          "palavra": "joelhos",
+          "inicio": 22.858,
+          "fim": 23.194
+        },
+        {
+          "palavra": "travados,",
+          "inicio": 23.194,
+          "fim": 23.531
+        }
+      ]
+    },
+    {
+      "inicio": 23.531,
+      "fim": 24.541,
+      "texto": "arrastando os pés",
+      "palavras": [
+        {
+          "palavra": "arrastando",
+          "inicio": 23.531,
+          "fim": 23.868
+        },
+        {
+          "palavra": "os",
+          "inicio": 23.868,
+          "fim": 24.205
+        },
+        {
+          "palavra": "pés",
+          "inicio": 24.205,
+          "fim": 24.541
+        }
+      ]
+    },
+    {
+      "inicio": 24.541,
+      "fim": 25.215,
+      "texto": "na piçarra.",
+      "palavras": [
+        {
+          "palavra": "na",
+          "inicio": 24.541,
+          "fim": 24.878
+        },
+        {
+          "palavra": "piçarra.",
+          "inicio": 24.878,
+          "fim": 25.215
+        }
+      ]
+    },
+    {
+      "inicio": 25.215,
+      "fim": 26.225,
+      "texto": "Eu soltei a",
+      "palavras": [
+        {
+          "palavra": "Eu",
+          "inicio": 25.215,
+          "fim": 25.551
+        },
+        {
+          "palavra": "soltei",
+          "inicio": 25.551,
+          "fim": 25.888
+        },
+        {
+          "palavra": "a",
+          "inicio": 25.888,
+          "fim": 26.225
+        }
+      ]
+    },
+    {
+      "inicio": 26.225,
+      "fim": 27.235,
+      "texto": "embreagem de uma",
+      "palavras": [
+        {
+          "palavra": "embreagem",
+          "inicio": 26.225,
+          "fim": 26.561
+        },
+        {
+          "palavra": "de",
+          "inicio": 26.561,
+          "fim": 26.898
+        },
+        {
+          "palavra": "uma",
+          "inicio": 26.898,
+          "fim": 27.235
+        }
+      ]
+    },
+    {
+      "inicio": 27.235,
+      "fim": 28.245,
+      "texto": "vez e girei",
+      "palavras": [
+        {
+          "palavra": "vez",
+          "inicio": 27.235,
+          "fim": 27.571
+        },
+        {
+          "palavra": "e",
+          "inicio": 27.571,
+          "fim": 27.908
+        },
+        {
+          "palavra": "girei",
+          "inicio": 27.908,
+          "fim": 28.245
+        }
+      ]
+    },
+    {
+      "inicio": 28.245,
+      "fim": 29.255,
+      "texto": "o acelerador até",
+      "palavras": [
+        {
+          "palavra": "o",
+          "inicio": 28.245,
+          "fim": 28.581
+        },
+        {
+          "palavra": "acelerador",
+          "inicio": 28.581,
+          "fim": 28.918
+        },
+        {
+          "palavra": "até",
+          "inicio": 28.918,
+          "fim": 29.255
+        }
+      ]
+    },
+    {
+      "inicio": 29.255,
+      "fim": 29.928,
+      "texto": "o talo,",
+      "palavras": [
+        {
+          "palavra": "o",
+          "inicio": 29.255,
+          "fim": 29.591
+        },
+        {
+          "palavra": "talo,",
+          "inicio": 29.591,
+          "fim": 29.928
+        }
+      ]
+    },
+    {
+      "inicio": 29.928,
+      "fim": 30.938,
+      "texto": "mas o pneu",
+      "palavras": [
+        {
+          "palavra": "mas",
+          "inicio": 29.928,
+          "fim": 30.265
+        },
+        {
+          "palavra": "o",
+          "inicio": 30.265,
+          "fim": 30.602
+        },
+        {
+          "palavra": "pneu",
+          "inicio": 30.602,
+          "fim": 30.938
+        }
+      ]
+    },
+    {
+      "inicio": 30.938,
+      "fim": 31.948,
+      "texto": "traseiro patinou na",
+      "palavras": [
+        {
+          "palavra": "traseiro",
+          "inicio": 30.938,
+          "fim": 31.275
+        },
+        {
+          "palavra": "patinou",
+          "inicio": 31.275,
+          "fim": 31.612
+        },
+        {
+          "palavra": "na",
+          "inicio": 31.612,
+          "fim": 31.948
+        }
+      ]
+    },
+    {
+      "inicio": 31.948,
+      "fim": 32.958,
+      "texto": "terra solta jogando",
+      "palavras": [
+        {
+          "palavra": "terra",
+          "inicio": 31.948,
+          "fim": 32.285
+        },
+        {
+          "palavra": "solta",
+          "inicio": 32.285,
+          "fim": 32.622
+        },
+        {
+          "palavra": "jogando",
+          "inicio": 32.622,
+          "fim": 32.958
+        }
+      ]
+    },
+    {
+      "inicio": 32.958,
+      "fim": 33.968,
+      "texto": "poeira para todo",
+      "palavras": [
+        {
+          "palavra": "poeira",
+          "inicio": 32.958,
+          "fim": 33.295
+        },
+        {
+          "palavra": "para",
+          "inicio": 33.295,
+          "fim": 33.632
+        },
+        {
+          "palavra": "todo",
+          "inicio": 33.632,
+          "fim": 33.968
+        }
+      ]
+    },
+    {
+      "inicio": 33.968,
+      "fim": 34.305,
+      "texto": "lado.",
+      "palavras": [
+        {
+          "palavra": "lado.",
+          "inicio": 33.968,
+          "fim": 34.305
+        }
+      ]
+    },
+    {
+      "inicio": 34.305,
+      "fim": 35.315,
+      "texto": "Pelo retrovisor esquerdo,",
+      "palavras": [
+        {
+          "palavra": "Pelo",
+          "inicio": 34.305,
+          "fim": 34.642
+        },
+        {
+          "palavra": "retrovisor",
+          "inicio": 34.642,
+          "fim": 34.978
+        },
+        {
+          "palavra": "esquerdo,",
+          "inicio": 34.978,
+          "fim": 35.315
+        }
+      ]
+    },
+    {
+      "inicio": 35.315,
+      "fim": 36.325,
+      "texto": "eu vi aquela",
+      "palavras": [
+        {
+          "palavra": "eu",
+          "inicio": 35.315,
+          "fim": 35.652
+        },
+        {
+          "palavra": "vi",
+          "inicio": 35.652,
+          "fim": 35.988
+        },
+        {
+          "palavra": "aquela",
+          "inicio": 35.988,
+          "fim": 36.325
+        }
+      ]
+    },
+    {
+      "inicio": 36.325,
+      "fim": 37.335,
+      "texto": "coisa correndo atrás",
+      "palavras": [
+        {
+          "palavra": "coisa",
+          "inicio": 36.325,
+          "fim": 36.662
+        },
+        {
+          "palavra": "correndo",
+          "inicio": 36.662,
+          "fim": 36.998
+        },
+        {
+          "palavra": "atrás",
+          "inicio": 36.998,
+          "fim": 37.335
+        }
+      ]
+    },
+    {
+      "inicio": 37.335,
+      "fim": 38.009,
+      "texto": "da moto,",
+      "palavras": [
+        {
+          "palavra": "da",
+          "inicio": 37.335,
+          "fim": 37.672
+        },
+        {
+          "palavra": "moto,",
+          "inicio": 37.672,
+          "fim": 38.009
+        }
+      ]
+    },
+    {
+      "inicio": 38.009,
+      "fim": 39.019,
+      "texto": "com os braços",
+      "palavras": [
+        {
+          "palavra": "com",
+          "inicio": 38.009,
+          "fim": 38.345
+        },
+        {
+          "palavra": "os",
+          "inicio": 38.345,
+          "fim": 38.682
+        },
+        {
+          "palavra": "braços",
+          "inicio": 38.682,
+          "fim": 39.019
+        }
+      ]
+    },
+    {
+      "inicio": 39.019,
+      "fim": 40.029,
+      "texto": "balançando soltos e",
+      "palavras": [
+        {
+          "palavra": "balançando",
+          "inicio": 39.019,
+          "fim": 39.355
+        },
+        {
+          "palavra": "soltos",
+          "inicio": 39.355,
+          "fim": 39.692
+        },
+        {
+          "palavra": "e",
+          "inicio": 39.692,
+          "fim": 40.029
+        }
+      ]
+    },
+    {
+      "inicio": 40.029,
+      "fim": 41.039,
+      "texto": "o corpo inclinado",
+      "palavras": [
+        {
+          "palavra": "o",
+          "inicio": 40.029,
+          "fim": 40.365
+        },
+        {
+          "palavra": "corpo",
+          "inicio": 40.365,
+          "fim": 40.702
+        },
+        {
+          "palavra": "inclinado",
+          "inicio": 40.702,
+          "fim": 41.039
+        }
+      ]
+    },
+    {
+      "inicio": 41.039,
+      "fim": 41.712,
+      "texto": "para frente,",
+      "palavras": [
+        {
+          "palavra": "para",
+          "inicio": 41.039,
+          "fim": 41.375
+        },
+        {
+          "palavra": "frente,",
+          "inicio": 41.375,
+          "fim": 41.712
+        }
+      ]
+    },
+    {
+      "inicio": 41.712,
+      "fim": 42.722,
+      "texto": "rápido demais para",
+      "palavras": [
+        {
+          "palavra": "rápido",
+          "inicio": 41.712,
+          "fim": 42.049
+        },
+        {
+          "palavra": "demais",
+          "inicio": 42.049,
+          "fim": 42.385
+        },
+        {
+          "palavra": "para",
+          "inicio": 42.385,
+          "fim": 42.722
+        }
+      ]
+    },
+    {
+      "inicio": 42.722,
+      "fim": 43.732,
+      "texto": "qualquer ser humano.",
+      "palavras": [
+        {
+          "palavra": "qualquer",
+          "inicio": 42.722,
+          "fim": 43.059
+        },
+        {
+          "palavra": "ser",
+          "inicio": 43.059,
+          "fim": 43.395
+        },
+        {
+          "palavra": "humano.",
+          "inicio": 43.395,
+          "fim": 43.732
+        }
+      ]
+    },
+    {
+      "inicio": 43.732,
+      "fim": 44.742,
+      "texto": "Quando a moto",
+      "palavras": [
+        {
+          "palavra": "Quando",
+          "inicio": 43.732,
+          "fim": 44.069
+        },
+        {
+          "palavra": "a",
+          "inicio": 44.069,
+          "fim": 44.406
+        },
+        {
+          "palavra": "moto",
+          "inicio": 44.406,
+          "fim": 44.742
+        }
+      ]
+    },
+    {
+      "inicio": 44.742,
+      "fim": 45.752,
+      "texto": "finalmente pegou tração",
+      "palavras": [
+        {
+          "palavra": "finalmente",
+          "inicio": 44.742,
+          "fim": 45.079
+        },
+        {
+          "palavra": "pegou",
+          "inicio": 45.079,
+          "fim": 45.416
+        },
+        {
+          "palavra": "tração",
+          "inicio": 45.416,
+          "fim": 45.752
+        }
+      ]
+    },
+    {
+      "inicio": 45.752,
+      "fim": 46.762,
+      "texto": "na subida do",
+      "palavras": [
+        {
+          "palavra": "na",
+          "inicio": 45.752,
+          "fim": 46.089
+        },
+        {
+          "palavra": "subida",
+          "inicio": 46.089,
+          "fim": 46.426
+        },
+        {
+          "palavra": "do",
+          "inicio": 46.426,
+          "fim": 46.762
+        }
+      ]
+    },
+    {
+      "inicio": 46.762,
+      "fim": 47.099,
+      "texto": "paredão,",
+      "palavras": [
+        {
+          "palavra": "paredão,",
+          "inicio": 46.762,
+          "fim": 47.099
+        }
+      ]
+    },
+    {
+      "inicio": 47.099,
+      "fim": 48.109,
+      "texto": "eu senti uma",
+      "palavras": [
+        {
+          "palavra": "eu",
+          "inicio": 47.099,
+          "fim": 47.436
+        },
+        {
+          "palavra": "senti",
+          "inicio": 47.436,
+          "fim": 47.772
+        },
+        {
+          "palavra": "uma",
+          "inicio": 47.772,
+          "fim": 48.109
+        }
+      ]
+    },
+    {
+      "inicio": 48.109,
+      "fim": 49.119,
+      "texto": "mão gelada raspar",
+      "palavras": [
+        {
+          "palavra": "mão",
+          "inicio": 48.109,
+          "fim": 48.446
+        },
+        {
+          "palavra": "gelada",
+          "inicio": 48.446,
+          "fim": 48.782
+        },
+        {
+          "palavra": "raspar",
+          "inicio": 48.782,
+          "fim": 49.119
+        }
+      ]
+    },
+    {
+      "inicio": 49.119,
+      "fim": 50.129,
+      "texto": "na minha jaqueta,",
+      "palavras": [
+        {
+          "palavra": "na",
+          "inicio": 49.119,
+          "fim": 49.456
+        },
+        {
+          "palavra": "minha",
+          "inicio": 49.456,
+          "fim": 49.792
+        },
+        {
+          "palavra": "jaqueta,",
+          "inicio": 49.792,
+          "fim": 50.129
+        }
+      ]
+    },
+    {
+      "inicio": 50.129,
+      "fim": 51.139,
+      "texto": "bem na altura",
+      "palavras": [
+        {
+          "palavra": "bem",
+          "inicio": 50.129,
+          "fim": 50.466
+        },
+        {
+          "palavra": "na",
+          "inicio": 50.466,
+          "fim": 50.803
+        },
+        {
+          "palavra": "altura",
+          "inicio": 50.803,
+          "fim": 51.139
+        }
+      ]
+    },
+    {
+      "inicio": 51.139,
+      "fim": 51.813,
+      "texto": "do ombro.",
+      "palavras": [
+        {
+          "palavra": "do",
+          "inicio": 51.139,
+          "fim": 51.476
+        },
+        {
+          "palavra": "ombro.",
+          "inicio": 51.476,
+          "fim": 51.813
+        }
+      ]
+    },
+    {
+      "inicio": 51.813,
+      "fim": 52.823,
+      "texto": "Não olhei para",
+      "palavras": [
+        {
+          "palavra": "Não",
+          "inicio": 51.813,
+          "fim": 52.149
+        },
+        {
+          "palavra": "olhei",
+          "inicio": 52.149,
+          "fim": 52.486
+        },
+        {
+          "palavra": "para",
+          "inicio": 52.486,
+          "fim": 52.823
+        }
+      ]
+    },
+    {
+      "inicio": 52.823,
+      "fim": 53.833,
+      "texto": "trás até chegar",
+      "palavras": [
+        {
+          "palavra": "trás",
+          "inicio": 52.823,
+          "fim": 53.159
+        },
+        {
+          "palavra": "até",
+          "inicio": 53.159,
+          "fim": 53.496
+        },
+        {
+          "palavra": "chegar",
+          "inicio": 53.496,
+          "fim": 53.833
+        }
+      ]
+    },
+    {
+      "inicio": 53.833,
+      "fim": 54.843,
+      "texto": "nas primeiras luzes",
+      "palavras": [
+        {
+          "palavra": "nas",
+          "inicio": 53.833,
+          "fim": 54.169
+        },
+        {
+          "palavra": "primeiras",
+          "inicio": 54.169,
+          "fim": 54.506
+        },
+        {
+          "palavra": "luzes",
+          "inicio": 54.506,
+          "fim": 54.843
+        }
+      ]
+    },
+    {
+      "inicio": 54.843,
+      "fim": 55.516,
+      "texto": "da cidade,",
+      "palavras": [
+        {
+          "palavra": "da",
+          "inicio": 54.843,
+          "fim": 55.179
+        },
+        {
+          "palavra": "cidade,",
+          "inicio": 55.179,
+          "fim": 55.516
+        }
+      ]
+    },
+    {
+      "inicio": 55.516,
+      "fim": 56.526,
+      "texto": "mas no dia",
+      "palavras": [
+        {
+          "palavra": "mas",
+          "inicio": 55.516,
+          "fim": 55.853
+        },
+        {
+          "palavra": "no",
+          "inicio": 55.853,
+          "fim": 56.189
+        },
+        {
+          "palavra": "dia",
+          "inicio": 56.189,
+          "fim": 56.526
+        }
+      ]
+    },
+    {
+      "inicio": 56.526,
+      "fim": 56.863,
+      "texto": "seguinte,",
+      "palavras": [
+        {
+          "palavra": "seguinte,",
+          "inicio": 56.526,
+          "fim": 56.863
+        }
+      ]
+    },
+    {
+      "inicio": 56.863,
+      "fim": 57.873,
+      "texto": "quando fui lavar",
+      "palavras": [
+        {
+          "palavra": "quando",
+          "inicio": 56.863,
+          "fim": 57.199
+        },
+        {
+          "palavra": "fui",
+          "inicio": 57.199,
+          "fim": 57.536
+        },
+        {
+          "palavra": "lavar",
+          "inicio": 57.536,
+          "fim": 57.873
+        }
+      ]
+    },
+    {
+      "inicio": 57.873,
+      "fim": 58.883,
+      "texto": "a moto na",
+      "palavras": [
+        {
+          "palavra": "a",
+          "inicio": 57.873,
+          "fim": 58.21
+        },
+        {
+          "palavra": "moto",
+          "inicio": 58.21,
+          "fim": 58.546
+        },
+        {
+          "palavra": "na",
+          "inicio": 58.546,
+          "fim": 58.883
+        }
+      ]
+    },
+    {
+      "inicio": 58.883,
+      "fim": 59.22,
+      "texto": "oficina,",
+      "palavras": [
+        {
+          "palavra": "oficina,",
+          "inicio": 58.883,
+          "fim": 59.22
+        }
+      ]
+    },
+    {
+      "inicio": 59.22,
+      "fim": 60.23,
+      "texto": "havia cinco marcas",
+      "palavras": [
+        {
+          "palavra": "havia",
+          "inicio": 59.22,
+          "fim": 59.556
+        },
+        {
+          "palavra": "cinco",
+          "inicio": 59.556,
+          "fim": 59.893
+        },
+        {
+          "palavra": "marcas",
+          "inicio": 59.893,
+          "fim": 60.23
+        }
+      ]
+    },
+    {
+      "inicio": 60.23,
+      "fim": 61.24,
+      "texto": "de dedos de",
+      "palavras": [
+        {
+          "palavra": "de",
+          "inicio": 60.23,
+          "fim": 60.566
+        },
+        {
+          "palavra": "dedos",
+          "inicio": 60.566,
+          "fim": 60.903
+        },
+        {
+          "palavra": "de",
+          "inicio": 60.903,
+          "fim": 61.24
+        }
+      ]
+    },
+    {
+      "inicio": 61.24,
+      "fim": 62.25,
+      "texto": "barro seco gravadas",
+      "palavras": [
+        {
+          "palavra": "barro",
+          "inicio": 61.24,
+          "fim": 61.576
+        },
+        {
+          "palavra": "seco",
+          "inicio": 61.576,
+          "fim": 61.913
+        },
+        {
+          "palavra": "gravadas",
+          "inicio": 61.913,
+          "fim": 62.25
+        }
+      ]
+    },
+    {
+      "inicio": 62.25,
+      "fim": 63.26,
+      "texto": "no meu retrovisor.",
+      "palavras": [
+        {
+          "palavra": "no",
+          "inicio": 62.25,
+          "fim": 62.586
+        },
+        {
+          "palavra": "meu",
+          "inicio": 62.586,
+          "fim": 62.923
+        },
+        {
+          "palavra": "retrovisor.",
+          "inicio": 62.923,
+          "fim": 63.26
+        }
+      ]
+    },
+    {
+      "inicio": 63.26,
+      "fim": 64.27,
+      "texto": "Comenta retrovisor se",
+      "palavras": [
+        {
+          "palavra": "Comenta",
+          "inicio": 63.26,
+          "fim": 63.596
+        },
+        {
+          "palavra": "retrovisor",
+          "inicio": 63.596,
+          "fim": 63.933
+        },
+        {
+          "palavra": "se",
+          "inicio": 63.933,
+          "fim": 64.27
+        }
+      ]
+    },
+    {
+      "inicio": 64.27,
+      "fim": 65.28,
+      "texto": "você nunca mais",
+      "palavras": [
+        {
+          "palavra": "você",
+          "inicio": 64.27,
+          "fim": 64.607
+        },
+        {
+          "palavra": "nunca",
+          "inicio": 64.607,
+          "fim": 64.943
+        },
+        {
+          "palavra": "mais",
+          "inicio": 64.943,
+          "fim": 65.28
+        }
+      ]
+    },
+    {
+      "inicio": 65.28,
+      "fim": 66.29,
+      "texto": "passaria por aquele",
+      "palavras": [
+        {
+          "palavra": "passaria",
+          "inicio": 65.28,
+          "fim": 65.617
+        },
+        {
+          "palavra": "por",
+          "inicio": 65.617,
+          "fim": 65.953
+        },
+        {
+          "palavra": "aquele",
+          "inicio": 65.953,
+          "fim": 66.29
+        }
+      ]
+    },
+    {
+      "inicio": 66.29,
+      "fim": 67.3,
+      "texto": "açude à noite.",
+      "palavras": [
+        {
+          "palavra": "açude",
+          "inicio": 66.29,
+          "fim": 66.627
+        },
+        {
+          "palavra": "à",
+          "inicio": 66.627,
+          "fim": 66.963
+        },
+        {
+          "palavra": "noite.",
+          "inicio": 66.963,
+          "fim": 67.3
+        }
+      ]
+    }
+  ]
+}
