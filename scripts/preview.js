@@ -1,4 +1,4 @@
-﻿import http from "node:http";
+import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { exec } from "node:child_process";
@@ -15,38 +15,15 @@ const MIME = {
   ".css": "text/css; charset=utf-8",
   ".wav": "audio/wav",
   ".mp3": "audio/mpeg",
-  ".png": "image/png"
+  ".ogg": "audio/ogg",
+  ".glb": "model/gltf-binary",
+  ".png": "image/png",
+  ".jpg": "image/jpeg"
 };
 
 const server = http.createServer((req, res) => {
-
-  // __SERVE_ASSETS_AUDIO__: garante entrega direta de /assets/ (wav, mp3, glb, etc.)
   const urlLimpa = decodeURIComponent((req.url || "/").split("?")[0]);
-  if (urlLimpa.startsWith("/assets/")) {
-    const arqAsset = path.join(process.cwd(), urlLimpa.replace(/^\//, ""));
-    if (fs.existsSync(arqAsset) && fs.statSync(arqAsset).isFile()) {
-      const ext = path.extname(arqAsset).toLowerCase();
-      const mimes = {
-        ".wav": "audio/wav",
-        ".mp3": "audio/mpeg",
-        ".ogg": "audio/ogg",
-        ".glb": "model/gltf-binary",
-        ".json": "application/json",
-        ".png": "image/png",
-        ".jpg": "image/jpeg"
-      };
-      res.writeHead(200, {
-        "Content-Type": mimes[ext] || "application/octet-stream",
-        "Accept-Ranges": "bytes",
-        "Cache-Control": "no-cache"
-      });
-      fs.createReadStream(arqAsset).pipe(res);
-      return;
-    }
-  }
-
-  const urlLimpa = (req.url || "/").split("?")[0];
-  let rel = urlLimpa === "/" ? (ehEstudio ? "/engine/estudio.html" : "/engine/palco.html") : urlLimpa;
+  const rel = urlLimpa === "/" ? (ehEstudio ? "/engine/estudio.html" : "/engine/palco.html") : urlLimpa;
   const filePath = path.join(ROOT, rel);
 
   if (!filePath.startsWith(ROOT) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
@@ -56,7 +33,29 @@ const server = http.createServer((req, res) => {
   }
 
   const ext = path.extname(filePath).toLowerCase();
-  res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
+  const stat = fs.statSync(filePath);
+  const contentType = MIME[ext] || "application/octet-stream";
+
+  if ((ext === ".wav" || ext === ".mp3" || ext === ".ogg") && req.headers.range) {
+    const [startStr, endStr] = req.headers.range.replace(/bytes=/, "").split("-");
+    const start = parseInt(startStr, 10) || 0;
+    const end = endStr ? parseInt(endStr, 10) : stat.size - 1;
+    res.writeHead(206, {
+      "Content-Range": `bytes ${start}-${end}/${stat.size}`,
+      "Accept-Ranges": "bytes",
+      "Content-Length": end - start + 1,
+      "Content-Type": contentType
+    });
+    fs.createReadStream(filePath, { start, end }).pipe(res);
+    return;
+  }
+
+  res.writeHead(200, {
+    "Content-Type": contentType,
+    "Content-Length": stat.size,
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "no-cache"
+  });
   fs.createReadStream(filePath).pipe(res);
 });
 

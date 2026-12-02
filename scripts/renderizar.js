@@ -97,7 +97,8 @@ try {
 
   const audioMp3 = path.join(raiz, "audio", `${episodio}.mp3`);
   const audioWav = path.join(raiz, "audio", `${episodio}.wav`);
-  const narracao = fs.existsSync(audioMp3) ? audioMp3 : (fs.existsSync(audioWav) ? audioWav : null);
+  const narracaoRoteiro = roteiro.narracao ? path.join(raiz, roteiro.narracao.replace(/^\//, "")) : null;
+  const narracao = (narracaoRoteiro && fs.existsSync(narracaoRoteiro)) ? narracaoRoteiro : (fs.existsSync(audioMp3) ? audioMp3 : (fs.existsSync(audioWav) ? audioWav : null));
 
   if (narracao) {
     argsFfmpeg.push("-i", narracao);
@@ -107,7 +108,8 @@ try {
   }
 
   const nomeTrilha = roteiro.trilha || "trilha.mp3";
-  const caminhoTrilha = path.join(raiz, "audio", nomeTrilha);
+  const sfxRoteiro = roteiro.sfx ? path.join(raiz, roteiro.sfx.replace(/^\//, "")) : null;
+  const caminhoTrilha = (sfxRoteiro && fs.existsSync(sfxRoteiro)) ? sfxRoteiro : path.join(raiz, "audio", nomeTrilha);
   if (fs.existsSync(caminhoTrilha)) {
     argsFfmpeg.push("-stream_loop", "-1", "-i", caminhoTrilha);
     const fadeInicio = Math.max(0, duracaoTotal - 1.5).toFixed(2);
