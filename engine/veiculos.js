@@ -201,5 +201,30 @@ export function criarMotoLowPoly({ corTanque = 0x991b1b, comLuzFarol = true } = 
     rodas
   };
 
+  
+  // __DOIS_RETROVISORES__ - Retrovisor esquerdo e direito no guidao
+  if (conjuntoGuidao) {
+    const matHasteRetro = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.3 });
+    const matCarcacaRetro = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55, flatShading: true });
+    const matEspelhoRetro = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.12 });
+
+    [-1, 1].forEach((lado) => {
+      const grpRetro = new THREE.Group();
+      const haste = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.22, 6), matHasteRetro);
+      haste.position.set(lado * 0.34, 0.14, 0.02);
+      haste.rotation.z = -lado * 0.28;
+
+      const carcaca = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.09, 0.022), matCarcacaRetro);
+      carcaca.position.set(lado * 0.40, 0.24, 0.02);
+      carcaca.rotation.y = -lado * 0.18;
+
+      const espelho = new THREE.Mesh(new THREE.PlaneGeometry(0.132, 0.074), matEspelhoRetro);
+      espelho.position.set(lado * 0.40, 0.24, 0.032);
+      espelho.rotation.y = -lado * 0.18;
+
+      grpRetro.add(haste, carcaca, espelho);
+      conjuntoGuidao.add(grpRetro);
+    });
+  }
   return { moto, farol, alvoFarol };
 }
