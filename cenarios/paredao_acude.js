@@ -252,7 +252,7 @@ export function criarCenarioParedaoAcude(scene) {
       let camX = 0, camY = 1.6, camZ = 0;
       let alvoX = 0, alvoY = 1.0, alvoZ = -10;
       let nivelTremor = 0.004;
-      let fov = 28;
+      let fov = 40;
 
       luzClose.intensity = 0;
       protagonista.raiz.visible = true;
@@ -267,7 +267,6 @@ export function criarCenarioParedaoAcude(scene) {
       }
       geoPoeira.attributes.position.needsUpdate = true;
 
-      // Helper: orienta o rosto (-Z) da mulher diretamente para (tx, tz)
       const olharMulherPara = (tx, tz) => {
         const dx = tx - mulher.raiz.position.x;
         const dz = tz - mulher.raiz.position.z;
@@ -275,7 +274,7 @@ export function criarCenarioParedaoAcude(scene) {
       };
 
       if (modo === "encarando_farol") {
-        // Plano medio fechado: moto a frente e mulher virada DE FRENTE para a moto e camera
+        // Plano conjunto: moto e piloto em primeiro plano a direita, mulher de corpo inteiro no feixe do farol a esquerda
         moto.position.set(0.32, 0.04 + Math.sin(t * 44) * 0.002, -11.5);
         moto.rotation.y = 0.15;
         moto.updateMatrixWorld(true);
@@ -285,62 +284,62 @@ export function criarCenarioParedaoAcude(scene) {
         animarPilotoMoto(protagonista, t, moto);
         aplicarExpressao(protagonista, "assustado", t, false);
 
-        mulher.raiz.position.set(-0.85, 0.04, -14.8);
+        mulher.raiz.position.set(-0.95, 0.04, -15.2);
         aplicarPosturaParada(mulher, t);
         olharMulherPara(0.32, -11.5);
-        mulher.cabeca.rotation.set(-0.02, 0.0, 0.11);
+        mulher.cabeca.rotation.set(-0.02, 0.0, 0.10);
 
-        _alvoMulherLocal.set(-0.85, 1.38, -14.8);
+        _alvoMulherLocal.set(-0.95, 1.32, -15.2);
+        moto.userData.ancoras.conjuntoGuidao.worldToLocal(_alvoMulherLocal);
+        alvoFarol.position.copy(_alvoMulherLocal);
+        farol.intensity = 50;
+
+        camX = lerp(1.55, 1.25, pSmooth);
+        camY = 1.68;
+        camZ = lerp(-9.2, -9.8, pSmooth);
+        alvoX = -0.35;
+        alvoY = 1.02;
+        alvoZ = -13.8;
+        nivelTremor = 0.004;
+        fov = 42;
+      } else if (modo === "close_rosto_palido") {
+        // Plano meio-peito / rosto bem enquadrado (mostra ombros, cabelo e rosto sem cortar)
+        moto.position.set(0.32, 0.04, -11.5);
+        moto.rotation.y = 0.15;
+        moto.updateMatrixWorld(true);
+
+        protagonista.raiz.position.set(0.32, 0.04, -11.5);
+        protagonista.raiz.rotation.y = 0.15;
+        animarPilotoMoto(protagonista, t, moto);
+        aplicarExpressao(protagonista, "assustado", t, false);
+
+        mulher.raiz.position.set(-0.95, 0.04, -15.2);
+        aplicarPosturaParada(mulher, t);
+
+        _alvoMulherLocal.set(-0.95, 1.38, -15.2);
         moto.userData.ancoras.conjuntoGuidao.worldToLocal(_alvoMulherLocal);
         alvoFarol.position.copy(_alvoMulherLocal);
         farol.intensity = 54;
 
-        camX = lerp(0.68, 0.45, pSmooth);
-        camY = 1.42;
-        camZ = lerp(-10.8, -11.4, pSmooth);
-        alvoX = -0.45;
-        alvoY = 1.15;
-        alvoZ = -14.6;
-        nivelTremor = 0.004;
-        fov = 28;
-      } else if (modo === "close_rosto_palido") {
-        // Close extremo preenchendo o frame 9:16 com o rosto dela de frente no farol alto
-        moto.position.set(0.32, 0.04, -11.5);
-        moto.rotation.y = 0.15;
-        moto.updateMatrixWorld(true);
-
-        protagonista.raiz.position.set(0.32, 0.04, -11.5);
-        protagonista.raiz.rotation.y = 0.15;
-        animarPilotoMoto(protagonista, t, moto);
-        aplicarExpressao(protagonista, "assustado", t, false);
-
-        mulher.raiz.position.set(-0.85, 0.04, -14.8);
-        aplicarPosturaParada(mulher, t);
-
-        _alvoMulherLocal.set(-0.85, 1.42, -14.8);
-        moto.userData.ancoras.conjuntoGuidao.worldToLocal(_alvoMulherLocal);
-        alvoFarol.position.copy(_alvoMulherLocal);
-        farol.intensity = 58;
-
         obterPosicaoCabecaMundo(mulher, _posCabecaMulher);
-        const dist = lerp(0.88, 0.66, pSmooth);
-        camX = _posCabecaMulher.x + 0.14;
-        camY = _posCabecaMulher.y - 0.02;
+        const dist = lerp(1.75, 1.45, pSmooth);
+        camX = _posCabecaMulher.x + 0.28;
+        camY = _posCabecaMulher.y - 0.06;
         camZ = _posCabecaMulher.z + dist;
         olharMulherPara(camX, camZ);
-        mulher.cabeca.rotation.set(-0.02, 0.0, 0.12);
+        mulher.cabeca.rotation.set(-0.02, 0.0, 0.11);
 
         alvoX = _posCabecaMulher.x;
-        alvoY = _posCabecaMulher.y - 0.07;
+        alvoY = _posCabecaMulher.y - 0.16;
         alvoZ = _posCabecaMulher.z;
 
-        luzClose.intensity = 2.9;
+        luzClose.intensity = 2.4;
         luzClose.color.setHex(0xfef08a);
-        luzClose.position.set(camX + 0.12, camY + 0.12, camZ + 0.22);
+        luzClose.position.set(camX + 0.2, camY + 0.2, camZ + 0.3);
         nivelTremor = 0.004;
-        fov = lerp(25, 21, pSmooth);
+        fov = 36;
       } else if (modo === "close_piloto_tensao") {
-        // Close fechado no piloto na moto preenchendo o quadro vertical
+        // Plano medio do piloto na moto (mostra capacete/rosto, jaqueta, guidao e farol)
         moto.position.set(0.32, 0.04, -11.5);
         moto.rotation.y = 0.15;
         moto.updateMatrixWorld(true);
@@ -350,25 +349,25 @@ export function criarCenarioParedaoAcude(scene) {
         animarPilotoMoto(protagonista, t, moto);
         aplicarExpressao(protagonista, "assustado", t, false);
 
-        mulher.raiz.position.set(-0.85, 0.04, -14.8);
+        mulher.raiz.position.set(-0.95, 0.04, -15.2);
         aplicarPosturaParada(mulher, t);
         olharMulherPara(0.32, -11.5);
 
         obterPosicaoCabecaMundo(protagonista, _posCabecaProtag);
-        camX = _posCabecaProtag.x + lerp(0.46, 0.36, pSmooth);
-        camY = _posCabecaProtag.y - 0.02;
-        camZ = _posCabecaProtag.z - lerp(0.76, 0.62, pSmooth);
+        camX = _posCabecaProtag.x + lerp(1.15, 0.95, pSmooth);
+        camY = _posCabecaProtag.y - 0.08;
+        camZ = _posCabecaProtag.z - lerp(1.55, 1.35, pSmooth);
         alvoX = _posCabecaProtag.x;
-        alvoY = _posCabecaProtag.y - 0.06;
+        alvoY = _posCabecaProtag.y - 0.22;
         alvoZ = _posCabecaProtag.z;
 
-        luzClose.intensity = 1.7;
+        luzClose.intensity = 1.5;
         luzClose.color.setHex(0xfde047);
-        luzClose.position.set(camX, camY + 0.15, camZ - 0.2);
+        luzClose.position.set(camX, camY + 0.2, camZ - 0.3);
         nivelTremor = 0.004;
-        fov = 25;
+        fov = 38;
       } else if (modo === "passos_arrastados") {
-        // Ela avanca DE FRENTE na direcao da moto/camera preenchendo o quadro de corpo inteiro
+        // Plano corpo inteiro dela avancando na picarra na direcao da moto
         moto.position.set(0.32, 0.04, -11.5);
         moto.rotation.y = 0.15;
         moto.updateMatrixWorld(true);
@@ -378,8 +377,8 @@ export function criarCenarioParedaoAcude(scene) {
         animarPilotoMoto(protagonista, t, moto);
         aplicarExpressao(protagonista, "assustado", t, false);
 
-        const xM = lerp(-0.85, -0.25, pSmooth);
-        const zM = lerp(-14.8, -13.0, pSmooth);
+        const xM = lerp(-0.95, -0.35, pSmooth);
+        const zM = lerp(-15.2, -13.3, pSmooth);
         mulher.raiz.position.set(xM, 0.04, zM);
         animarCaminhada(mulher, t, true, 3.0, 0.85);
         olharMulherPara(0.32, -11.5);
@@ -388,18 +387,18 @@ export function criarCenarioParedaoAcude(scene) {
         _alvoMulherLocal.set(xM, 1.15, zM);
         moto.userData.ancoras.conjuntoGuidao.worldToLocal(_alvoMulherLocal);
         alvoFarol.position.copy(_alvoMulherLocal);
-        farol.intensity = 54;
+        farol.intensity = 50;
 
-        camX = lerp(0.32, 0.18, pSmooth);
-        camY = 0.92;
-        camZ = zM + lerp(1.55, 1.25, pSmooth);
+        camX = lerp(0.95, 0.75, pSmooth);
+        camY = 1.05;
+        camZ = zM + lerp(2.85, 2.45, pSmooth);
         alvoX = xM;
-        alvoY = 0.86;
+        alvoY = 0.82;
         alvoZ = zM;
         nivelTremor = 0.004;
-        fov = 28;
+        fov = 40;
       } else if (modo === "arrancada_derrapagem") {
-        // Moto arrancando em -Z; camera fechada na roda/piloto e ela correndo DE FRENTE atras
+        // Plano lateral aberto mostrando a moto inteira arrancando e ela logo atras
         const zM = lerp(-11.5, -17.5, easeInOutCubic(pSmooth));
         moto.position.set(0.28 + Math.sin(t * 45) * 0.015, 0.04, zM);
         moto.rotation.y = 0.04;
@@ -411,7 +410,7 @@ export function criarCenarioParedaoAcude(scene) {
         animarPilotoMoto(protagonista, t, moto);
         aplicarExpressao(protagonista, "assustado", t, false);
 
-        mulher.raiz.position.set(-0.25, 0.04, -12.9);
+        mulher.raiz.position.set(-0.32, 0.04, -13.1);
         animarCaminhada(mulher, t, true, 7.5, 1.0);
         olharMulherPara(moto.position.x, zM);
 
@@ -420,16 +419,16 @@ export function criarCenarioParedaoAcude(scene) {
         alvoFarol.position.copy(_alvoMulherLocal);
         farol.intensity = 46;
 
-        camX = lerp(1.18, 0.98, pSmooth);
-        camY = 0.84;
-        camZ = zM + 0.85;
-        alvoX = moto.position.x;
-        alvoY = 0.78;
-        alvoZ = zM - 0.20;
-        nivelTremor = 0.008;
-        fov = 30;
+        camX = lerp(2.65, 2.35, pSmooth);
+        camY = 1.15;
+        camZ = zM + 1.55;
+        alvoX = 0.05;
+        alvoY = 0.82;
+        alvoZ = zM + 0.35;
+        nivelTremor = 0.007;
+        fov = 42;
       } else if (modo === "perseguicao_lateral") {
-        // Plano fechado 3/4: moto fugindo em -Z e ela correndo DE FRENTE logo atras
+        // Plano aberto 3/4 de perseguicao: enquadra moto + piloto + entidade correndo atras
         const zM = lerp(-17.5, -31.0, pSmooth);
         moto.position.set(0.24, 0.04, zM);
         moto.rotation.y = 0.02;
@@ -441,8 +440,8 @@ export function criarCenarioParedaoAcude(scene) {
         animarPilotoMoto(protagonista, t, moto);
         aplicarExpressao(protagonista, "assustado", t, false);
 
-        const distAtras = lerp(2.2, 1.4, pSmooth);
-        mulher.raiz.position.set(-0.10, 0.04 + Math.abs(Math.sin(t * 18)) * 0.05, zM + distAtras);
+        const distAtras = lerp(2.8, 1.8, pSmooth);
+        mulher.raiz.position.set(-0.12, 0.04 + Math.abs(Math.sin(t * 18)) * 0.05, zM + distAtras);
         animarCaminhada(mulher, t, true, 11.0, 1.0);
         olharMulherPara(moto.position.x, zM);
 
@@ -451,16 +450,16 @@ export function criarCenarioParedaoAcude(scene) {
         alvoFarol.position.copy(_alvoMulherLocal);
         farol.intensity = 46;
 
-        camX = 1.32;
-        camY = 1.18;
-        camZ = zM + 0.35;
+        camX = 2.75;
+        camY = 1.55;
+        camZ = zM + 0.95;
         alvoX = 0.05;
         alvoY = 0.92;
-        alvoZ = zM + 0.75;
-        nivelTremor = 0.007;
-        fov = 30;
+        alvoZ = zM + 1.15;
+        nivelTremor = 0.006;
+        fov = 44;
       } else if (modo === "retrovisor_perseguicao") {
-        // Close fechado dela correndo DE FRENTE direto para a camera (angulo do retrovisor)
+        // Enquadramento de perseguicao pelo retrovisor mostrando a entidade inteira/meio-corpo correndo atras
         const zM = lerp(-31.0, -42.0, pSmooth);
         moto.position.set(0.20, 0.04, zM);
         moto.rotation.y = 0.0;
@@ -472,25 +471,25 @@ export function criarCenarioParedaoAcude(scene) {
         animarPilotoMoto(protagonista, t, moto);
         aplicarExpressao(protagonista, "assustado", t, false);
 
-        mulher.raiz.position.set(-0.16, 0.04 + Math.abs(Math.sin(t * 20)) * 0.06, zM + lerp(1.55, 1.05, pSmooth));
+        mulher.raiz.position.set(-0.18, 0.04 + Math.abs(Math.sin(t * 20)) * 0.06, zM + lerp(2.35, 1.65, pSmooth));
         animarCaminhada(mulher, t, true, 12.0, 1.0);
-        olharMulherPara(moto.position.x - 0.32, zM - 0.30);
+        olharMulherPara(moto.position.x - 0.55, zM - 0.85);
 
         _alvoMulherLocal.set(0.0, 0.85, zM - 14);
         moto.userData.ancoras.conjuntoGuidao.worldToLocal(_alvoMulherLocal);
         alvoFarol.position.copy(_alvoMulherLocal);
         farol.intensity = 46;
 
-        camX = moto.position.x - 0.32;
-        camY = 1.24;
-        camZ = zM - 0.30;
+        camX = moto.position.x - 0.65;
+        camY = 1.38;
+        camZ = zM - 0.85;
         alvoX = mulher.raiz.position.x;
-        alvoY = 1.18;
+        alvoY = 1.05;
         alvoZ = mulher.raiz.position.z;
-        nivelTremor = 0.008;
-        fov = 25;
+        nivelTremor = 0.007;
+        fov = 38;
       } else if (modo === "mao_ombro_pov") {
-        // POV fechado no guidao subindo o paredao quando a mao raspa no ombro
+        // Plano over-shoulder / POV na subida mostrando piloto na moto e a mao dela alcancando o ombro
         const zM = lerp(-42.0, -50.0, pSmooth);
         moto.position.set(0.18, 0.04, zM);
         moto.rotation.y = 0.0;
@@ -502,21 +501,20 @@ export function criarCenarioParedaoAcude(scene) {
         animarPilotoMoto(protagonista, t, moto);
         aplicarExpressao(protagonista, "assustado", t, false);
 
-        mulher.raiz.position.set(-0.34, 0.04, zM + 0.48);
+        mulher.raiz.position.set(-0.42, 0.04, zM + 0.68);
         animarCaminhada(mulher, t, true, 12.0, 1.0);
         olharMulherPara(moto.position.x, zM - 1.0);
 
-        moto.userData.ancoras.conjuntoGuidao.getWorldPosition(_posGuidaoMundo);
-        camX = _posGuidaoMundo.x - 0.05;
-        camY = 1.30;
-        camZ = _posGuidaoMundo.z + 0.20;
-        alvoX = _posGuidaoMundo.x - 0.22;
+        camX = moto.position.x - 0.95;
+        camY = 1.52;
+        camZ = zM + 1.45;
+        alvoX = moto.position.x - 0.15;
         alvoY = 1.12;
-        alvoZ = _posGuidaoMundo.z - 2.0;
-        nivelTremor = 0.012;
-        fov = 38;
+        alvoZ = zM - 0.35;
+        nivelTremor = 0.010;
+        fov = 42;
       } else if (modo === "oficina_moto_geral") {
-        // Dia seguinte na oficina: plano fechado no guidao/retrovisor da moto
+        // Dia seguinte na oficina: plano medio da moto inteira parada sob luz clara
         mulher.raiz.visible = false;
         protagonista.raiz.visible = false;
         farol.intensity = 0;
@@ -530,7 +528,7 @@ export function criarCenarioParedaoAcude(scene) {
         luzOficina.position.set(0.3, 3.8, -10.5);
 
         moto.position.set(0.32, 0.04, -11.5);
-        moto.rotation.y = 0.12;
+        moto.rotation.y = 0.18;
         moto.updateMatrixWorld(true);
 
         moto.userData.ancoras.conjuntoGuidao.getWorldPosition(_posGuidaoMundo);
@@ -538,16 +536,16 @@ export function criarCenarioParedaoAcude(scene) {
         retrovisorOficina.position.set(_posGuidaoMundo.x - 0.38, _posGuidaoMundo.y + 0.22, _posGuidaoMundo.z - 0.02);
         retrovisorOficina.rotation.set(-0.06, 0.18, 0.03);
 
-        camX = lerp(-0.38, -0.22, pSmooth);
-        camY = 1.30;
-        camZ = lerp(-10.75, -10.95, pSmooth);
-        alvoX = retrovisorOficina.position.x + 0.06;
-        alvoY = retrovisorOficina.position.y - 0.02;
-        alvoZ = retrovisorOficina.position.z;
+        camX = lerp(-1.45, -1.15, pSmooth);
+        camY = 1.38;
+        camZ = lerp(-9.4, -9.8, pSmooth);
+        alvoX = 0.22;
+        alvoY = 0.92;
+        alvoZ = -11.5;
         nivelTremor = 0.002;
-        fov = 26;
+        fov = 40;
       } else if (modo === "oficina_close_retrovisor") {
-        // Macro close preenchendo a tela nas 5 marcas de dedos de barro seco no espelho
+        // Close equilibrado no guidao esquerdo e no espelho com as 5 marcas de dedos de barro
         mulher.raiz.visible = false;
         protagonista.raiz.visible = false;
         farol.intensity = 0;
@@ -561,7 +559,7 @@ export function criarCenarioParedaoAcude(scene) {
         luzOficina.position.set(0.3, 3.8, -10.5);
 
         moto.position.set(0.32, 0.04, -11.5);
-        moto.rotation.y = 0.12;
+        moto.rotation.y = 0.18;
         moto.updateMatrixWorld(true);
 
         moto.userData.ancoras.conjuntoGuidao.getWorldPosition(_posGuidaoMundo);
@@ -569,15 +567,15 @@ export function criarCenarioParedaoAcude(scene) {
         retrovisorOficina.position.set(_posGuidaoMundo.x - 0.38, _posGuidaoMundo.y + 0.22, _posGuidaoMundo.z - 0.02);
         retrovisorOficina.rotation.set(-0.06, 0.18, 0.03);
 
-        const distEsp = lerp(0.36, 0.24, pSmooth);
-        camX = retrovisorOficina.position.x + 0.03;
-        camY = retrovisorOficina.position.y + 0.01;
+        const distEsp = lerp(0.72, 0.54, pSmooth);
+        camX = retrovisorOficina.position.x + 0.06;
+        camY = retrovisorOficina.position.y + 0.02;
         camZ = retrovisorOficina.position.z + distEsp;
         alvoX = retrovisorOficina.position.x;
-        alvoY = retrovisorOficina.position.y;
+        alvoY = retrovisorOficina.position.y - 0.02;
         alvoZ = retrovisorOficina.position.z;
         nivelTremor = 0.001;
-        fov = 23;
+        fov = 34;
       }
 
       aplicarCameraCinematografica({

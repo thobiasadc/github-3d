@@ -18,7 +18,7 @@
   "cenas": [
     {
       "inicio": 0,
-      "fim": 1.5,
+      "fim": 2.2,
       "camera": "over_shoulder",
       "modo_pt2": "encarando_farol",
       "placa": "PAREDAO DO ACUDE - 02:02",
@@ -26,47 +26,31 @@
       "destaques": []
     },
     {
-      "inicio": 1.5,
-      "fim": 5.6,
+      "inicio": 2.2,
+      "fim": 9.65,
       "camera": "close_mulher",
       "modo_pt2": "close_rosto_palido",
       "legenda": "",
       "destaques": []
     },
     {
-      "inicio": 5.6,
-      "fim": 9.65,
+      "inicio": 9.65,
+      "fim": 20.34,
       "camera": "close",
       "modo_pt2": "close_piloto_tensao",
       "legenda": "",
       "destaques": []
     },
     {
-      "inicio": 9.65,
-      "fim": 12.69,
-      "camera": "close_mulher",
-      "modo_pt2": "close_rosto_palido",
-      "legenda": "",
-      "destaques": []
-    },
-    {
-      "inicio": 12.69,
-      "fim": 14.19,
+      "inicio": 20.34,
+      "fim": 25.19,
       "camera": "plano_medio",
       "modo_pt2": "passos_arrastados",
       "legenda": "",
       "destaques": []
     },
     {
-      "inicio": 14.19,
-      "fim": 25.53,
-      "camera": "close",
-      "modo_pt2": "close_piloto_tensao",
-      "legenda": "",
-      "destaques": []
-    },
-    {
-      "inicio": 25.53,
+      "inicio": 25.19,
       "fim": 34.31,
       "camera": "lateral_moto",
       "modo_pt2": "arrancada_derrapagem",
@@ -75,14 +59,6 @@
     },
     {
       "inicio": 34.31,
-      "fim": 36.67,
-      "camera": "lateral_moto",
-      "modo_pt2": "perseguicao_lateral",
-      "legenda": "",
-      "destaques": []
-    },
-    {
-      "inicio": 36.67,
       "fim": 43.76,
       "camera": "over_shoulder",
       "modo_pt2": "retrovisor_perseguicao",
@@ -91,14 +67,14 @@
     },
     {
       "inicio": 43.76,
-      "fim": 45.26,
+      "fim": 51.87,
       "camera": "pov_maos",
       "modo_pt2": "mao_ombro_pov",
       "legenda": "",
       "destaques": []
     },
     {
-      "inicio": 45.26,
+      "inicio": 51.87,
       "fim": 59.3,
       "camera": "plano_medio",
       "modo_pt2": "oficina_moto_geral",
@@ -108,14 +84,6 @@
     },
     {
       "inicio": 59.3,
-      "fim": 63.35,
-      "camera": "close",
-      "modo_pt2": "oficina_close_retrovisor",
-      "legenda": "",
-      "destaques": []
-    },
-    {
-      "inicio": 63.35,
       "fim": 67.8,
       "camera": "close",
       "modo_pt2": "oficina_close_retrovisor",
