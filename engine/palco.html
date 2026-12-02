@@ -513,11 +513,12 @@
     }
   </script>
 
+
 <script>
 (async () => {
   const badge = document.createElement("div");
-  badge.style.cssText = "position:fixed;top:12px;right:12px;z-index:99999;background:rgba(15,23,42,0.9);color:#38bdf8;border:1px solid #334155;padding:6px 10px;border-radius:6px;font:12px monospace;pointer-events:none;";
-  badge.textContent = "Audio: carregando roteiro...";
+  badge.style.cssText = "position:fixed;top:12px;right:12px;z-index:99999;background:rgba(15,23,42,0.92);color:#38bdf8;border:1px solid #334155;padding:8px 12px;border-radius:6px;font:12px monospace;max-width:360px;";
+  badge.textContent = "Audio: carregando...";
   document.body.appendChild(badge);
 
   const params = new URLSearchParams(location.search);
@@ -528,28 +529,90 @@
     if (r.ok) roteiro = await r.json();
   } catch (e) {}
 
+  let audioCtx = null;
   let audioNarracao = null;
   let desbloqueado = false;
   let ultimoTempo = -1;
+  let ultimoEvento = "nenhum";
   const sfxTocadas = new Set();
 
-  if (roteiro && roteiro.narracao) {
-    audioNarracao = new Audio(roteiro.narracao);
+  // Sintetizador Web Audio de garantia caso o .wav nao exista em /audio/
+  function tocarSintetizado(tipo) {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (/moto|motor/i.test(tipo)) {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(68, now);
+      osc.frequency.linearRampToValueAtTime(95, now + 0.6);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+      osc.start(now);
+      osc.stop(now + 1.2);
+    } else if (/passo/i.test(tipo)) {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(110, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+      gain.gain.setValueAtTime(0.25, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } else {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.exponentialRampToValueAtTime(90, now + 0.5);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+      osc.start(now);
+      osc.stop(now + 0.55);
+    }
+  }
+
+  function tocarArquivoOuSynth(url, label) {
+    ultimoEvento = label;
+    if (!url) {
+      tocarSintetizado(label);
+      return;
+    }
+    const s = new Audio(url);
+    s.volume = 0.85;
+    s.play().catch(() => {
+      ultimoEvento = `Synth (${label})`;
+      tocarSintetizado(label);
+    });
+    s.addEventListener("error", () => {
+      ultimoEvento = `Synth (${label})`;
+      tocarSintetizado(label);
+    });
+  }
+
+  const urlNarracao = roteiro && (roteiro.narracao || roteiro.audio || roteiro.voz || roteiro.trilha);
+  if (urlNarracao) {
+    audioNarracao = new Audio(urlNarracao);
     audioNarracao.preload = "auto";
+    audioNarracao.volume = 1.0;
     audioNarracao.addEventListener("error", () => {
-      badge.style.color = "#f87171";
-      badge.textContent = "Erro ao abrir audio: " + roteiro.narracao;
+      ultimoEvento = "Erro 404: " + urlNarracao;
     });
   }
 
   const desbloquear = () => {
     desbloqueado = true;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
     if (audioNarracao && audioNarracao.paused) {
       audioNarracao.play().then(() => audioNarracao.pause()).catch(() => {});
     }
   };
-  window.addEventListener("pointerdown", desbloquear, { once: true });
-  window.addEventListener("keydown", desbloquear, { once: true });
+  window.addEventListener("pointerdown", desbloquear);
+  window.addEventListener("keydown", desbloquear);
 
   function obterEstadoPlayer() {
     const slider = document.querySelector('input[type="range"]');
@@ -567,24 +630,15 @@
     const { t, pausado, temSlider } = obterEstadoPlayer();
     if (!temSlider) return;
 
-    const qtdSfx = Array.isArray(roteiro.cenas)
-      ? roteiro.cenas.filter(c => c.sfx || c.som).length
-      : 0;
-
-    if (!audioNarracao && qtdSfx === 0) {
-      badge.style.color = "#fbbf24";
-      badge.textContent = "Audio: sem narracao/SFX no JSON";
-      return;
-    }
-
     if (!desbloqueado) {
       badge.style.color = "#fbbf24";
-      badge.textContent = "Audio pronto (clique na tela para liberar)";
+      badge.textContent = "Audio: clique na tela para ativar o som";
       return;
     }
 
+    const infoVoz = urlNarracao ? `Voz: ${urlNarracao.split("/").pop()}` : "Sem MP3 de voz (so SFX)";
     badge.style.color = "#4ade80";
-    badge.textContent = `Audio: ${pausado ? "pausado" : "tocando"} (${t.toFixed(1)}s)`;
+    badge.textContent = `${infoVoz} | ${pausado ? "Pausado" : t.toFixed(1) + "s"} | Ultimo: ${ultimoEvento}`;
 
     if (audioNarracao) {
       if (pausado) {
@@ -594,7 +648,7 @@
           audioNarracao.currentTime = Math.max(0, t);
         }
         if (audioNarracao.paused && (!audioNarracao.duration || t < audioNarracao.duration)) {
-          audioNarracao.play().catch(() => {});
+          audioNarracao.play().catch((err) => { ultimoEvento = "Bloqueado: " + err.message; });
         }
       }
     }
@@ -605,13 +659,12 @@
 
       roteiro.cenas.forEach((c, idx) => {
         const inicio = c.inicio ?? c.t ?? 0;
-        const arq = c.sfx || (c.som ? `/audio/${c.som}.wav` : null);
-        const chave = `${idx}_${arq}`;
-        if (arq && t >= inicio && t < inicio + 0.3 && !sfxTocadas.has(chave)) {
+        const nomeSom = c.sfx || c.som || c.audio || "";
+        const arq = nomeSom ? (nomeSom.startsWith("/") ? nomeSom : `/audio/${nomeSom.replace(/\.wav$/i, "")}.wav`) : "";
+        const chave = `${idx}_${inicio}`;
+        if (t >= inicio && t < inicio + 0.35 && !sfxTocadas.has(chave)) {
           sfxTocadas.add(chave);
-          const s = new Audio(arq);
-          s.volume = 0.7;
-          s.play().catch(() => {});
+          tocarArquivoOuSynth(arq, nomeSom || `cena_${idx + 1}`);
         }
       });
     }
