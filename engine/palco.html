@@ -578,7 +578,28 @@
   }
 
   function tick() {
-    requestAnimationFrame(tick);
+    
+  // __MARCADOR_CORTES__: aperta M para registrar o segundo exato da narracao
+  const cortesMarcados = [];
+  const btnMarcar = document.createElement("button");
+  btnMarcar.textContent = "Marcar Corte (M)";
+  btnMarcar.style.cssText = "position:fixed;top:48px;right:12px;z-index:99999;background:#0284c7;color:#fff;border:1px solid #38bdf8;padding:6px 10px;border-radius:6px;font:12px monospace;cursor:pointer;";
+  document.body.appendChild(btnMarcar);
+
+  function registrarCorte() {
+    const slider = document.querySelector('input[type="range"]');
+    const t = slider ? Number((parseFloat(slider.value) || 0).toFixed(2)) : 0;
+    cortesMarcados.push(t);
+    const resumo = JSON.stringify(cortesMarcados);
+    navigator.clipboard?.writeText(resumo).catch(() => {});
+    btnMarcar.textContent = "Cortes (" + cortesMarcados.length + "): " + resumo;
+  }
+  btnMarcar.onclick = registrarCorte;
+  window.addEventListener("keydown", (e) => {
+    if (e.key.toLowerCase() === "m") registrarCorte();
+  });
+
+  requestAnimationFrame(tick);
     const { t, pausado, temSlider } = obterEstadoPlayer();
     if (!temSlider) return;
 
