@@ -56,8 +56,7 @@ const browser = await puppeteer.launch({
     "--no-sandbox",
     "--disable-setuid-sandbox",
     "--disable-dev-shm-usage",
-    "--use-gl=angle",
-    "--use-angle=swiftshader",
+    "--ignore-gpu-blocklist", "--enable-gpu-rasterization",
     "--enable-webgl",
     "--ignore-gpu-blocklist"
   ]
@@ -84,9 +83,9 @@ try {
   for (let f = 0; f < totalFrames; f++) {
     const tempo = f / fps;
     await page.evaluate(async (t) => await window.renderizarInstante(t), tempo);
-    const nomeFrame = `frame_${String(f).padStart(5, "0")}.png`;
-    await page.screenshot({ path: path.join(tmpDir, nomeFrame) });
-    if (f % 150 === 0 || f === totalFrames - 1) {
+    const nomeFrame = `frame_${String(f).padStart(5, "0")}.jpg`;
+    await page.screenshot({ path: path.join(tmpDir, nomeFrame), type: "jpeg", quality: 95 });
+    if (f % 30 === 0 || f === totalFrames - 1) {
       const pct = Math.round(((f + 1) / totalFrames) * 100);
       console.log(`Renderizando frames: ${pct}% (${f + 1}/${totalFrames})`);
     }
@@ -96,7 +95,7 @@ try {
   const argsFfmpeg = [
     "-y",
     "-framerate", String(fps),
-    "-i", path.join(tmpDir, "frame_%05d.png")
+    "-i", path.join(tmpDir, "frame_%05d.jpg")
   ];
 
   const filtros = [];
