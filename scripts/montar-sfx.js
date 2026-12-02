@@ -2,124 +2,130 @@ import fs from "fs";
 import path from "path";
 import { execFileSync } from "child_process";
 
+const pastaTrilhas = path.resolve("assets/trilhas");
 const pastaLib = path.resolve("assets/sfx_biblioteca");
 const roteiroPath = path.resolve("roteiros/acude_pt1.json");
 const saidaSfx = path.resolve("assets/audio/acude_pt1_sfx.wav");
 const narracaoPath = path.resolve("assets/audio/narracao_pt1_acude.wav");
 
-function acharArquivoPorTrecho(trecho) {
+function acharArquivo(baseDir, trecho) {
   const alvo = trecho.toLowerCase();
-  let encontrado = null;
-  function buscar(dir) {
-    if (encontrado || !fs.existsSync(dir)) return;
+  let achado = null;
+  function walk(dir) {
+    if (achado || !fs.existsSync(dir)) return;
     for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, item.name);
-      if (item.isDirectory()) buscar(full);
+      if (item.isDirectory()) walk(full);
       else if (full.toLowerCase().includes(alvo)) {
-        encontrado = full;
+        achado = full;
         return;
       }
     }
   }
-  buscar(pastaLib);
-  return encontrado;
+  walk(baseDir);
+  return achado;
 }
 
-// Selecao curada dos melhores arquivos reais do seu pacote 1000+UR.FASTEDITOR SFX
-const droneGrave = acharArquivoPorTrecho("DEEP DRONE (32).wav");
-const whooshSuspense = acharArquivoPorTrecho("Whoosh low slow suspense_BLASTWAVEFX_09971.mp3");
-const boomImpacto = acharArquivoPorTrecho("BOOM IMPACT (23).wav");
-const braamTensao = acharArquivoPorTrecho("critical-tension-cinematic-braam-impact-184273.mp3");
-const stingerTerror = acharArquivoPorTrecho("gd_salman-tension-stinger-ambience-355381.mp3");
-const gritoTerror = acharArquivoPorTrecho("jusatti890-scream-horror-sfx-490908.mp3");
+const ato01 = acharArquivo(pastaTrilhas, "ato01");
+const ato02 = acharArquivo(pastaTrilhas, "ato02");
+const ato03 = acharArquivo(pastaTrilhas, "ato03");
 
-console.log("=== SFX REAIS SELECIONADOS DO SEU PACOTE ===");
-console.log("Drone sombrio :", droneGrave || "(nao achado)");
-console.log("Whoosh frio   :", whooshSuspense || "(nao achado)");
-console.log("Boom impacto  :", boomImpacto || "(nao achado)");
-console.log("Braam tensao  :", braamTensao || "(nao achado)");
-console.log("Stinger final :", stingerTerror || "(nao achado)");
+const grilosNoite = acharArquivo(pastaLib, "Crickets Chirping -  Country Night.MP3") || acharArquivo(pastaLib, "Crickets Chirping - Country Night 2.MP3");
+const whooshFrio = acharArquivo(pastaLib, "Whoosh low slow suspense_BLASTWAVEFX_09971.mp3");
+const rumbleAr = acharArquivo(pastaLib, "RUMBLE AMBIENT (10).wav");
+const suspiroMulher = acharArquivo(pastaLib, "Gasp - Female 1.MP3");
+const passosPoeira = acharArquivo(pastaLib, "Footsteps - Creepy.MP3") || acharArquivo(pastaLib, "Footsteps.MP3");
+const boomCorte = acharArquivo(pastaLib, "BOOM IMPACT (23).wav");
+const braamLevantar = acharArquivo(pastaLib, "critical-tension-cinematic-braam-impact-184273.mp3");
+const stingerFarol = acharArquivo(pastaLib, "gd_salman-tension-stinger-ambience-355381.mp3");
+
+const trilhas = [
+  { nome: "Trilha Ato 01 (0.00s -> 30.20s)", arq: ato01, inicio: 0.0,   duracao: 30.20, volume: 0.24, fadeIn: 0.6, fadeOut: 1.0 },
+  { nome: "Trilha Ato 02 (29.20s -> 56.20s)", arq: ato02, inicio: 29.20, duracao: 27.00, volume: 0.26, fadeIn: 1.0, fadeOut: 0.8 },
+  { nome: "Trilha Ato 03 (55.78s -> 78.00s)", arq: ato03, inicio: 55.78, duracao: 22.22, volume: 0.30, fadeIn: 0.4, fadeOut: 1.5 }
+];
+
+const efeitos = [
+  { nome: "Grilos da noite cortando seco aos 23.06s", arq: grilosNoite, inicio: 0.0,   duracao: 23.06, volume: 0.34, fadeIn: 0.4, fadeOut: 0.08, loop: true },
+  { nome: "Ar esfriando na curva do sangradouro",      arq: whooshFrio,  inicio: 23.06, duracao: 6.40,  volume: 0.48, fadeIn: 0.1, fadeOut: 0.50, loop: false },
+  { nome: "Atmosfera grave noturna apos os grilos",    arq: rumbleAr,    inicio: 23.20, duracao: 32.50, volume: 0.25, fadeIn: 0.8, fadeOut: 0.60, loop: true },
+  { nome: "Respiracao/choro baixo perto da cerca",     arq: suspiroMulher, inicio: 37.50, duracao: 3.20, volume: 0.32, fadeIn: 0.3, fadeOut: 0.30, loop: false },
+  { nome: "Dois passos na poeira chamando por ajuda",  arq: passosPoeira, inicio: 52.20, duracao: 3.55, volume: 0.68, fadeIn: 0.08, fadeOut: 0.25, loop: false },
+  { nome: "Corte seco + impacto grave (55.78s)",       arq: boomCorte,   inicio: 55.78, duracao: 5.20,  volume: 0.78, fadeIn: 0.02, fadeOut: 0.60, loop: false },
+  { nome: "Braam ao levantar sem apoiar as maos",      arq: braamLevantar, inicio: 61.74, duracao: 6.40, volume: 0.65, fadeIn: 0.15, fadeOut: 0.60, loop: false },
+  { nome: "Stinger final ao virar a cabeca ao farol",  arq: stingerFarol, inicio: 68.22, duracao: 9.50, volume: 0.78, fadeIn: 0.10, fadeOut: 0.80, loop: false }
+];
+
+console.log("=== MIXAGEM 100% REAL (ZERO PROCEDURAL) ===");
+[...trilhas, ...efeitos].forEach((item) => {
+  console.log(`- [${item.inicio.toFixed(2)}s] ${item.nome}: ${item.arq ? path.basename(item.arq) : "FALTANDO"}`);
+});
 
 const args = ["-y"];
 const filtros = [];
-const labels = [];
+const labelsTrilha = [];
+const labelsSfx = [];
 let idx = 0;
 
-// Camada 1: Motor da moto andando na picarra (0s -> 49.5s, reduzindo rotacao na freada aos 47s)
-args.push("-f", "lavfi", "-t", "50.0", "-i", "anoisesrc=color=brown:amplitude=0.18:sample_rate=44100");
-filtros.push(
-  `[${idx}:a]lowpass=f=185,tremolo=f=14:d=0.45,afade=t=in:st=0:d=0.6,afade=t=out:st=47.5:d=2.2,volume=0.55[${"s" + idx}]`
-);
-labels.push(`[s${idx}]`);
-idx++;
-
-// Camada 2: Grilos da noite (0s -> 23.06s, cortando seco quando voce diz "os grilos pararam de cantar de uma vez")
-args.push("-f", "lavfi", "-t", "23.06", "-i", "sine=frequency=4350:sample_rate=44100");
-filtros.push(
-  `[${idx}:a]tremolo=f=19:d=0.95,highpass=f=3600,afade=t=in:st=0:d=0.4,afade=t=out:st=22.95:d=0.10,volume=0.065[s${idx}]`
-);
-labels.push(`[s${idx}]`);
-idx++;
-
-// Camada 3: Freada da moto na picarra (47.2s -> 49.8s)
-args.push("-f", "lavfi", "-t", "2.6", "-i", "anoisesrc=color=pink:amplitude=0.35:sample_rate=44100");
-filtros.push(
-  `[${idx}:a]bandpass=f=950:w=700,afade=t=in:st=0:d=0.15,afade=t=out:st=1.4:d=1.1,volume=0.45,adelay=47200|47200[s${idx}]`
-);
-labels.push(`[s${idx}]`);
-idx++;
-
-// Camada 4: Dois passos na poeira (52.2s e 53.3s)
-args.push("-f", "lavfi", "-t", "0.35", "-i", "anoisesrc=color=brown:amplitude=0.6:sample_rate=44100");
-filtros.push(
-  `[${idx}:a]bandpass=f=420:w=380,afade=t=in:st=0:d=0.03,afade=t=out:st=0.12:d=0.22,volume=0.85,adelay=52200|52200[s${idx}]`
-);
-labels.push(`[s${idx}]`);
-idx++;
-
-args.push("-f", "lavfi", "-t", "0.35", "-i", "anoisesrc=color=brown:amplitude=0.6:sample_rate=44100");
-filtros.push(
-  `[${idx}:a]bandpass=f=400:w=360,afade=t=in:st=0:d=0.03,afade=t=out:st=0.12:d=0.22,volume=0.85,adelay=53300|53300[s${idx}]`
-);
-labels.push(`[s${idx}]`);
-idx++;
-
-// Camadas reais da sua pasta 1000+UR.FASTEDITOR SFX
-const camadasReais = [
-  { arq: whooshSuspense, inicio: 23.06, duracao: 6.5, volume: 0.55, loop: false },
-  { arq: droneGrave,     inicio: 23.50, duracao: 54.0, volume: 0.42, loop: true },
-  { arq: boomImpacto,    inicio: 55.78, duracao: 5.0, volume: 0.85, loop: false },
-  { arq: braamTensao,    inicio: 61.74, duracao: 7.0, volume: 0.72, loop: false },
-  { arq: stingerTerror,  inicio: 68.22, duracao: 9.2, volume: 0.85, loop: false },
-  { arq: gritoTerror,    inicio: 70.50, duracao: 6.5, volume: 0.38, loop: false }
-];
-
-for (const c of camadasReais) {
-  if (!c.arq) continue;
-  if (c.loop) args.push("-stream_loop", "-1");
-  args.push("-i", c.arq);
-  const delayMs = Math.round(c.inicio * 1000);
-  const fadeOut = Math.max(0.2, c.duracao - 0.4);
+for (const tr of trilhas) {
+  if (!tr.arq) continue;
+  args.push("-i", tr.arq);
+  const delayMs = Math.round(tr.inicio * 1000);
+  const stOut = Math.max(0.1, tr.duracao - tr.fadeOut).toFixed(2);
   filtros.push(
-    `[${idx}:a]atrim=0:${c.duracao},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.12,afade=t=out:st=${fadeOut}:d=0.4,volume=${c.volume},adelay=${delayMs}|${delayMs}[s${idx}]`
+    `[${idx}:a]aformat=sample_rates=44100:channel_layouts=stereo,atrim=0:${tr.duracao},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=${tr.fadeIn},afade=t=out:st=${stOut}:d=${tr.fadeOut},volume=${tr.volume},adelay=${delayMs}|${delayMs}[t${idx}]`
   );
-  labels.push(`[s${idx}]`);
+  labelsTrilha.push(`[t${idx}]`);
   idx++;
 }
 
-let filterComplex = filtros.join(";") + `;${labels.join("")}amix=inputs=${labels.length}:duration=longest:normalize=0[sfxraw]`;
-
-if (fs.existsSync(narracaoPath)) {
-  args.push("-i", narracaoPath);
-  filterComplex += `;[sfxraw][${idx}:a]sidechaincompress=threshold=0.03:ratio=2.6:attack=20:release=220[sfxout]`;
-} else {
-  filterComplex += `;[sfxraw]anull[sfxout]`;
+for (const ef of efeitos) {
+  if (!ef.arq) continue;
+  if (ef.loop) args.push("-stream_loop", "-1");
+  args.push("-i", ef.arq);
+  const delayMs = Math.round(ef.inicio * 1000);
+  const stOut = Math.max(0.05, ef.duracao - ef.fadeOut).toFixed(2);
+  filtros.push(
+    `[${idx}:a]aformat=sample_rates=44100:channel_layouts=stereo,atrim=0:${ef.duracao},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=${ef.fadeIn},afade=t=out:st=${stOut}:d=${ef.fadeOut},volume=${ef.volume},adelay=${delayMs}|${delayMs}[e${idx}]`
+  );
+  labelsSfx.push(`[e${idx}]`);
+  idx++;
 }
 
-args.push("-filter_complex", filterComplex, "-map", "[sfxout]", "-t", "78.0", "-ar", "44100", "-ac", "2", saidaSfx);
+const partes = [];
+if (labelsTrilha.length > 0) {
+  partes.push(`${labelsTrilha.join("")}amix=inputs=${labelsTrilha.length}:duration=longest:normalize=0[bgm]`);
+}
+if (labelsSfx.length > 0) {
+  partes.push(`${labelsSfx.join("")}amix=inputs=${labelsSfx.length}:duration=longest:normalize=0[sfx]`);
+}
+
+let busFinal = "";
+if (labelsTrilha.length > 0 && labelsSfx.length > 0) {
+  partes.push(`[bgm][sfx]amix=inputs=2:duration=longest:normalize=0[cama_raw]`);
+  busFinal = "[cama_raw]";
+} else {
+  busFinal = labelsTrilha.length > 0 ? "[bgm]" : "[sfx]";
+}
+
+// Ducking automatico sincronizado com a narracao (abaixa trilha/SFX quando voce fala e sobe nas pausas)
+if (fs.existsSync(narracaoPath)) {
+  args.push("-i", narracaoPath);
+  partes.push(
+    `[${idx}:a]aformat=sample_rates=44100:channel_layouts=stereo[voz_sc]`,
+    `${busFinal}[voz_sc]sidechaincompress=threshold=0.025:ratio=3.5:attack=20:release=260[master_cama]`
+  );
+  busFinal = "[master_cama]";
+}
+
+const filterComplex = [...filtros, ...partes].join(";");
+args.push("-filter_complex", filterComplex, "-map", busFinal, "-t", "78.0", "-ar", "44100", "-ac", "2", saidaSfx);
+
 execFileSync("ffmpeg", args, { stdio: "inherit" });
 
 const roteiro = JSON.parse(fs.readFileSync(roteiroPath, "utf8"));
 roteiro.sfx = "/assets/audio/acude_pt1_sfx.wav";
+if (roteiro.passos) roteiro.passos.ativo = false;
 fs.writeFileSync(roteiroPath, JSON.stringify(roteiro, null, 2), "utf8");
-console.log("\nSUCESSO: Trilha SFX hibrida (foley + 1000+UR.FASTEDITOR SFX) pronta em assets/audio/acude_pt1_sfx.wav!");
+
+console.log("\nCONCLUIDO: Trilha sonora (Ato 01/02/03) + SFX 100% reais mixados com ducking em assets/audio/acude_pt1_sfx.wav!");
