@@ -36,7 +36,6 @@ export function criarCenarioParedaoAcude(scene) {
   const luzClose = new THREE.PointLight(0xdbeafe, 1.0, 4.8);
   grupo.add(luzClose);
 
-  // Luz clara de oficina para o ato final da Parte 2
   const luzOficina = new THREE.PointLight(0xfff4e0, 0, 26);
   luzOficina.position.set(0.3, 4.2, -10.5);
   grupo.add(luzOficina);
@@ -74,7 +73,7 @@ export function criarCenarioParedaoAcude(scene) {
   taludePedra.receiveShadow = true;
   grupo.add(taludePedra);
 
-  for (let z = 34; z >= -52; z -= 1.8) {
+  for (let z = 34; z >= -56; z -= 1.8) {
     for (let camada = 0; camada < 3; camada++) {
       const r = 0.28 + Math.abs(Math.sin(z * 1.3 + camada)) * 0.22;
       const bloco = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), matGranito);
@@ -86,14 +85,14 @@ export function criarCenarioParedaoAcude(scene) {
   }
 
   const matConcreto = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85, flatShading: true });
-  for (let z = 34; z >= -48; z -= 3.5) {
+  for (let z = 34; z >= -54; z -= 3.5) {
     const balizador = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.55, 0.22), matConcreto);
     balizador.position.set(2.45, 0.27, z);
     balizador.castShadow = true;
     grupo.add(balizador);
   }
 
-  // 3. Pista de picarra
+  // 3. Pista de picarra (100% livre de obstaculos)
   const pistaPicarra = new THREE.Mesh(
     new THREE.BoxGeometry(5.4, 0.08, 150),
     new THREE.MeshStandardMaterial({ color: 0x5c4631, roughness: 0.94, flatShading: true })
@@ -119,7 +118,7 @@ export function criarCenarioParedaoAcude(scene) {
   grupo.add(margemEsquerda);
 
   const matSerrote = new THREE.MeshStandardMaterial({ color: 0x0b1324, roughness: 0.95, flatShading: true });
-  [[-18, -58, 16, 8.5], [4, -62, 22, 11.0], [28, -56, 18, 9.0]].forEach(([sx, sz, sr, sh]) => {
+  [[-18, -64, 16, 8.5], [4, -68, 22, 11.0], [28, -62, 18, 9.0]].forEach(([sx, sz, sr, sh]) => {
     const serrote = new THREE.Mesh(new THREE.ConeGeometry(sr, sh, 6), matSerrote);
     serrote.position.set(sx, sh * 0.42 - 1.5, sz);
     grupo.add(serrote);
@@ -128,7 +127,7 @@ export function criarCenarioParedaoAcude(scene) {
   // 4. Cerca de estacas e arames
   const matEstaca = new THREE.MeshStandardMaterial({ color: 0x3b281a, roughness: 0.95, flatShading: true });
   const matArame = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4, metalness: 0.8 });
-  for (let z = 32; z >= -46; z -= 3.4) {
+  for (let z = 32; z >= -54; z -= 3.4) {
     const estaca = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.052, 1.15, 5), matEstaca);
     estaca.position.set(-2.35, 0.58, z);
     estaca.rotation.z = Math.sin(z * 1.3) * 0.04;
@@ -136,9 +135,9 @@ export function criarCenarioParedaoAcude(scene) {
     grupo.add(estaca);
   }
   [0.35, 0.65, 0.95].forEach((altFio) => {
-    const fio = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 78, 4), matArame);
+    const fio = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 86, 4), matArame);
     fio.rotation.x = Math.PI / 2;
-    fio.position.set(-2.35, altFio, -7);
+    fio.position.set(-2.35, altFio, -11);
     grupo.add(fio);
   });
 
@@ -160,7 +159,7 @@ export function criarCenarioParedaoAcude(scene) {
   criarMandacaru(-4.3, -21.0, 1.25);
 
   const sangradouro = new THREE.Mesh(new THREE.BoxGeometry(8.5, 1.2, 2.2), matConcreto);
-  sangradouro.position.set(5.8, 0.35, -34.0);
+  sangradouro.position.set(6.2, 0.35, -34.0);
   sangradouro.rotation.y = -0.32;
   grupo.add(sangradouro);
 
@@ -186,8 +185,6 @@ export function criarCenarioParedaoAcude(scene) {
     grupo.add(marcasBarroEsq);
   }
 
-  const _paramsCenario = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
-  const _modeloMulher = _paramsCenario.get("modelo_mulher") || _paramsCenario.get("modelo") || "protagonista.glb";
   const mulher = criarPersonagem({
     tipo: "mulher",
     modeloUrl: "/assets/personagens/mulher.glb",
@@ -195,6 +192,42 @@ export function criarCenarioParedaoAcude(scene) {
     scene
   });
   grupo.add(mulher.raiz);
+
+  // Boca escura posicionada no rosto dela (y = +0.092, z = -0.116)
+  const bocaMulher = new THREE.Mesh(
+    new THREE.SphereGeometry(0.026, 12, 10),
+    new THREE.MeshBasicMaterial({ color: 0x050304 })
+  );
+  bocaMulher.scale.set(0.85, 0.15, 0.45);
+  bocaMulher.position.set(0, 0.092, -0.116);
+  bocaMulher.visible = false;
+  if (mulher && mulher.cabeca) {
+    mulher.cabeca.add(bocaMulher);
+  }
+
+  // Particulas de terra voando do pneu traseiro
+  const totalTerra = 160;
+  const posTerra = new Float32Array(totalTerra * 3);
+  const velTerra = [];
+  for (let i = 0; i < totalTerra; i++) {
+    velTerra.push({
+      vx: (Math.random() - 0.5) * 0.9,
+      vy: 0.6 + Math.random() * 1.8,
+      vz: 1.8 + Math.random() * 3.4,
+      fase: Math.random()
+    });
+  }
+  const geoTerra = new THREE.BufferGeometry();
+  geoTerra.setAttribute("position", new THREE.BufferAttribute(posTerra, 3));
+  const matTerra = new THREE.PointsMaterial({
+    color: 0x8c6239,
+    size: 0.065,
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false
+  });
+  const particulasTerra = new THREE.Points(geoTerra, matTerra);
+  grupo.add(particulasTerra);
 
   const totalParticulas = 180;
   const posParticulas = new Float32Array(totalParticulas * 3);
@@ -221,59 +254,23 @@ export function criarCenarioParedaoAcude(scene) {
   const _posCabecaProtag = new THREE.Vector3();
   const _posCabecaMulher = new THREE.Vector3();
   const _posGuidaoMundo = new THREE.Vector3();
+  const _posRetroMundo = new THREE.Vector3();
   const _alvoMulherLocal = new THREE.Vector3();
-  // __BOCA_E_TERRA_PNEU__
-  const bocaMulher = new THREE.Mesh(
-    new THREE.SphereGeometry(0.028, 12, 10),
-    new THREE.MeshBasicMaterial({ color: 0x050304 })
-  );
-  bocaMulher.scale.set(0.85, 0.15, 0.45);
-  bocaMulher.position.set(0, 0.092, -0.116);
-  bocaMulher.visible = false;
-  if (mulher && mulher.cabeca) {
-    mulher.cabeca.add(bocaMulher);
-  }
-
-  // Sistema de particulas de terra/picarra voando do pneu traseiro
-  const totalTerra = 160;
-  const posTerra = new Float32Array(totalTerra * 3);
-  const velTerra = [];
-  for (let i = 0; i < totalTerra; i++) {
-    velTerra.push({
-      vx: (Math.random() - 0.5) * 0.9,
-      vy: 0.6 + Math.random() * 1.8,
-      vz: 1.8 + Math.random() * 3.4,
-      fase: Math.random()
-    });
-  }
-  const geoTerra = new THREE.BufferGeometry();
-  geoTerra.setAttribute("position", new THREE.BufferAttribute(posTerra, 3));
-  const matTerra = new THREE.PointsMaterial({
-    color: 0x8c6239,
-    size: 0.065,
-    transparent: true,
-    opacity: 0.0,
-    depthWrite: false
-  });
-  const particulasTerra = new THREE.Points(geoTerra, matTerra);
-  grupo.add(particulasTerra);
 
   function atualizar(t, cena, { protagonista, vulto }, camera) {
     if (vulto && vulto.raiz) vulto.raiz.visible = false;
     if (protagonista.lanterna) protagonista.lanterna.intensity = 0;
 
-    // Reseta visuais exclusivos da Parte 2 por padrao
-    retrovisorOficina.visible = false;
+    marcasBarroEsq.visible = false;
     luzOficina.intensity = 0;
     scene.background.setHex(0x070d1c);
     scene.fog.color.setHex(0x070d1c);
     scene.fog.density = 0.013;
     luzLuar.intensity = 1.55;
     dirLuar.intensity = 1.50;
+    bocaMulher.visible = false;
+    matTerra.opacity = 0.0;
 
-    // =========================================================================
-    // FLUXO EXCLUSIVO DA PARTE 2 (quando cena.modo_pt2 esta definido)
-    // =========================================================================
     if (cena && cena.modo_pt2) {
       const pSmooth = easeInOutCubic(progressoCena(t, cena));
       const modo = cena.modo_pt2;
@@ -286,8 +283,6 @@ export function criarCenarioParedaoAcude(scene) {
       protagonista.raiz.visible = true;
       mulher.raiz.visible = true;
       mulher.cabeca.rotation.set(0, 0, 0);
-      bocaMulher.visible = false;
-      matTerra.opacity = 0.0;
 
       for (let i = 0; i < totalParticulas; i++) {
         const m = metaParticulas[i];
@@ -297,7 +292,6 @@ export function criarCenarioParedaoAcude(scene) {
       }
       geoPoeira.attributes.position.needsUpdate = true;
 
-      // Helper para animar particulas de terra voando do pneu traseiro da moto
       const atualizarTerraPneu = (intensidade) => {
         matTerra.opacity = intensidade;
         const baseX = moto.position.x;
@@ -348,7 +342,6 @@ export function criarCenarioParedaoAcude(scene) {
         nivelTremor = 0.004;
         fov = 42;
       } else if (modo === "close_rosto_palido") {
-        // Boca dela abre sem fazer nenhum som no close do rosto palido
         moto.position.set(0.32, 0.04, -11.5);
         moto.rotation.y = 0.15;
         moto.updateMatrixWorld(true);
@@ -362,7 +355,7 @@ export function criarCenarioParedaoAcude(scene) {
         aplicarPosturaParada(mulher, t);
 
         bocaMulher.visible = true;
-        const aberturaBoca = lerp(0.15, 1.45, easeInOutCubic(pSmooth));
+        const aberturaBoca = lerp(0.18, 1.35, easeInOutCubic(pSmooth));
         bocaMulher.scale.set(0.95, aberturaBoca, 0.55);
 
         _alvoMulherLocal.set(-0.95, 1.38, -15.2);
@@ -448,7 +441,6 @@ export function criarCenarioParedaoAcude(scene) {
         nivelTremor = 0.004;
         fov = 40;
       } else if (modo === "arrancada_derrapagem") {
-        // Enquadramento BEM ABERTO na fuga + particulas de terra voando do pneu traseiro
         const zM = lerp(-11.5, -18.5, easeInOutCubic(pSmooth));
         moto.position.set(0.28 + Math.sin(t * 45) * 0.015, 0.04, zM);
         moto.rotation.y = 0.04;
@@ -471,7 +463,6 @@ export function criarCenarioParedaoAcude(scene) {
         alvoFarol.position.copy(_alvoMulherLocal);
         farol.intensity = 46;
 
-        // Camera bem mais aberta mostrando moto inteira, terra voando e a entidade atras
         camX = lerp(3.85, 3.45, pSmooth);
         camY = 1.55;
         camZ = zM + 2.45;
@@ -481,7 +472,6 @@ export function criarCenarioParedaoAcude(scene) {
         nivelTremor = 0.007;
         fov = 52;
       } else if (modo === "perseguicao_lateral") {
-        // Plano aberto de perseguicao mostrando moto fugindo, terra voando e ela correndo atras
         const zM = lerp(-18.5, -33.0, pSmooth);
         moto.position.set(0.24, 0.04, zM);
         moto.rotation.y = 0.02;
@@ -587,15 +577,8 @@ export function criarCenarioParedaoAcude(scene) {
         moto.rotation.y = 0.18;
         moto.updateMatrixWorld(true);
 
-        moto.userData.ancoras.conjuntoGuidao.getWorldPosition(_posGuidaoMundo);
         marcasBarroEsq.visible = true;
 
-        const _posRetroMundo = new THREE.Vector3();
-        if (moto.userData.ancoras && moto.userData.ancoras.retrovisorEsq) {
-          moto.userData.ancoras.retrovisorEsq.getWorldPosition(_posRetroMundo);
-        } else {
-          _posRetroMundo.set(_posGuidaoMundo.x - 0.40, _posGuidaoMundo.y + 0.24, _posGuidaoMundo.z + 0.02);
-        }
         camX = lerp(-1.45, -1.15, pSmooth);
         camY = 1.38;
         camZ = lerp(-9.3, -9.7, pSmooth);
@@ -621,22 +604,22 @@ export function criarCenarioParedaoAcude(scene) {
         moto.rotation.y = 0.18;
         moto.updateMatrixWorld(true);
 
-        moto.userData.ancoras.conjuntoGuidao.getWorldPosition(_posGuidaoMundo);
         marcasBarroEsq.visible = true;
 
-        const _posRetroClose = new THREE.Vector3();
         if (moto.userData.ancoras && moto.userData.ancoras.retrovisorEsq) {
-          moto.userData.ancoras.retrovisorEsq.getWorldPosition(_posRetroClose);
+          moto.userData.ancoras.retrovisorEsq.getWorldPosition(_posRetroMundo);
         } else {
-          _posRetroClose.set(_posGuidaoMundo.x - 0.40, _posGuidaoMundo.y + 0.24, _posGuidaoMundo.z + 0.02);
+          moto.userData.ancoras.conjuntoGuidao.getWorldPosition(_posGuidaoMundo);
+          _posRetroMundo.set(_posGuidaoMundo.x - 0.40, _posGuidaoMundo.y + 0.24, _posGuidaoMundo.z + 0.02);
         }
+
         const distEsp = lerp(0.56, 0.38, pSmooth);
-        camX = _posRetroClose.x + 0.04;
-        camY = _posRetroClose.y + 0.01;
-        camZ = _posRetroClose.z + distEsp;
-        alvoX = _posRetroClose.x;
-        alvoY = _posRetroClose.y;
-        alvoZ = _posRetroClose.z;
+        camX = _posRetroMundo.x + 0.04;
+        camY = _posRetroMundo.y + 0.01;
+        camZ = _posRetroMundo.z + distEsp;
+        alvoX = _posRetroMundo.x;
+        alvoY = _posRetroMundo.y;
+        alvoZ = _posRetroMundo.z;
         nivelTremor = 0.001;
         fov = 32;
       }
@@ -658,7 +641,6 @@ export function criarCenarioParedaoAcude(scene) {
     }
 
     // FLUXO ORIGINAL DA PARTE 1 (100% preservado)
-    // =========================================================================
     const tIluminaFarol = 29.60;
     const tFreandoFim   = 50.02;
     const tDesceMoto    = 52.20;

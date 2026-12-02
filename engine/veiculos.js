@@ -230,5 +230,37 @@ export function criarMotoLowPoly({ corTanque = 0x991b1b, comLuzFarol = true } = 
       if (lado === 1) retrovisorDir = grpRetro;
     });
   }
+  
+  let retrovisorEsq = null;
+  let retrovisorDir = null;
+  if (typeof conjuntoGuidao !== "undefined" && conjuntoGuidao) {
+    const matHasteRetro = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.3 });
+    const matCarcacaRetro = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55, flatShading: true });
+    const matEspelhoRetro = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.12 });
+
+    [-1, 1].forEach((lado) => {
+      const grpRetro = new THREE.Group();
+      grpRetro.position.set(lado * 0.40, 0.24, 0.02);
+      grpRetro.rotation.y = -lado * 0.18;
+
+      const haste = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.22, 6), matHasteRetro);
+      haste.position.set(-lado * 0.06, -0.10, 0);
+      haste.rotation.z = -lado * 0.28;
+
+      const carcaca = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.09, 0.022), matCarcacaRetro);
+      const espelho = new THREE.Mesh(new THREE.PlaneGeometry(0.132, 0.074), matEspelhoRetro);
+      espelho.position.set(0, 0, 0.012);
+
+      grpRetro.add(haste, carcaca, espelho);
+      conjuntoGuidao.add(grpRetro);
+
+      if (lado === -1) retrovisorEsq = grpRetro;
+      if (lado === 1) retrovisorDir = grpRetro;
+    });
+    if (moto && moto.userData && moto.userData.ancoras) {
+      moto.userData.ancoras.retrovisorEsq = retrovisorEsq;
+      moto.userData.ancoras.retrovisorDir = retrovisorDir;
+    }
+  }
   return { moto, farol, alvoFarol };
 }
