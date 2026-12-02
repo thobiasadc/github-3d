@@ -533,25 +533,24 @@
   } catch (e) {}
 
   const urlVoz = (roteiro && roteiro.narracao) || "/assets/audio/narracao_pt1_acude.wav";
-  const urlSfx = (roteiro && roteiro.sfx) || "/assets/audio/acude_pt1_sfx.wav";
+  const urlSfx = (roteiro && roteiro.sfx) || "";
 
   const audioVoz = new Audio(urlVoz);
   audioVoz.preload = "auto";
   audioVoz.volume = 1.0;
 
-  const audioSfx = new Audio(urlSfx);
-  audioSfx.preload = "auto";
-  audioSfx.volume = 0.72;
+  const audioSfx = urlSfx ? new Audio(urlSfx) : null;
+  if (audioSfx) { audioSfx.preload = "auto"; audioSfx.volume = 0.72; }
 
   let desbloqueado = false;
   let erroArquivo = "";
 
   audioVoz.addEventListener("error", () => { erroArquivo = "Erro ao abrir " + urlVoz; });
-  audioSfx.addEventListener("error", () => { erroArquivo = "Erro ao abrir " + urlSfx; });
+  if (audioSfx) audioSfx.addEventListener("error", () => { erroArquivo = "Erro ao abrir " + urlSfx; });
 
   const desbloquear = () => {
     desbloqueado = true;
-    [audioVoz, audioSfx].forEach((a) => {
+    [audioVoz, audioSfx].filter(Boolean).forEach((a) => {
       if (a.paused) a.play().then(() => a.pause()).catch(() => {});
     });
   };
@@ -623,7 +622,7 @@
     }
 
     sincronizarFaixa(audioVoz, t, pausado);
-    sincronizarFaixa(audioSfx, t, pausado);
+    if (audioSfx) sincronizarFaixa(audioSfx, t, pausado);
 
     if (roteiro && Array.isArray(roteiro.legendas)) {
       const atual = roteiro.legendas.find((l) => t >= l.inicio && t <= l.fim + 0.15);
@@ -637,7 +636,7 @@
 
 
     badge.style.color = "#4ade80";
-    badge.textContent = "Voz + SFX: " + (pausado ? "Pausado" : "Tocando") + " (" + t.toFixed(1) + "s)";
+    badge.textContent = (audioSfx ? "Voz + SFX: " : "Narracao: ") + (pausado ? "Pausado" : "Tocando") + " (" + t.toFixed(1) + "s)";
   }
 
   requestAnimationFrame(tick);

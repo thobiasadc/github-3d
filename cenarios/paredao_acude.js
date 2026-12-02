@@ -372,6 +372,23 @@ export function criarCenarioParedaoAcude(scene) {
       alvoZ = -15.5;
       nivelTremor = 0.006;
       fov = 46;
+    } else if (cena.camera === "costas_mulher") {
+      // Camera atras das costas/ombros da mulher encolhida, contra o feixe do farol (esconde o rosto)
+      const mx = mulher.raiz.position.x;
+      const mz = mulher.raiz.position.z;
+      const rotM = mulher.raiz.rotation.y;
+      const trasX = Math.sin(rotM);
+      const trasZ = Math.cos(rotM);
+      const dist = lerp(1.45, 1.22, pSmooth);
+
+      camX = mx + trasX * dist - 0.18;
+      camY = lerp(0.88, 0.80, pSmooth);
+      camZ = mz + trasZ * dist + 0.12;
+      alvoX = mx - trasX * 0.6;
+      alvoY = 0.56;
+      alvoZ = mz - trasZ * 0.6;
+      nivelTremor = 0.005;
+      fov = 42;
     } else if (cena.camera === "close_mulher") {
       obterPosicaoCabecaMundo(mulher, _posCabecaMulher);
       const distM = lerp(1.58, 1.36, pSmooth);
