@@ -193,7 +193,7 @@ export function criarMotoLowPoly({ corTanque = 0x991b1b, comLuzFarol = true } = 
 
   moto.userData.ancoras = {
     assento,
-    conjuntoGuidao, retrovisorEsq, retrovisorDir,
+    conjuntoGuidao, retrovisorEsq, retrovisorDir, retrovisorEsq, retrovisorDir,
     manoplaEsq,
     manoplaDir,
     pedaleiraEsq,
