@@ -1,6 +1,6 @@
 {
   "titulo": "O Paredao do Acude - Parte 2",
-  "cenario": "paredao_acude",
+  "cenario": "paredao_acude_pt2",
   "estilo": "vhs",
   "voz": "pt-BR-AntonioNeural",
   "rate": "+5%",
@@ -11,8 +11,8 @@
   "passos": {
     "ativo": true,
     "frequencia": 4.2,
-    "inicio": 12.69,
-    "fim": 25.53,
+    "inicio": 23.05,
+    "fim": 25.19,
     "volume": 0.45
   },
   "cenas": [
@@ -20,7 +20,7 @@
       "inicio": 0,
       "fim": 9.65,
       "camera": "over_shoulder",
-      "modo_pt2": "encarando_farol",
+      "ato": "encarando_farol",
       "placa": "PAREDAO DO ACUDE - 02:02",
       "legenda": "",
       "destaques": []
@@ -29,7 +29,7 @@
       "inicio": 9.65,
       "fim": 12.69,
       "camera": "close",
-      "modo_pt2": "close_piloto_tensao",
+      "ato": "piloto_marcha",
       "legenda": "",
       "destaques": []
     },
@@ -37,7 +37,7 @@
       "inicio": 12.69,
       "fim": 23.05,
       "camera": "close_mulher",
-      "modo_pt2": "close_rosto_palido",
+      "ato": "boca_abrindo",
       "legenda": "",
       "destaques": []
     },
@@ -45,7 +45,7 @@
       "inicio": 23.05,
       "fim": 25.19,
       "camera": "plano_medio",
-      "modo_pt2": "passos_arrastados",
+      "ato": "passos_picarra",
       "legenda": "",
       "destaques": []
     },
@@ -53,7 +53,7 @@
       "inicio": 25.19,
       "fim": 34.31,
       "camera": "lateral_moto",
-      "modo_pt2": "arrancada_derrapagem",
+      "ato": "fuga_aberta",
       "legenda": "",
       "destaques": []
     },
@@ -61,7 +61,7 @@
       "inicio": 34.31,
       "fim": 43.76,
       "camera": "over_shoulder",
-      "modo_pt2": "retrovisor_perseguicao",
+      "ato": "perseguicao_retrovisor",
       "legenda": "",
       "destaques": []
     },
@@ -69,7 +69,7 @@
       "inicio": 43.76,
       "fim": 51.87,
       "camera": "pov_maos",
-      "modo_pt2": "mao_ombro_pov",
+      "ato": "mao_ombro",
       "legenda": "",
       "destaques": []
     },
@@ -77,7 +77,7 @@
       "inicio": 51.87,
       "fim": 59.3,
       "camera": "plano_medio",
-      "modo_pt2": "oficina_moto_geral",
+      "ato": "oficina_geral",
       "placa": "OFICINA - DIA SEGUINTE",
       "legenda": "",
       "destaques": []
@@ -86,7 +86,7 @@
       "inicio": 59.3,
       "fim": 67.8,
       "camera": "close",
-      "modo_pt2": "oficina_close_retrovisor",
+      "ato": "oficina_retrovisor",
       "legenda": "",
       "destaques": []
     }
