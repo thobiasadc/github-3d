@@ -235,19 +235,28 @@ export function criarCenarioEstradaSertao(scene) {
   const vecParticula = new THREE.Vector3();
 
   function atualizar(t, cena, { protagonista, vulto }, camera) {
+
+    const correndo = cena.acao === "correndo";
     const andando = cena.andando !== false && cena.acao !== "parado";
     const tCaminhada = Math.min(t, 8.5);
-    const zAtual = 2.5 - tCaminhada * 1.15;
+    const zAtual = correndo ? lerp(-7.5, -16.5, pSmooth) : (2.5 - tCaminhada * 1.15);
 
     protagonista.raiz.position.set(0, 0, zAtual);
     protagonista.raiz.rotation.y = 0;
-    animarCaminhada(protagonista, t, andando, 6.5);
+    animarCaminhada(protagonista, t, andando, correndo ? 11.0 : 6.5);
     aplicarExpressao(protagonista);
 
-    // Monstro ereto parcialmente escondido atrás do tronco e do mandacaru (-3.55, -14.1)
-    vulto.raiz.position.set(-2.45, 0, -13.4);
-    vulto.raiz.rotation.y = -1.05;
-    animarCaminhada(vulto, t, false, 6.5);
+    const escRival = cena.escala_rival || 1.0;
+    vulto.raiz.scale.setScalar(escRival);
+    if (cena.acao_rival === "atacando") {
+      vulto.raiz.position.set(lerp(-0.85, 0.0, pSmooth), 0, lerp(zAtual + 5.8, zAtual + 1.8, pSmooth));
+      vulto.raiz.rotation.y = 0;
+      animarCaminhada(vulto, t, true, 11.5);
+    } else {
+      vulto.raiz.position.set(-2.45, 0, -13.4);
+      vulto.raiz.rotation.y = -1.05;
+      animarCaminhada(vulto, t, false, 6.5);
+    }
     aplicarExpressao(vulto);
 
     luzRosto.position.set(-0.25, 1.78, zAtual - 0.95);
@@ -327,6 +336,19 @@ export function criarCenarioEstradaSertao(scene) {
       alvoY = 1.63;
       alvoZ = zAtual;
       nivelTremor = 0.005;
+    } else if (cena.camera === "tracking_lateral") {
+      if (protagonista.lanterna) {
+        protagonista.lanterna.intensity = intLanterna * 1.1;
+        protagonista.alvoLanterna.position.set(Math.sin(t * 9) * 0.8, 0.6, zAtual - 6.5);
+      }
+      camX = 3.15;
+      camY = 1.48;
+      camZ = zAtual + 1.1;
+      alvoX = -0.15;
+      alvoY = 1.25;
+      alvoZ = zAtual + 0.8;
+      nivelTremor = 0.045;
+      fov = 52;
     } else {
       if (protagonista.lanterna) {
         protagonista.lanterna.intensity = 25;

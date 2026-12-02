@@ -1,0 +1,3024 @@
+
+=== .github\workflows\renderizar-3d.yml ===
+name: Renderizar 3D Low Poly
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "O que renderizar"
+        required: true
+        default: "folha"
+        type: choice
+        options:
+          - folha
+          - video
+          - ambos
+      episodio:
+        description: "Nome do roteiro em roteiros/ (sem .json)"
+        required: true
+        default: "ep01"
+        type: string
+  push:
+    paths:
+      - "roteiros/**"
+      - "engine/**"
+      - "cenarios/**"
+      - "audio/**"
+
+jobs:
+  renderizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Instalar FFmpeg e dependencias do Chrome
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg xvfb libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1
+
+      - name: Instalar pacotes Node
+        run: npm ci
+
+      - name: Gerar Folha de Contato
+        if: github.event.inputs.modo != 'video'
+        run: |
+          mkdir -p out
+          node scripts/gerar-folha.js ${{ github.event.inputs.episodio || 'ep01' }}
+
+      - name: Renderizar Video Final
+        if: github.event.inputs.modo == 'video' || github.event.inputs.modo == 'ambos'
+        run: |
+          mkdir -p out
+          node scripts/renderizar.js ${{ github.event.inputs.episodio || 'ep01' }}
+
+      - name: Salvar arquivos gerados (Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-${{ github.event.inputs.episodio || 'ep01' }}-${{ github.run_number }}
+          path: out/
+          if-no-files-found: warn
+=== cenarios\estrada_sertao.js ===
+import * as THREE from "/node_modules/three/build/three.module.js";
+import { aplicarExpressao, animarCaminhada } from "/engine/personagens.js";
+import {
+  lerp,
+  easeOutCubic,
+  easeInOutCubic,
+  progressoCena,
+  aplicarCameraCinematografica
+} from "/engine/camera.js";
+
+export function criarCenarioEstradaSertao(scene) {
+  const grupo = new THREE.Group();
+  scene.add(grupo);
+
+  scene.background = new THREE.Color(0x0b1222);
+  scene.fog = new THREE.FogExp2(0x0b1222, 0.022);
+
+  const luzLuar = new THREE.HemisphereLight(0x6e8ec4, 0x26211b, 1.25);
+  grupo.add(luzLuar);
+
+  const dirLuar = new THREE.DirectionalLight(0x9ec0f5, 1.35);
+  dirLuar.position.set(10, 18, 9);
+  dirLuar.castShadow = true;
+  dirLuar.shadow.mapSize.set(1024, 1024);
+  grupo.add(dirLuar);
+
+  const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.95);
+  rimLight.position.set(-6, 9, -18);
+  grupo.add(rimLight);
+
+  const luzRosto = new THREE.PointLight(0xbfd7ff, 3.0, 4.5);
+  grupo.add(luzRosto);
+
+  // Solo do sertão (terra seca avermelhada/pedregosa fora da trilha)
+  const geoChao = new THREE.PlaneGeometry(70, 90, 32, 40);
+  geoChao.rotateX(-Math.PI / 2);
+  const pos = geoChao.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    if (Math.abs(x) > 2.8) {
+      const relevo = Math.abs(Math.sin(x * 0.75 + z * 0.45) * Math.cos(z * 0.35)) * 1.15;
+      pos.setY(i, relevo);
+    }
+  }
+  geoChao.computeVertexNormals();
+  const chao = new THREE.Mesh(
+    geoChao,
+    new THREE.MeshStandardMaterial({ color: 0x2b241d, roughness: 0.94, flatShading: true })
+  );
+  chao.receiveShadow = true;
+  grupo.add(chao);
+
+  // Estrada de barro batido
+  const trilha = new THREE.Mesh(
+    new THREE.BoxGeometry(2.8, 0.05, 90),
+    new THREE.MeshStandardMaterial({ color: 0x4a3828, roughness: 0.92, flatShading: true })
+  );
+  trilha.position.set(0, 0.01, -20);
+  trilha.receiveShadow = true;
+  grupo.add(trilha);
+
+  // Pedras da caatinga
+  const matPedra = new THREE.MeshStandardMaterial({ color: 0x47433e, roughness: 0.92, flatShading: true });
+  const pedras = [
+    [-1.75, -2.5, 0.35], [1.85, -5.8, 0.45], [-1.9, -9.2, 0.30],
+    [1.7, -14.0, 0.42], [-2.1, -18.5, 0.38], [2.2, -10.5, 0.32]
+  ];
+  pedras.forEach(([x, z, r]) => {
+    const pedra = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), matPedra);
+    pedra.position.set(x, r * 0.55, z);
+    pedra.castShadow = true;
+    pedra.receiveShadow = true;
+    grupo.add(pedra);
+  });
+
+  // Cerca de estacas de madeira rústica beirando a estrada do sertão
+  const matEstaca = new THREE.MeshStandardMaterial({ color: 0x332419, roughness: 0.95, flatShading: true });
+  for (let z = 2; z >= -24; z -= 3.2) {
+    [-1.85, 1.85].forEach((ladoX, idx) => {
+      if (ladoX < 0 && z < -11 && z > -16) return; // Abertura na cerca onde o vulto espreita
+      const estaca = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.15, 5), matEstaca);
+      estaca.position.set(ladoX, 0.55, z);
+      estaca.rotation.z = (idx === 0 ? 1 : -1) * Math.sin(z) * 0.08;
+      estaca.castShadow = true;
+      grupo.add(estaca);
+    });
+  }
+
+  // Mandacarus (cactos típicos do sertão)
+  function criarMandacaru(x, z, escala, rotY) {
+    const cacto = new THREE.Group();
+    const matCacto = new THREE.MeshStandardMaterial({ color: 0x1e3826, roughness: 0.85, flatShading: true });
+
+    const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 2.7, 6), matCacto);
+    tronco.position.y = 1.35;
+    tronco.castShadow = true;
+    cacto.add(tronco);
+
+    const braco1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.1, 6), matCacto);
+    braco1.position.set(0.28, 1.65, 0);
+    braco1.rotation.z = -0.35;
+    braco1.castShadow = true;
+    cacto.add(braco1);
+
+    const braco2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.95, 6), matCacto);
+    braco2.position.set(-0.25, 1.35, 0.08);
+    braco2.rotation.z = 0.42;
+    braco2.castShadow = true;
+    cacto.add(braco2);
+
+    cacto.position.set(x, 0, z);
+    cacto.scale.setScalar(escala);
+    cacto.rotation.y = rotY;
+    grupo.add(cacto);
+  }
+
+  criarMandacaru(-2.55, -4.5, 1.05, 0.4);
+  criarMandacaru(2.75, -7.8, 1.20, 1.5);
+  criarMandacaru(-3.45, -14.3, 1.25, 0.2); // Cobertura parcial à frente do monstro
+  criarMandacaru(2.90, -16.8, 1.10, 2.3);
+  criarMandacaru(-2.80, -20.5, 1.15, 1.1);
+
+  // Árvores secas da caatinga (juremas retorcidas)
+  function criarArvoreMorta(x, z, escala, rotacao) {
+    const arv = new THREE.Group();
+    const matMadeira = new THREE.MeshStandardMaterial({ color: 0x2b211a, roughness: 0.92, flatShading: true });
+
+    const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.32, 3.9, 5), matMadeira);
+    tronco.position.y = 1.95;
+    tronco.castShadow = true;
+    tronco.receiveShadow = true;
+    arv.add(tronco);
+
+    const galho1 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.09, 1.6, 4), matMadeira);
+    galho1.position.set(0.48, 2.85, 0);
+    galho1.rotation.z = -0.75;
+    galho1.castShadow = true;
+    arv.add(galho1);
+
+    const galho2 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.08, 1.4, 4), matMadeira);
+    galho2.position.set(-0.42, 2.45, 0.2);
+    galho2.rotation.z = 0.85;
+    galho2.rotation.x = 0.3;
+    galho2.castShadow = true;
+    arv.add(galho2);
+
+    arv.position.set(x, 0, z);
+    arv.scale.setScalar(escala);
+    arv.rotation.y = rotacao;
+    grupo.add(arv);
+  }
+
+  const arvores = [
+    [-3.4, 1.5, 1.1, 0.3], [3.5, -2.5, 1.25, 1.2], [-3.8, -6.5, 1.3, 2.1],
+    [3.3, -9.5, 1.05, 0.8], [3.8, -15.5, 1.2, 2.8],
+    [-3.7, -19.5, 1.15, 0.5], [3.4, -22.5, 1.35, 1.9], [-4.2, -25.5, 1.3, 2.4]
+  ];
+  arvores.forEach(([x, z, s, r]) => criarArvoreMorta(x, z, s, r));
+
+  // Casa de taipa / sítio ao fundo
+  const cabana = new THREE.Group();
+  const parede = new THREE.Mesh(
+    new THREE.BoxGeometry(4.4, 2.7, 3.6),
+    new THREE.MeshStandardMaterial({ color: 0x2e2119, roughness: 0.92, flatShading: true })
+  );
+  parede.position.y = 1.35;
+  parede.castShadow = true;
+  parede.receiveShadow = true;
+  cabana.add(parede);
+
+  const telhado = new THREE.Mesh(
+    new THREE.ConeGeometry(3.5, 1.7, 4),
+    new THREE.MeshStandardMaterial({ color: 0x1a120e, roughness: 0.9, flatShading: true })
+  );
+  telhado.position.y = 3.55;
+  telhado.rotation.y = Math.PI / 4;
+  telhado.castShadow = true;
+  cabana.add(telhado);
+
+  const janela = new THREE.Mesh(
+    new THREE.BoxGeometry(0.56, 0.56, 0.12),
+    new THREE.MeshStandardMaterial({
+      color: 0x7f1d1d,
+      emissive: 0xb91c1c,
+      emissiveIntensity: 0.95,
+      flatShading: true
+    })
+  );
+  janela.position.set(1.0, 1.5, 1.81);
+  cabana.add(janela);
+
+  const luzCabana = new THREE.PointLight(0xdc2626, 9, 16);
+  luzCabana.position.set(1.0, 1.7, 3.1);
+  cabana.add(luzCabana);
+
+  cabana.position.set(0, 0, -25);
+  grupo.add(cabana);
+
+  // Poeira seca em suspensão iluminada pelo facho da lanterna
+  const totalParticulas = 260;
+  const particulasMeta = [];
+  const posParticulas = new Float32Array(totalParticulas * 3);
+  const corParticulas = new Float32Array(totalParticulas * 3);
+
+  for (let i = 0; i < totalParticulas; i++) {
+    const s1 = Math.sin(i * 12.9898) * 43758.5453;
+    const r1 = s1 - Math.floor(s1);
+    const s2 = Math.sin(i * 78.233) * 43758.5453;
+    const r2 = s2 - Math.floor(s2);
+    const s3 = Math.sin(i * 45.164) * 43758.5453;
+    const r3 = s3 - Math.floor(s3);
+
+    particulasMeta.push({
+      x: (r1 - 0.5) * 9.0,
+      y: r2 * 3.6,
+      z: 3.0 - r3 * 30.0,
+      phase: r1 * Math.PI * 2,
+      speed: 0.4 + r2 * 0.7
+    });
+  }
+
+  const geoParticulas = new THREE.BufferGeometry();
+  geoParticulas.setAttribute("position", new THREE.BufferAttribute(posParticulas, 3));
+  geoParticulas.setAttribute("color", new THREE.BufferAttribute(corParticulas, 3));
+
+  const sistemaParticulas = new THREE.Points(
+    geoParticulas,
+    new THREE.PointsMaterial({ size: 0.055, vertexColors: true, transparent: true, opacity: 0.88, depthWrite: false })
+  );
+  grupo.add(sistemaParticulas);
+
+  const vecOrigemLanterna = new THREE.Vector3();
+  const vecDirLanterna = new THREE.Vector3();
+  const vecParticula = new THREE.Vector3();
+
+  function atualizar(t, cena, { protagonista, vulto }, camera) {
+    const andando = cena.andando !== false && cena.acao !== "parado";
+    const tCaminhada = Math.min(t, 8.5);
+    const zAtual = 2.5 - tCaminhada * 1.15;
+
+    protagonista.raiz.position.set(0, 0, zAtual);
+    protagonista.raiz.rotation.y = 0;
+    animarCaminhada(protagonista, t, andando, 6.5);
+    aplicarExpressao(protagonista);
+
+    // Monstro ereto parcialmente escondido atrás do tronco e do mandacaru (-3.55, -14.1)
+    vulto.raiz.position.set(-2.45, 0, -13.4);
+    vulto.raiz.rotation.y = -1.05;
+    animarCaminhada(vulto, t, false, 6.5);
+    aplicarExpressao(vulto);
+
+    luzRosto.position.set(-0.25, 1.78, zAtual - 0.95);
+
+    const flicker = 0.88 + 0.12 * Math.sin(t * 29) * Math.cos(t * 11);
+    luzCabana.intensity = 9 * flicker;
+    const intLanterna = 80 * (0.94 + 0.06 * Math.sin(t * 37));
+
+    const p = progressoCena(t, cena);
+    const pSmooth = easeInOutCubic(p);
+    const fatorOlhar = easeOutCubic(Math.min(1, (t - (cena.inicio || 0)) / 0.55));
+
+    protagonista.cabeca.rotation.y = 0;
+    protagonista.cabeca.rotation.x = 0;
+
+    scene.fog.density = 0.022;
+
+    let camX = 0, camY = 1.6, camZ = 0;
+    let alvoX = 0, alvoY = 1.2, alvoZ = -5;
+    let nivelTremor = 0.015;
+    let fov = 48;
+
+    if (cena.camera === "vista_aerea" || cena.camera === "aerea") {
+      scene.fog.density = 0.015;
+      if (protagonista.lanterna) {
+        protagonista.lanterna.intensity = intLanterna * 1.2;
+        protagonista.alvoLanterna.position.set(0, 0.25, zAtual - 8.5);
+      }
+      camX = lerp(4.8, 2.8, pSmooth);
+      camY = lerp(8.8, 6.8, pSmooth);
+      camZ = zAtual + lerp(6.8, 5.2, pSmooth);
+      alvoX = 0;
+      alvoY = 1.0;
+      alvoZ = zAtual - 6.5;
+      nivelTremor = 0.010;
+      fov = 50;
+    } else if (cena.camera === "corpo_inteiro" || cena.camera === "plano_medio") {
+      if (protagonista.lanterna) {
+        protagonista.lanterna.intensity = intLanterna;
+        protagonista.alvoLanterna.position.set(0, 0.25, zAtual - 8.0);
+      }
+      camX = lerp(1.35, 1.05, pSmooth);
+      camY = 1.68;
+      camZ = zAtual + lerp(4.35, 4.05, pSmooth);
+      alvoX = -0.05;
+      alvoY = 1.02;
+      alvoZ = zAtual - 1.5;
+      nivelTremor = 0.016;
+    } else if (cena.camera === "angulo_baixo_vulto") {
+      protagonista.cabeca.rotation.y = 0.68 * fatorOlhar;
+      if (protagonista.lanterna) {
+        protagonista.lanterna.intensity = intLanterna * 1.15;
+        protagonista.alvoLanterna.position.set(
+          lerp(0, -2.45, fatorOlhar),
+          lerp(0.35, 1.75, fatorOlhar),
+          lerp(zAtual - 7.5, -13.4, fatorOlhar)
+        );
+      }
+      camX = lerp(1.35, 1.05, pSmooth);
+      camY = 1.25;
+      camZ = zAtual - 0.55;
+      alvoX = -2.25;
+      alvoY = 1.65;
+      alvoZ = -13.4;
+      nivelTremor = 0.024;
+    } else if (cena.camera === "dolly_zoom" || cena.camera === "close") {
+      if (protagonista.lanterna) {
+        protagonista.lanterna.intensity = 45;
+        protagonista.alvoLanterna.position.set(-1.5, 1.0, zAtual - 5.0);
+      }
+      const dist = lerp(1.05, 2.25, pSmooth);
+      fov = cena.camera === "dolly_zoom" ? lerp(50, 28, pSmooth) : 45;
+      camX = -0.28;
+      camY = 1.66;
+      camZ = zAtual - dist;
+      alvoX = 0.0;
+      alvoY = 1.63;
+      alvoZ = zAtual;
+      nivelTremor = 0.005;
+    } else {
+      if (protagonista.lanterna) {
+        protagonista.lanterna.intensity = 25;
+        protagonista.alvoLanterna.position.set(0.4, 0.0, zAtual - 4.5);
+      }
+      camX = -2.1;
+      camY = 2.05;
+      camZ = lerp(-14.2, -16.0, pSmooth);
+      alvoX = 0.1;
+      alvoY = 1.75;
+      alvoZ = -24.8;
+      nivelTremor = 0.015;
+    }
+
+    aplicarCameraCinematografica({
+      camera,
+      t,
+      cena,
+      camX,
+      camY,
+      camZ,
+      alvoX,
+      alvoY,
+      alvoZ,
+      nivelTremor,
+      fov
+    });
+
+    scene.updateMatrixWorld();
+    if (protagonista.lanterna) {
+      protagonista.lanterna.getWorldPosition(vecOrigemLanterna);
+      vecDirLanterna.subVectors(protagonista.alvoLanterna.position, vecOrigemLanterna).normalize();
+    }
+
+    for (let i = 0; i < totalParticulas; i++) {
+      const m = particulasMeta[i];
+      const px = m.x + Math.sin(t * m.speed + m.phase) * 0.45;
+      const py = 0.25 + ((m.y + t * 0.14) % 3.5);
+      const pz = m.z + Math.cos(t * m.speed * 0.8 + m.phase) * 0.45;
+
+      posParticulas[i * 3] = px;
+      posParticulas[i * 3 + 1] = py;
+      posParticulas[i * 3 + 2] = pz;
+
+      let fatorLanterna = 0;
+      if (protagonista.lanterna) {
+        vecParticula.set(px - vecOrigemLanterna.x, py - vecOrigemLanterna.y, pz - vecOrigemLanterna.z);
+        const dist = vecParticula.length();
+        if (dist > 0.25 && dist < 18.0) {
+          const cosAngulo = vecParticula.dot(vecDirLanterna) / dist;
+          if (cosAngulo > 0.81) {
+            fatorLanterna = ((cosAngulo - 0.81) / 0.19) * (1 - dist / 18.0);
+          }
+        }
+      }
+
+      const dxCab = px - 1.0;
+      const dyCab = py - 1.7;
+      const dzCab = pz - (-22.1);
+      const distCab = Math.sqrt(dxCab * dxCab + dyCab * dyCab + dzCab * dzCab);
+      const fatorCabana = distCab < 11.0 ? (1 - distCab / 11.0) * 0.7 * flicker : 0;
+
+      corParticulas[i * 3] = Math.min(1, 0.09 + fatorLanterna * 1.15 + fatorCabana * 1.0);
+      corParticulas[i * 3 + 1] = Math.min(1, 0.11 + fatorLanterna * 1.25 + fatorCabana * 0.12);
+      corParticulas[i * 3 + 2] = Math.min(1, 0.16 + fatorLanterna * 1.35 + fatorCabana * 0.12);
+    }
+    geoParticulas.attributes.position.needsUpdate = true;
+    geoParticulas.attributes.color.needsUpdate = true;
+  }
+
+  return { grupo, atualizar };
+}
+=== cenarios\index.js ===
+import { criarCenarioEstradaSertao } from "/cenarios/estrada_sertao.js";
+import { criarCenarioInteriorCabana } from "/cenarios/interior_cabana.js";
+import { criarCenarioParedaoAcude } from "/cenarios/paredao_acude.js";
+
+export function carregarCenario(scene, nome) {
+  if (nome === "interior_cabana") return criarCenarioInteriorCabana(scene);
+  if (nome === "paredao_acude") return criarCenarioParedaoAcude(scene);
+  return criarCenarioEstradaSertao(scene);
+}
+=== cenarios\interior_cabana.js ===
+import * as THREE from "/node_modules/three/build/three.module.js";
+import { aplicarExpressao, animarCaminhada } from "/engine/personagens.js";
+import {
+  lerp,
+  easeInOutCubic,
+  progressoCena,
+  aplicarCameraCinematografica
+} from "/engine/camera.js";
+
+export function criarCenarioInteriorCabana(scene) {
+  const grupo = new THREE.Group();
+  scene.add(grupo);
+
+  scene.background = new THREE.Color(0x04060c);
+  scene.fog = new THREE.FogExp2(0x04060c, 0.055);
+
+  const amb = new THREE.HemisphereLight(0x273449, 0x090706, 0.42);
+  grupo.add(amb);
+
+  const matMadeiraEscura = new THREE.MeshStandardMaterial({ color: 0x241a14, roughness: 0.92, flatShading: true });
+  const matChaoMadeira = new THREE.MeshStandardMaterial({ color: 0x1c140f, roughness: 0.95, flatShading: true });
+
+  const piso = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.15, 9.0), matChaoMadeira);
+  piso.position.set(0, -0.075, -0.5);
+  piso.receiveShadow = true;
+  grupo.add(piso);
+
+  const teto = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.15, 9.0), matMadeiraEscura);
+  teto.position.set(0, 3.25, -0.5);
+  grupo.add(teto);
+
+  const paredeE = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.3, 9.0), matMadeiraEscura);
+  paredeE.position.set(-3.1, 1.6, -0.5);
+  paredeE.receiveShadow = true;
+  const paredeD = paredeE.clone();
+  paredeD.position.x = 3.1;
+  grupo.add(paredeE, paredeD);
+
+  const fundoE = new THREE.Mesh(new THREE.BoxGeometry(2.3, 3.3, 0.25), matMadeiraEscura);
+  fundoE.position.set(-1.95, 1.6, -3.5);
+  const fundoD = fundoE.clone();
+  fundoD.position.x = 1.95;
+  const vergaPorta = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.95, 0.25), matMadeiraEscura);
+  vergaPorta.position.set(0, 2.78, -3.5);
+  grupo.add(fundoE, fundoD, vergaPorta);
+
+  const mesa = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.82, 0.85), matMadeiraEscura);
+  mesa.position.set(1.65, 0.41, -1.6);
+  mesa.castShadow = true;
+  mesa.receiveShadow = true;
+  grupo.add(mesa);
+
+  const radio = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.24, 0.22),
+    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7, flatShading: true })
+  );
+  radio.position.set(1.65, 0.94, -1.6);
+  radio.rotation.y = -0.35;
+  grupo.add(radio);
+
+  const pivoLampada = new THREE.Group();
+  pivoLampada.position.set(0, 3.2, -1.4);
+  const fio = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.015, 0.015, 0.75, 4),
+    new THREE.MeshBasicMaterial({ color: 0x09090b })
+  );
+  fio.position.y = -0.375;
+  const bulbo = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(0.08, 0),
+    new THREE.MeshBasicMaterial({ color: 0xffedd5 })
+  );
+  bulbo.position.y = -0.78;
+  const luzTeto = new THREE.PointLight(0xffb76b, 14, 11);
+  luzTeto.position.y = -0.85;
+  luzTeto.castShadow = true;
+  pivoLampada.add(fio, bulbo, luzTeto);
+  grupo.add(pivoLampada);
+
+  const luzJanelaVermelha = new THREE.PointLight(0xdc1414, 9, 9);
+  luzJanelaVermelha.position.set(-2.7, 1.7, -1.5);
+  grupo.add(luzJanelaVermelha);
+
+  function atualizar(t, cena, { protagonista, vulto }, camera) {
+    pivoLampada.rotation.z = Math.sin(t * 2.4) * 0.14;
+    const flicker = 0.75 + 0.25 * Math.sin(t * 33) * Math.cos(t * 17);
+    luzTeto.intensity = 14 * flicker;
+
+    const andando = cena.acao === "caminhando" || cena.acao === "correndo" || Boolean(cena.andando);
+    const quiqueY = animarCaminhada(protagonista, t, andando, 6.0);
+    protagonista.raiz.visible = cena.camera !== "pov_primeira_pessoa";
+    protagonista.raiz.position.set(-0.25, quiqueY, 0.9);
+    protagonista.raiz.rotation.y = 0;
+
+    aplicarExpressao(protagonista, cena.expressao || "assustado", t, Boolean(cena.falando));
+    aplicarExpressao(vulto, cena.expressao_rival || "sombrio", t, Boolean(cena.rival_falando));
+
+    const escalaRival = cena.escala_rival || 1.12;
+    vulto.raiz.visible = true;
+    vulto.raiz.scale.set(escalaRival, escalaRival * 1.16, escalaRival);
+    vulto.raiz.position.set(0.0, 0, -4.1);
+    vulto.raiz.rotation.y = Math.PI;
+
+    if (protagonista.lanterna) {
+      protagonista.lanterna.intensity = cena.prop === "lanterna" ? 52 : 12;
+      protagonista.alvoLanterna.position.set(0.0, 1.35, -4.1);
+    }
+
+    const pSmooth = easeInOutCubic(progressoCena(t, cena));
+    let camX = 0.95, camY = 1.85, camZ = 2.65;
+    let alvoX = -0.1, alvoY = 1.35, alvoZ = -2.5;
+    let nivelTremor = 0.035;
+    let fov = 48;
+
+    const camTipo = cena.camera;
+
+    if (camTipo === "dolly_zoom") {
+      const dist = lerp(0.85, 2.25, pSmooth);
+      fov = lerp(56, 26, pSmooth);
+      camX = 0.28;
+      camY = 1.76;
+      camZ = 0.9 - dist;
+      alvoX = -0.25;
+      alvoY = 1.74;
+      alvoZ = 0.9;
+      nivelTremor = 0.055;
+    } else if (camTipo === "rosto_protagonista" || camTipo === "close") {
+      camX = 0.28;
+      camY = 1.76;
+      camZ = lerp(-0.32, -0.05, pSmooth);
+      alvoX = -0.25;
+      alvoY = 1.74;
+      alvoZ = 0.9;
+      nivelTremor = 0.042;
+    } else if (camTipo === "close_rival") {
+      camX = -0.45;
+      camY = 1.82;
+      camZ = lerp(-2.25, -2.65, pSmooth);
+      alvoX = 0.0;
+      alvoY = 1.76;
+      alvoZ = -4.1;
+      nivelTremor = 0.048;
+    } else if (camTipo === "pov_primeira_pessoa") {
+      camX = -0.25;
+      camY = 1.72;
+      camZ = 0.65;
+      alvoX = Math.sin(t * 7) * 0.55;
+      alvoY = 1.45;
+      alvoZ = -4.1;
+      nivelTremor = 0.062;
+      fov = 58;
+    } else if (camTipo === "angulo_baixo_vulto") {
+      camX = -0.85;
+      camY = 1.15;
+      camZ = lerp(0.25, -0.2, pSmooth);
+      alvoX = 0.0;
+      alvoY = 1.45;
+      alvoZ = -4.1;
+      nivelTremor = 0.05;
+    } else if (camTipo === "plano_medio") {
+      camX = 1.15;
+      camY = 1.78;
+      camZ = 2.45;
+      alvoX = -0.15;
+      alvoY = 1.38;
+      alvoZ = -2.2;
+    }
+
+    aplicarCameraCinematografica({
+      camera,
+      t,
+      cena,
+      camX,
+      camY,
+      camZ,
+      alvoX,
+      alvoY,
+      alvoZ,
+      nivelTremor,
+      fov
+    });
+  }
+
+  return { grupo, atualizar };
+}
+=== cenarios\paredao_acude.js ===
+import * as THREE from "/node_modules/three/build/three.module.js";
+import {
+  criarPersonagem,
+  animarCaminhada,
+  animarPilotoMoto,
+  animarFiguraAgachada,
+  aplicarPosturaParada,
+  obterPosicaoCabecaMundo
+} from "/engine/personagens.js";
+import {
+  lerp,
+  easeOutCubic,
+  easeInOutCubic,
+  progressoCena,
+  aplicarCameraCinematografica
+} from "/engine/camera.js";
+
+function criarMotoLowPoly() {
+  const moto = new THREE.Group();
+  const matPneu = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.9, flatShading: true });
+  const matAro = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.4, metalness: 0.7, flatShading: true });
+  const matTanque = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.45, metalness: 0.3, flatShading: true });
+  const matMotor = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.6, flatShading: true });
+
+  [-0.68, 0.68].forEach((zRoda) => {
+    const pneu = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.075, 8, 16), matPneu);
+    pneu.rotation.y = Math.PI / 2;
+    pneu.position.set(0, 0.35, zRoda);
+    pneu.castShadow = true;
+    const cubo = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 8), matAro);
+    cubo.rotation.z = Math.PI / 2;
+    cubo.position.set(0, 0.35, zRoda);
+    moto.add(pneu, cubo);
+  });
+
+  const motor = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.30, 0.44), matMotor);
+  motor.position.set(0, 0.48, 0.02);
+  motor.castShadow = true;
+  moto.add(motor);
+
+  const tanque = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.48), matTanque);
+  tanque.position.set(0, 0.78, -0.16);
+  tanque.rotation.x = 0.14;
+  tanque.castShadow = true;
+  moto.add(tanque);
+
+  const banco = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.56), matPneu);
+  banco.position.set(0, 0.73, 0.32);
+  banco.castShadow = true;
+  moto.add(banco);
+
+  const garfo = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.66, 0.08), matAro);
+  garfo.position.set(0, 0.66, -0.54);
+  garfo.rotation.x = 0.32;
+  moto.add(garfo);
+
+  const guidao = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.68, 8), matAro);
+  guidao.rotation.z = Math.PI / 2;
+  guidao.position.set(0, 0.98, -0.44);
+  moto.add(guidao);
+
+  const carcacaFarol = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.085, 0.13, 10), matMotor);
+  carcacaFarol.rotation.x = Math.PI / 2;
+  carcacaFarol.position.set(0, 0.88, -0.58);
+  moto.add(carcacaFarol);
+
+  const lenteAmarela = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.092, 0.092, 0.02, 10),
+    new THREE.MeshBasicMaterial({ color: 0xfde047 })
+  );
+  lenteAmarela.rotation.x = Math.PI / 2;
+  lenteAmarela.position.set(0, 0.88, -0.645);
+  moto.add(lenteAmarela);
+
+  const lanternaTraseira = new THREE.Mesh(
+    new THREE.BoxGeometry(0.11, 0.055, 0.04),
+    new THREE.MeshBasicMaterial({ color: 0xef4444 })
+  );
+  lanternaTraseira.position.set(0, 0.74, 0.62);
+  moto.add(lanternaTraseira);
+
+  const farol = new THREE.SpotLight(0xffd15c, 220, 40, Math.PI / 3.5, 0.42, 0.95);
+  farol.position.set(0, 0.88, -0.68);
+  farol.castShadow = true;
+  farol.shadow.mapSize.set(1024, 1024);
+
+  const alvoFarol = new THREE.Object3D();
+  alvoFarol.position.set(-1.45, 0.55, -14.2);
+  farol.target = alvoFarol;
+  moto.add(farol);
+
+  const brilhoProximo = new THREE.PointLight(0xffcf56, 4.5, 6.5);
+  brilhoProximo.position.set(-0.35, 1.15, -0.85);
+  moto.add(brilhoProximo);
+
+  return { moto, farol, alvoFarol };
+}
+
+export function criarCenarioParedaoAcude(scene) {
+  const grupo = new THREE.Group();
+  scene.add(grupo);
+
+  scene.background = new THREE.Color(0x060b16);
+  scene.fog = new THREE.FogExp2(0x060b16, 0.016);
+
+  const luzLuar = new THREE.HemisphereLight(0x6d8ec7, 0x241e18, 1.3);
+  grupo.add(luzLuar);
+
+  const dirLuar = new THREE.DirectionalLight(0x9ec0f8, 1.45);
+  dirLuar.position.set(16, 26, 10);
+  dirLuar.castShadow = true;
+  dirLuar.shadow.mapSize.set(1024, 1024);
+  grupo.add(dirLuar);
+
+  const luzClose = new THREE.PointLight(0xcbd5e1, 3.6, 5.0);
+  grupo.add(luzClose);
+
+  // 1. Espelho d'agua profundo do acude (lado direito x > 3.2)
+  const agua = new THREE.Mesh(
+    new THREE.PlaneGeometry(90, 120),
+    new THREE.MeshStandardMaterial({
+      color: 0x07192e,
+      roughness: 0.14,
+      metalness: 0.86,
+      flatShading: true
+    })
+  );
+  agua.rotation.x = -Math.PI / 2;
+  agua.position.set(47, -1.65, -25);
+  grupo.add(agua);
+
+  const reflexoLua = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.5, 48),
+    new THREE.MeshBasicMaterial({ color: 0x1e3a5f, transparent: true, opacity: 0.35 })
+  );
+  reflexoLua.rotation.x = -Math.PI / 2;
+  reflexoLua.position.set(14.5, -1.63, -24);
+  grupo.add(reflexoLua);
+
+  // 2. Macico do paredao do acude + talude inclinado de granito
+  const corpoBarragem = new THREE.Mesh(
+    new THREE.BoxGeometry(5.6, 2.2, 110),
+    new THREE.MeshStandardMaterial({ color: 0x3b3127, roughness: 0.95, flatShading: true })
+  );
+  corpoBarragem.position.set(-0.2, -1.10, -25);
+  corpoBarragem.receiveShadow = true;
+  grupo.add(corpoBarragem);
+
+  const taludePedra = new THREE.Mesh(
+    new THREE.BoxGeometry(3.6, 2.5, 110),
+    new THREE.MeshStandardMaterial({ color: 0x333945, roughness: 0.95, flatShading: true })
+  );
+  taludePedra.position.set(3.15, -1.15, -25);
+  taludePedra.rotation.z = -0.68;
+  taludePedra.receiveShadow = true;
+  grupo.add(taludePedra);
+
+  const matGranito = new THREE.MeshStandardMaterial({ color: 0x454c59, roughness: 0.92, flatShading: true });
+  for (let z = 14; z >= -48; z -= 1.8) {
+    for (let camada = 0; camada < 3; camada++) {
+      const r = 0.28 + Math.abs(Math.sin(z * 1.3 + camada)) * 0.22;
+      const bloco = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), matGranito);
+      bloco.position.set(
+        2.55 + camada * 0.65 + Math.sin(z + camada) * 0.14,
+        -0.18 - camada * 0.52,
+        z + (camada % 2) * 0.8
+      );
+      bloco.castShadow = true;
+      bloco.receiveShadow = true;
+      grupo.add(bloco);
+    }
+  }
+
+  const matConcreto = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85, flatShading: true });
+  for (let z = 14; z >= -46; z -= 3.5) {
+    const balizador = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.55, 0.22), matConcreto);
+    balizador.position.set(2.35, 0.27, z);
+    balizador.castShadow = true;
+    grupo.add(balizador);
+  }
+
+  // 3. Pista de picarra na crista do paredao
+  const pistaPicarra = new THREE.Mesh(
+    new THREE.BoxGeometry(5.2, 0.08, 110),
+    new THREE.MeshStandardMaterial({ color: 0x5c4631, roughness: 0.94, flatShading: true })
+  );
+  pistaPicarra.position.set(-0.2, 0.0, -25);
+  pistaPicarra.receiveShadow = true;
+  grupo.add(pistaPicarra);
+
+  const matTrilho = new THREE.MeshStandardMaterial({ color: 0x423121, roughness: 0.96, flatShading: true });
+  [-0.55, 0.55].forEach((xTrilho) => {
+    const sulco = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.02, 110), matTrilho);
+    sulco.position.set(xTrilho, 0.045, -25);
+    sulco.receiveShadow = true;
+    grupo.add(sulco);
+  });
+
+  const margemEsquerda = new THREE.Mesh(
+    new THREE.BoxGeometry(26, 0.08, 110),
+    new THREE.MeshStandardMaterial({ color: 0x261f18, roughness: 0.96, flatShading: true })
+  );
+  margemEsquerda.position.set(-15.5, -0.01, -25);
+  margemEsquerda.receiveShadow = true;
+  grupo.add(margemEsquerda);
+
+  const matSerrote = new THREE.MeshStandardMaterial({ color: 0x0b1324, roughness: 0.95, flatShading: true });
+  [
+    [-18, -58, 16, 8.5],
+    [4, -62, 22, 11.0],
+    [28, -56, 18, 9.0]
+  ].forEach(([sx, sz, sr, sh]) => {
+    const serrote = new THREE.Mesh(new THREE.ConeGeometry(sr, sh, 6), matSerrote);
+    serrote.position.set(sx, sh * 0.42 - 1.5, sz);
+    grupo.add(serrote);
+  });
+
+  // 4. Cerca de estacas finas e 3 fios de arame (100% transparente entre as estacas)
+  const matEstaca = new THREE.MeshStandardMaterial({ color: 0x3b281a, roughness: 0.95, flatShading: true });
+  const matArame = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4, metalness: 0.8 });
+  for (let z = 12; z >= -42; z -= 3.4) {
+    const estaca = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.052, 1.15, 5), matEstaca);
+    estaca.position.set(-2.25, 0.58, z);
+    estaca.rotation.z = Math.sin(z * 1.3) * 0.04;
+    estaca.castShadow = true;
+    grupo.add(estaca);
+  }
+  [0.35, 0.65, 0.95].forEach((altFio) => {
+    const fio = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 54, 4), matArame);
+    fio.rotation.x = Math.PI / 2;
+    fio.position.set(-2.25, altFio, -15);
+    grupo.add(fio);
+  });
+
+  function criarMandacaru(x, z, esc) {
+    const g = new THREE.Group();
+    const matCacto = new THREE.MeshStandardMaterial({ color: 0x1e3a27, roughness: 0.88, flatShading: true });
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 2.6, 6), matCacto);
+    t.position.y = 1.3;
+    const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 1.0, 6), matCacto);
+    b1.position.set(0.25, 1.55, 0);
+    b1.rotation.z = -0.38;
+    g.add(t, b1);
+    g.position.set(x, 0.02, z);
+    g.scale.setScalar(esc);
+    grupo.add(g);
+  }
+  criarMandacaru(-3.6, -5.0, 1.05);
+  criarMandacaru(-4.2, -21.0, 1.25);
+
+  const sangradouro = new THREE.Mesh(new THREE.BoxGeometry(8.5, 1.2, 2.2), matConcreto);
+  sangradouro.position.set(0.8, 0.35, -34.0);
+  sangradouro.rotation.y = -0.32;
+  grupo.add(sangradouro);
+
+  const { moto, farol, alvoFarol } = criarMotoLowPoly();
+  grupo.add(moto);
+  grupo.add(alvoFarol);
+
+  // Mulher agachada chorando na beira da cerca (x = -1.45, z = -14.2)
+  const mulher = criarPersonagem({
+    tipo: "mulher",
+    modeloUrl: "/assets/personagens/protagonista.glb",
+    comLanterna: false,
+    alturaCustom: 1.65,
+    scene
+  });
+  grupo.add(mulher.raiz);
+
+  const totalParticulas = 180;
+  const posParticulas = new Float32Array(totalParticulas * 3);
+  const metaParticulas = [];
+  for (let i = 0; i < totalParticulas; i++) {
+    const r1 = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+    const r2 = (Math.sin(i * 78.233) * 43758.5453) % 1;
+    const r3 = (Math.sin(i * 45.164) * 43758.5453) % 1;
+    metaParticulas.push({
+      x: (Math.abs(r1) - 0.5) * 4.5,
+      y: 0.15 + Math.abs(r2) * 2.2,
+      z: -8.5 - Math.abs(r3) * 9.0,
+      phase: Math.abs(r1) * 6.28
+    });
+  }
+  const geoPoeira = new THREE.BufferGeometry();
+  geoPoeira.setAttribute("position", new THREE.BufferAttribute(posParticulas, 3));
+  const poeira = new THREE.Points(
+    geoPoeira,
+    new THREE.PointsMaterial({ color: 0xfef08a, size: 0.04, transparent: true, opacity: 0.55, depthWrite: false })
+  );
+  grupo.add(poeira);
+
+  const _posCabecaProtag = new THREE.Vector3();
+  const _posCabecaMulher = new THREE.Vector3();
+
+  function atualizar(t, cena, { protagonista, vulto }, camera) {
+    if (vulto && vulto.raiz) vulto.raiz.visible = false;
+
+    const tForaMoto = 12.0;
+    const tInicioPassos = 21.0;
+    const tFimPassos = 24.5;
+    const tCorteChoro = 26.8;
+
+    const zMoto = t < tForaMoto
+      ? lerp(8.0, -9.8, easeOutCubic(t / tForaMoto))
+      : -10.0;
+
+    const vibMotor = Math.sin(t * 48) * 0.004;
+    moto.position.set(0.30, 0.04 + vibMotor, zMoto);
+    moto.rotation.y = 0.10;
+
+    const progLevantar = t <= tCorteChoro
+      ? 0
+      : easeInOutCubic(Math.min(1, (t - tCorteChoro) / 5.2));
+
+    alvoFarol.position.set(-1.45, lerp(0.55, 1.48, progLevantar), -14.2);
+    farol.intensity = 220 * (0.95 + 0.05 * Math.sin(t * 41));
+
+    protagonista.raiz.visible = true;
+    protagonista.cabeca.rotation.set(0, 0, 0);
+
+    const ehClose = cena.camera === "close" || cena.camera === "close_mulher";
+
+    if (t < tForaMoto) {
+      protagonista.raiz.position.set(0.30, 0.04, zMoto + 0.24);
+      protagonista.raiz.rotation.y = 0.10;
+      animarPilotoMoto(protagonista, t);
+    } else if (t >= tInicioPassos && t < tFimPassos && !ehClose) {
+      const uPassos = easeInOutCubic((t - tInicioPassos) / (tFimPassos - tInicioPassos));
+      // Desacelera suavemente o peso da caminhada nos ultimos 0.5s para fechar o passo sem travar aberto
+      const tempoRestante = tFimPassos - t;
+      const pesoPasso = tempoRestante < 0.5 ? Math.max(0, tempoRestante / 0.5) : 1.0;
+      protagonista.raiz.position.set(lerp(-0.55, -0.78, uPassos), 0.04, lerp(-10.1, -11.35, uPassos));
+      protagonista.raiz.rotation.y = 0.24;
+      animarCaminhada(protagonista, t, true, 5.2, pesoPasso);
+    } else if (t < tInicioPassos) {
+      protagonista.raiz.position.set(-0.55, 0.04, -10.1);
+      protagonista.raiz.rotation.y = 0.22;
+      aplicarPosturaParada(protagonista, t);
+    } else {
+      protagonista.raiz.position.set(-0.78, 0.04, -11.35);
+      protagonista.raiz.rotation.y = 0.28;
+      aplicarPosturaParada(protagonista, t);
+    }
+
+    // Mulher agachada chorando na beira da cerca (-1.45, 0.04, -14.2)
+    mulher.raiz.visible = true;
+    mulher.raiz.position.set(-1.45, 0.04, -14.2);
+    mulher.raiz.rotation.y = -2.25;
+    mulher.cabeca.rotation.set(0, 0, 0);
+
+    if (t > 31.8) {
+      const uCabeca = easeOutCubic(Math.min(1, (t - 31.8) / 1.4));
+      mulher.cabeca.rotation.y = lerp(0, -1.15, uCabeca);
+      mulher.cabeca.rotation.x = lerp(0, -0.06, uCabeca);
+    }
+    animarFiguraAgachada(mulher, t, progLevantar);
+
+    for (let i = 0; i < totalParticulas; i++) {
+      const m = metaParticulas[i];
+      posParticulas[i * 3] = m.x + Math.sin(t * 0.7 + m.phase) * 0.2;
+      posParticulas[i * 3 + 1] = m.y + Math.cos(t * 0.5 + m.phase) * 0.1;
+      posParticulas[i * 3 + 2] = m.z;
+    }
+    geoPoeira.attributes.position.needsUpdate = true;
+
+    let camX = 0, camY = 1.6, camZ = 0;
+    let alvoX = 0, alvoY = 1.0, alvoZ = -10;
+    let nivelTremor = 0.008;
+    let fov = 48;
+
+    if (cena.camera === "aerea") {
+      camX = 8.4;
+      camY = 10.2;
+      camZ = zMoto + 8.0;
+      alvoX = 0.0;
+      alvoY = 0.4;
+      alvoZ = zMoto - 4.5;
+      nivelTremor = 0.006;
+      fov = 50;
+    } else if (cena.camera === "pov_maos") {
+      camX = 0.28;
+      camY = 1.32;
+      camZ = zMoto - 0.15;
+      alvoX = -1.25;
+      alvoY = 0.65;
+      alvoZ = zMoto - 5.2;
+      nivelTremor = 0.014;
+      fov = 52;
+    } else if (cena.camera === "close") {
+      obterPosicaoCabecaMundo(protagonista, _posCabecaProtag);
+      const rotY = protagonista.raiz.rotation.y;
+      const frenteX = -Math.sin(rotY);
+      const frenteZ = -Math.cos(rotY);
+      const dist = 1.75;
+
+      camX = _posCabecaProtag.x + frenteX * dist - 0.25;
+      camY = _posCabecaProtag.y - 0.02;
+      camZ = _posCabecaProtag.z + frenteZ * dist;
+      alvoX = _posCabecaProtag.x;
+      alvoY = _posCabecaProtag.y - 0.08;
+      alvoZ = _posCabecaProtag.z;
+
+      luzClose.position.set(camX, camY + 0.20, camZ);
+      nivelTremor = 0.003;
+      fov = 38;
+    } else if (cena.camera === "close_mulher") {
+      obterPosicaoCabecaMundo(mulher, _posCabecaMulher);
+      camX = _posCabecaMulher.x + 0.85;
+      camY = _posCabecaMulher.y - 0.02;
+      camZ = _posCabecaMulher.z + 1.55;
+      alvoX = _posCabecaMulher.x;
+      alvoY = _posCabecaMulher.y - 0.08;
+      alvoZ = _posCabecaMulher.z;
+
+      luzClose.position.set(camX, camY + 0.20, camZ);
+      nivelTremor = 0.005;
+      fov = 38;
+    } else {
+      // plano_medio enquadrando moto, protagonista e mulher agachada na cerca juntos
+      camX = 2.45;
+      camY = 1.95;
+      camZ = -7.6;
+      alvoX = -0.80;
+      alvoY = 0.85;
+      alvoZ = -12.6;
+      nivelTremor = 0.008;
+      fov = 48;
+    }
+
+    aplicarCameraCinematografica({
+      camera,
+      t,
+      cena,
+      camX,
+      camY,
+      camZ,
+      alvoX,
+      alvoY,
+      alvoZ,
+      nivelTremor,
+      fov
+    });
+  }
+
+  return { grupo, atualizar, pronto: mulher.pronto };
+}
+=== engine\camera.js ===
+export function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+export function easeOutCubic(x) {
+  const c = Math.max(0, Math.min(1, x));
+  return 1 - Math.pow(1 - c, 3);
+}
+
+export function easeInOutCubic(x) {
+  const c = Math.max(0, Math.min(1, x));
+  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+}
+
+export function progressoCena(t, cena) {
+  const dur = Math.max(0.001, (cena.fim || 4) - (cena.inicio || 0));
+  return Math.max(0, Math.min(1, (t - (cena.inicio || 0)) / dur));
+}
+
+export function aplicarCameraCinematografica({
+  camera,
+  t,
+  cena,
+  camX,
+  camY,
+  camZ,
+  alvoX,
+  alvoY,
+  alvoZ,
+  nivelTremor = 0.025,
+  fov = 48
+}) {
+  if (Math.abs(camera.fov - fov) > 0.05) {
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  }
+
+  const shakeX = (Math.sin(t * 11.3) * 0.65 + Math.sin(t * 23.7) * 0.35) * nivelTremor;
+  const shakeY = (Math.cos(t * 9.1) * 0.65 + Math.sin(t * 19.4) * 0.35) * nivelTremor;
+
+  camera.position.set(camX + shakeX, camY + shakeY, camZ);
+  camera.lookAt(alvoX + shakeX * 0.5, alvoY + shakeY * 0.5, alvoZ);
+}
+=== engine\palco.html ===
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Palco 3D Low Poly Terror</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #020305;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: "Courier New", monospace;
+    }
+    #palco-container {
+      position: relative;
+      width: min(100vw, 56.25vh);
+      height: min(100vh, 177.78vw);
+      overflow: hidden;
+      background: #060a14;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.9);
+    }
+    canvas.webgl-3d {
+      display: block;
+      width: 100%;
+      height: 100%;
+      filter: contrast(1.12) saturate(0.88);
+    }
+    #grain-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      opacity: 0.09;
+      image-rendering: pixelated;
+    }
+    #scanlines {
+      display: none;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 3px,
+        rgba(0, 0, 0, 0.12) 4px
+      );
+    }
+    #vinheta {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 45%, rgba(0,0,0,0) 46%, rgba(1,2,6,0.86) 100%);
+    }
+    #hud-vhs {
+      display: none;
+      position: absolute;
+      top: 5.5%;
+      left: 7%;
+      right: 7%;
+      justify-content: space-between;
+      align-items: center;
+      color: rgba(241, 245, 249, 0.88);
+      font-size: 2vh;
+      font-weight: bold;
+      letter-spacing: 0.08em;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+      pointer-events: none;
+    }
+    #ponto-rec {
+      display: inline-block;
+      width: 1.3vh;
+      height: 1.3vh;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+      margin-right: 0.6vh;
+      vertical-align: middle;
+    }
+    #placa-cena {
+      display: none;
+      position: absolute;
+      top: 11%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(127, 29, 29, 0.88);
+      border: 1px solid #ef4444;
+      color: #fef2f2;
+      padding: 0.6vh 1.6vh;
+      font-size: 1.75vh;
+      font-weight: bold;
+      letter-spacing: 0.12em;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+    }
+    #legenda-cena {
+      position: absolute;
+      bottom: 9%;
+      left: 7%;
+      right: 7%;
+      text-align: center;
+      color: #f8fafc;
+      font-size: 2.35vh;
+      font-weight: bold;
+      line-height: 1.25;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      text-shadow: 2px 0 0 rgba(220, 38, 38, 0.45), -2px 0 0 rgba(56, 189, 248, 0.45), 0 2px 12px rgba(0,0,0,1);
+      pointer-events: none;
+    }
+    #legenda-cena .destaque {
+      color: #facc15;
+      text-shadow: 0 0 12px rgba(239, 68, 68, 0.9), 0 2px 10px rgba(0,0,0,1);
+    }
+    #hud-preview {
+      display: none;
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: #f8fafc;
+      font-size: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
+      max-width: 340px;
+      align-items: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+    }
+    #hud-preview .linha-controle {
+      display: flex;
+      width: 100%;
+      gap: 8px;
+      align-items: center;
+    }
+    #hud-preview button {
+      background: #dc2626;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      padding: 5px 10px;
+      font-weight: bold;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    #hud-preview button.btn-ferramenta {
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      flex: 1;
+    }
+    #hud-preview button.btn-ferramenta.ativo {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+    #hud-preview input[type="range"] {
+      flex: 1;
+      accent-color: #dc2626;
+      cursor: pointer;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/addons/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+<script>
+  window.addEventListener("error", (e) => {
+    const div = document.createElement("div");
+    div.style.cssText = "position:fixed;top:10px;left:10px;right:10px;z-index:99999;background:#7f1d1d;color:#fff;padding:12px;font:14px monospace;border-radius:6px;";
+    div.textContent = "ERRO NO PALCO: " + (e.message || e.error);
+    document.body.appendChild(div);
+  });
+</script>
+  <div id="hud-preview">
+    <div class="linha-controle">
+      <button id="btn-play">Pausar</button>
+      <input id="barra-tempo" type="range" min="0" max="20" step="0.05" value="0" />
+      <span id="texto-tempo">0.0s</span>
+    </div>
+    <div class="linha-controle">
+      <button id="btn-terror" class="btn-ferramenta">Terror FX: ON</button>
+      <button id="btn-luz" class="btn-ferramenta">Luz Estúdio: OFF</button>
+    </div>
+  </div>
+
+  <div id="palco-container">
+    <div id="vinheta"></div>
+    <div id="scanlines"></div>
+    <canvas id="grain-canvas" width="180" height="320"></canvas>
+    <div id="hud-vhs">
+      <span><span id="ponto-rec"></span>REC</span>
+      <span id="relogio-vhs">02:14:00</span>
+    </div>
+    <div id="placa-cena"></div>
+    <div id="legenda-cena"></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "/node_modules/three/build/three.module.js";
+    import { criarPersonagem } from "/engine/personagens.js";
+    import { carregarCenario } from "/cenarios/index.js";
+
+    const container = document.getElementById("palco-container");
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.domElement.className = "webgl-3d";
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.insertBefore(renderer.domElement, container.firstChild);
+
+    const grainCanvas = document.getElementById("grain-canvas");
+    const grainCtx = grainCanvas.getContext("2d");
+    const grainImg = grainCtx.createImageData(grainCanvas.width, grainCanvas.height);
+    let ultimoQuadroGrain = -1;
+
+    function atualizarFilmGrain(t) {
+      const quadroGrain = Math.floor(t * 24);
+      if (quadroGrain === ultimoQuadroGrain) return;
+      ultimoQuadroGrain = quadroGrain;
+
+      const data = grainImg.data;
+      let seed = (quadroGrain + 1) * 2654435761;
+      for (let i = 0; i < data.length; i += 4) {
+        seed ^= seed << 13;
+        seed ^= seed >>> 17;
+        seed ^= seed << 5;
+        const val = (seed >>> 24);
+        data[i] = val;
+        data[i + 1] = val;
+        data[i + 2] = val;
+        data[i + 3] = 255;
+      }
+      grainCtx.putImageData(grainImg, 0, 0);
+    }
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(48, container.clientWidth / container.clientHeight, 0.1, 120);
+
+    const luzInspecao = new THREE.HemisphereLight(0xf8fafc, 0x64748b, 1.85);
+    luzInspecao.visible = false;
+    scene.add(luzInspecao);
+
+    const estadoInspecao = {
+      desativarTerrorFx: false,
+      clarearCena: false
+    };
+
+    window.addEventListener("resize", () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    const _urlParams = new URLSearchParams(window.location.search);
+    const _modeloAlvo = _urlParams.get("modelo") || "protagonista.glb";
+    const protagonista = criarPersonagem({
+      modeloUrl: `/assets/personagens/${_modeloAlvo}`,
+      corPele: 0xdba886,
+      corCasaco: 0x2d3f59,
+      corCalca: 0x1a2230,
+      corOlho: 0xf8fafc,
+      comLanterna: false,
+      comMochila: false,
+      scene
+    });
+    scene.add(protagonista.raiz);
+
+    const vulto = criarPersonagem({
+      tipo: "criatura",
+      corPele: 0x090c12,
+      corCasaco: 0x090c12,
+      corCalca: 0x090c12,
+      corOlho: 0xff2424,
+      corCabelo: 0x05070a,
+      comLanterna: false,
+      comMochila: false,
+      scene
+    });
+    scene.add(vulto.raiz);
+
+    const MAPA_CENARIOS = {
+      sala_3d: "interior_cabana",
+      arena_3d: "estrada_sertao",
+      estrada_sertao: "estrada_sertao",
+      interior_cabana: "interior_cabana",
+      paredao_acude: "paredao_acude"
+    };
+
+    let nomeCenarioAtual = "estrada_sertao";
+    let cenarioAtual = carregarCenario(scene, nomeCenarioAtual);
+
+    function garantirCenario(nomeDesejado) {
+      const alvo = MAPA_CENARIOS[nomeDesejado] || "estrada_sertao";
+      if (alvo !== nomeCenarioAtual) {
+        if (cenarioAtual && cenarioAtual.grupo) {
+          scene.remove(cenarioAtual.grupo);
+        }
+        nomeCenarioAtual = alvo;
+        cenarioAtual = carregarCenario(scene, nomeCenarioAtual);
+      }
+    }
+
+    function normalizarRoteiro(dados) {
+      if (Array.isArray(dados.cenas)) return dados;
+
+      // Converte formato declarativo "blocos" com cortes rapidos (1.8s - 3.0s)
+      const rateNum = parseFloat(String(dados.rate || "0").replace("%", "")) || 0;
+      const fatorVelocidade = 1 + rateNum / 100;
+      let cursor = 0;
+
+      const cenas = (dados.blocos || []).map((b, idx) => {
+        const palavras = String(b.fala || "").trim().split(/\s+/).filter(Boolean).length;
+        const durBruta = (palavras / (3.1 * fatorVelocidade)) + 0.35;
+        const duracao = Math.max(1.8, Math.min(3.0, Number(durBruta.toFixed(2))));
+        const inicio = Number(cursor.toFixed(2));
+        const fim = Number((cursor + duracao).toFixed(2));
+        cursor = fim;
+
+        return {
+          ...b,
+          id: idx + 1,
+          inicio,
+          fim,
+          legenda: b.fala || "",
+          falando: Boolean(b.personagem_fala),
+          rival_falando: Boolean(b.rival_fala)
+        };
+      });
+
+      return {
+        ...dados,
+        estilo: dados.estilo || "vhs",
+        duracaoTotal: Number(cursor.toFixed(2)) || 18,
+        cenas
+      };
+    }
+
+    function formatarLegendaComDestaques(texto, destaques = []) {
+      const div = document.createElement("div");
+      div.textContent = texto || "";
+      let html = div.innerHTML;
+
+      (destaques || []).forEach((termo) => {
+        if (!termo) return;
+        const escapado = termo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const regex = new RegExp(`(${escapado})`, "gi");
+        html = html.replace(regex, '<span class="destaque">$1</span>');
+      });
+      return html;
+    }
+
+    let roteiroAtual = normalizarRoteiro({
+      cenario: "estrada_sertao",
+      estilo: "vhs",
+      duracaoTotal: 19.5,
+      cenas: [
+        { inicio: 0, fim: 4, camera: "vista_aerea", expressao: "neutro", legenda: "02:14 - A ESTRADA PARA O SITIO" },
+        { inicio: 4, fim: 8.5, camera: "corpo_inteiro", expressao: "neutro", legenda: "NINGUEM PASSAVA POR ALI DE MADRUGADA" },
+        { inicio: 8.5, fim: 12.5, camera: "angulo_baixo_vulto", andando: false, expressao: "assustado", legenda: "ALGO OBSERVAVA ENTRE AS ARVORES" },
+        { inicio: 12.5, fim: 16, camera: "dolly_zoom", andando: false, expressao: "assustado", legenda: "ELE NAO ESTAVA SOZINHO" },
+        { inicio: 16, fim: 19.5, camera: "close_cabana", expressao: "tenso", legenda: "A LUZ VERMELHA AINDA ESTAVA ACESA" }
+      ]
+    });
+
+    window.carregarRoteiro = (novoRoteiro) => {
+      roteiroAtual = normalizarRoteiro(novoRoteiro);
+      garantirCenario(roteiroAtual.cenario || (roteiroAtual.cenas[0] && roteiroAtual.cenas[0].cenario));
+      const barra = document.getElementById("barra-tempo");
+      if (barra) barra.max = String(roteiroAtual.duracaoTotal || 20);
+    };
+
+    window.renderizarInstante = (t) => {
+      const cena = roteiroAtual.cenas.find(c => t >= c.inicio && t < c.fim)
+        || roteiroAtual.cenas[roteiroAtual.cenas.length - 1];
+
+      garantirCenario(cena.cenario || roteiroAtual.cenario);
+
+      const legendaEl = document.getElementById("legenda-cena");
+      legendaEl.innerHTML = formatarLegendaComDestaques(cena.legenda || cena.fala || "", cena.destaques);
+
+      const placaEl = document.getElementById("placa-cena");
+      if (cena.placa) {
+        placaEl.style.display = "block";
+        placaEl.textContent = cena.placa;
+      } else {
+        placaEl.style.display = "none";
+      }
+
+      const ehVhs = roteiroAtual.estilo === "vhs";
+      const esconderFx = !navigator.webdriver && estadoInspecao.desativarTerrorFx;
+
+      document.getElementById("vinheta").style.display = esconderFx ? "none" : "block";
+      grainCanvas.style.display = esconderFx ? "none" : "block";
+      document.getElementById("hud-vhs").style.display = (ehVhs && !esconderFx) ? "flex" : "none";
+      document.getElementById("scanlines").style.display = (ehVhs && !esconderFx) ? "block" : "none";
+      renderer.domElement.style.filter = esconderFx ? "none" : "contrast(1.12) saturate(0.88)";
+
+      if (ehVhs && !esconderFx) {
+        const seg = Math.floor(t);
+        const ss = String(seg % 60).padStart(2, "0");
+        document.getElementById("relogio-vhs").textContent = `02:14:${ss}`;
+        document.getElementById("ponto-rec").style.opacity = Math.sin(t * 6) > 0 ? "1" : "0.2";
+      }
+
+      if (!esconderFx) {
+        atualizarFilmGrain(t);
+      }
+
+      cenarioAtual.atualizar(t, cena, { protagonista, vulto }, camera);
+
+      const modoClaro = !navigator.webdriver && estadoInspecao.clarearCena;
+      luzInspecao.visible = modoClaro;
+      renderer.toneMappingExposure = modoClaro ? 1.65 : 1.15;
+      if (modoClaro && scene.fog) {
+        scene.fog.density = 0.004;
+      }
+
+      renderer.render(scene, camera);
+      return true;
+    };
+
+    await Promise.all([protagonista.pronto, vulto.pronto, cenarioAtual && cenarioAtual.pronto].filter(Boolean));
+    window.renderizarInstante(0);
+    window.motorPronto = true;
+
+    if (!navigator.webdriver) {
+      const hud = document.getElementById("hud-preview");
+      const btnPlay = document.getElementById("btn-play");
+      const btnTerror = document.getElementById("btn-terror");
+      const btnLuz = document.getElementById("btn-luz");
+      const barra = document.getElementById("barra-tempo");
+      const textoTempo = document.getElementById("texto-tempo");
+      hud.style.display = "flex";
+
+      const params = new URLSearchParams(window.location.search);
+      const ep = params.get("ep") || "acude_pt1";
+
+      fetch(`/roteiros/${ep}.json`)
+        .then(r => r.ok ? r.json() : null)
+        .then(dados => {
+          if (dados) window.carregarRoteiro(dados);
+        })
+        .catch(() => {});
+
+      let tocando = true;
+      let tempoAtual = 0;
+      let ultimoTick = performance.now();
+
+      btnPlay.addEventListener("click", () => {
+        tocando = !tocando;
+        btnPlay.textContent = tocando ? "Pausar" : "Play";
+        ultimoTick = performance.now();
+      });
+
+      btnTerror.addEventListener("click", () => {
+        estadoInspecao.desativarTerrorFx = !estadoInspecao.desativarTerrorFx;
+        const ligado = !estadoInspecao.desativarTerrorFx;
+        btnTerror.textContent = ligado ? "Terror FX: ON" : "Terror FX: OFF";
+        btnTerror.classList.toggle("ativo", !ligado);
+        window.renderizarInstante(tempoAtual);
+      });
+
+      btnLuz.addEventListener("click", () => {
+        estadoInspecao.clarearCena = !estadoInspecao.clarearCena;
+        const claro = estadoInspecao.clarearCena;
+        btnLuz.textContent = claro ? "Luz Estúdio: ON" : "Luz Estúdio: OFF";
+        btnLuz.classList.toggle("ativo", claro);
+        window.renderizarInstante(tempoAtual);
+      });
+
+      barra.addEventListener("input", () => {
+        tempoAtual = parseFloat(barra.value);
+        window.renderizarInstante(tempoAtual);
+        textoTempo.textContent = `${tempoAtual.toFixed(1)}s`;
+      });
+
+      function loopPreview(agora) {
+        const dt = (agora - ultimoTick) / 1000;
+        ultimoTick = agora;
+        const dur = roteiroAtual.duracaoTotal || 20;
+
+        if (tocando) {
+          tempoAtual += dt;
+          if (tempoAtual >= dur) tempoAtual = 0;
+          barra.value = String(tempoAtual);
+          textoTempo.textContent = `${tempoAtual.toFixed(1)}s`;
+          window.renderizarInstante(tempoAtual);
+        }
+        requestAnimationFrame(loopPreview);
+      }
+      requestAnimationFrame(loopPreview);
+    }
+  </script>
+</body>
+</html>
+=== engine\personagens.js ===
+import * as THREE from "/node_modules/three/build/three.module.js";
+import { GLTFLoader } from "/node_modules/three/examples/jsm/loaders/GLTFLoader.js";
+
+const _qMundo = new THREE.Quaternion();
+const _qPai = new THREE.Quaternion();
+const _qLocal = new THREE.Quaternion();
+const _eulerTemp = new THREE.Euler();
+
+function rotacionarOssoNoEspacoPersonagem(osso, refQuat, rx, ry, rz) {
+  if (!osso || !refQuat) return;
+  osso.quaternion.copy(refQuat);
+  if (rx === 0 && ry === 0 && rz === 0) return;
+
+  _eulerTemp.set(rx, ry, rz, "YXZ");
+  _qMundo.setFromEuler(_eulerTemp);
+
+  if (osso.parent) {
+    osso.parent.updateWorldMatrix(true, false);
+    osso.parent.getWorldQuaternion(_qPai);
+    _qLocal.copy(_qPai).invert().multiply(_qMundo).multiply(_qPai);
+    osso.quaternion.premultiply(_qLocal);
+  } else {
+    osso.quaternion.premultiply(_qMundo);
+  }
+}
+
+function normalizarNomeOsso(nomeBruto) {
+  const limpo = nomeBruto.replace(/^.*[\/:]/, "").replace(/^mixamorig/i, "");
+  const mapaArmature = {
+    "Abdomen": "Spine",
+    "Torso": "Spine1",
+    "Chest": "Spine2",
+    "Head_end": "HeadTop_End",
+    "Shoulder.L": "LeftShoulder",
+    "UpperArm.L": "LeftArm",
+    "LowerArm.L": "LeftForeArm",
+    "Wrist.L": "LeftHand",
+    "Shoulder.R": "RightShoulder",
+    "UpperArm.R": "RightArm",
+    "LowerArm.R": "RightForeArm",
+    "Wrist.R": "RightHand",
+    "UpperLeg.L": "LeftUpLeg",
+    "LowerLeg.L": "LeftLeg",
+    "Foot.L": "LeftFoot",
+    "Foot.L_end": "LeftToe_End",
+    "UpperLeg.R": "RightUpLeg",
+    "LowerLeg.R": "RightLeg",
+    "Foot.R": "RightFoot",
+    "Foot.R_end": "RightToe_End"
+  };
+  return mapaArmature[limpo] || limpo.replace(/\./g, "");
+}
+
+export function criarPersonagem({
+  tipo = "humano",
+  modeloUrl = "/assets/personagens/protagonista.glb",
+  corOlho = 0xff1e1e,
+  corRoupa = null,
+  comLanterna = false,
+  preservarMateriais = null,
+  alturaCustom = null,
+  scene = null
+} = {}) {
+  const ehCriatura = tipo === "criatura";
+  const ehMulher = tipo === "mulher";
+  const alturaAlvo = alturaCustom || (ehCriatura ? 2.35 : ehMulher ? 1.65 : 1.80);
+  const manterMatOriginais = preservarMateriais !== null ? preservarMateriais : (!ehCriatura && corRoupa === null);
+  const corPadrao = ehCriatura ? 0x05070c : ehMulher ? 0xdbe4ee : (corRoupa || 0x3b4859);
+
+  const raiz = new THREE.Group();
+  const suporteModelo = new THREE.Group();
+  // CharacterArmature ja olha para -Z; mantem alinhado sem inverter costas
+  suporteModelo.rotation.y = Math.PI;
+  raiz.add(suporteModelo);
+
+  const cabecaProxy = new THREE.Group();
+  cabecaProxy.position.y = alturaAlvo * 0.91;
+  raiz.add(cabecaProxy);
+
+  const bracoDProxy = { ombroPivo: new THREE.Group(), cotoveloPivo: new THREE.Group() };
+  raiz.add(bracoDProxy.ombroPivo);
+
+  let lanterna = null;
+  let alvoLanterna = null;
+  let grupoLanterna = null;
+
+  if (comLanterna) {
+    grupoLanterna = new THREE.Group();
+    lanterna = new THREE.SpotLight(0xe0f2fe, 80, 36, Math.PI / 4.8, 0.45, 1.0);
+    alvoLanterna = new THREE.Object3D();
+    if (scene) scene.add(alvoLanterna);
+    lanterna.target = alvoLanterna;
+    grupoLanterna.add(lanterna);
+    raiz.add(grupoLanterna);
+  }
+
+  let grupoOlhos = null;
+  if (ehCriatura) {
+    grupoOlhos = new THREE.Group();
+    const matOlho = new THREE.MeshBasicMaterial({ color: corOlho });
+    const olhoE = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.014, 0.022), matOlho);
+    olhoE.position.set(-0.042, 0, 0);
+    const olhoD = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.014, 0.022), matOlho);
+    olhoD.position.set(0.042, 0, 0);
+    grupoOlhos.add(olhoE, olhoD);
+    raiz.add(grupoOlhos);
+  }
+
+  const personagem = {
+    tipo,
+    ehCriatura,
+    ehMulher,
+    raiz,
+    suporteModelo,
+    cabeca: cabecaProxy,
+    ossos: {},
+    bindPose: {},
+    grupoLanterna,
+    grupoOlhos,
+    bracoD: bracoDProxy,
+    lanterna,
+    alvoLanterna,
+    comLanterna,
+    alturaAlvo,
+    baseY: 0,
+    baseX: 0,
+    baseZ: 0,
+    mixer: null,
+    acoes: {},
+    acaoAtivaNome: "",
+    pronto: null
+  };
+
+  const loader = new GLTFLoader();
+  personagem.pronto = new Promise((resolve) => {
+    loader.load(
+      modeloUrl,
+      (gltf) => {
+        const cenaModelo = gltf.scene;
+        const clipes = gltf.animations || [];
+
+        const matCustom = new THREE.MeshStandardMaterial({
+          color: corPadrao,
+          roughness: ehCriatura ? 0.92 : 0.72,
+          metalness: 0.08,
+          flatShading: true
+        });
+
+        cenaModelo.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+            obj.frustumCulled = false;
+            if (!manterMatOriginais || ehCriatura) {
+              obj.material = matCustom;
+            }
+          }
+          if (obj.isBone) {
+            const chave = normalizarNomeOsso(obj.name);
+            if (!personagem.ossos[chave]) {
+              personagem.ossos[chave] = obj;
+              personagem.bindPose[chave] = obj.quaternion.clone();
+            }
+          }
+        });
+
+        suporteModelo.add(cenaModelo);
+
+        // Registra as animacoes nativas CharacterArmature|*
+        if (!ehCriatura && clipes.length > 0) {
+          const mixer = new THREE.AnimationMixer(cenaModelo);
+          personagem.mixer = mixer;
+
+          const buscar = (nomeExato) => clipes.find((c) => c.name === nomeExato);
+          const acaoIdle = buscar("CharacterArmature|Idle_Neutral") || buscar("CharacterArmature|Idle") || clipes[0];
+          const acaoWalk = buscar("CharacterArmature|Walk") || clipes[0];
+          const acaoRun = buscar("CharacterArmature|Run") || acaoWalk;
+
+          if (acaoIdle) personagem.acoes.idle = mixer.clipAction(acaoIdle);
+          if (acaoWalk) personagem.acoes.walk = mixer.clipAction(acaoWalk);
+          if (acaoRun) personagem.acoes.run = mixer.clipAction(acaoRun);
+
+          Object.values(personagem.acoes).forEach((act) => {
+            act.setLoop(THREE.LoopRepeat, Infinity);
+          });
+        }
+
+        // Neutraliza o scale: 100.00 do CharacterArmature usando Box3 e ossos
+        suporteModelo.updateMatrixWorld(true);
+        const boxInicial = new THREE.Box3().setFromObject(cenaModelo);
+        const tamBox = boxInicial.getSize(new THREE.Vector3());
+
+        const posTopo = new THREE.Vector3();
+        const posPe = new THREE.Vector3();
+        const ossoTopo = personagem.ossos.HeadTop_End || personagem.ossos.Head;
+        const ossoPe = personagem.ossos.LeftToe_End || personagem.ossos.LeftFoot;
+
+        let altRef = tamBox.y || 1;
+        if (ossoTopo && ossoPe) {
+          ossoTopo.getWorldPosition(posTopo);
+          ossoPe.getWorldPosition(posPe);
+          const altOssos = Math.abs(posTopo.y - posPe.y);
+          altRef = Math.max(altOssos, tamBox.y || 0.1);
+        }
+
+        const escala = alturaAlvo / altRef;
+        if (ehCriatura) {
+          cenaModelo.scale.set(escala * 0.84, escala, escala * 0.84);
+        } else if (ehMulher) {
+          cenaModelo.scale.set(escala * 0.86, escala, escala * 0.86);
+        } else {
+          cenaModelo.scale.setScalar(escala);
+        }
+
+        suporteModelo.updateMatrixWorld(true);
+        const boxFinal = new THREE.Box3().setFromObject(cenaModelo);
+        const centroFinal = boxFinal.getCenter(new THREE.Vector3());
+
+        personagem.baseX = cenaModelo.position.x - centroFinal.x;
+        personagem.baseY = cenaModelo.position.y - boxFinal.min.y;
+        personagem.baseZ = cenaModelo.position.z - centroFinal.z;
+        cenaModelo.position.set(personagem.baseX, personagem.baseY, personagem.baseZ);
+
+        // Variacao mulher: cabelo escuro e saia acoplados
+        if (ehMulher) {
+          const invEscala = 1 / (escala * 100);
+          const matCabelo = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.88, flatShading: true });
+          const matSaia = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.82, flatShading: true });
+
+          if (personagem.ossos.Head) {
+            const cabelo = new THREE.Group();
+            cabelo.scale.setScalar(invEscala);
+            const topo = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), matCabelo);
+            topo.position.set(0, 0.12, -0.02);
+            const cauda = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.44, 8), matCabelo);
+            cauda.position.set(0, -0.05, -0.09);
+            cauda.rotation.x = 0.22;
+            cabelo.add(topo, cauda);
+            personagem.ossos.Head.add(cabelo);
+          }
+
+          if (personagem.ossos.Hips) {
+            const vestido = new THREE.Group();
+            vestido.scale.setScalar(invEscala);
+            const saia = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.23, 0.44, 10), matSaia);
+            saia.position.set(0, -0.10, 0);
+            vestido.add(saia);
+            personagem.ossos.Hips.add(vestido);
+          }
+        }
+
+        aplicarPosturaParada(personagem, 0);
+        resolve(personagem);
+      },
+      undefined,
+      () => resolve(personagem)
+    );
+  });
+
+  return personagem;
+}
+
+export function obterPosicaoCabecaMundo(p, destino = new THREE.Vector3()) {
+  p.raiz.updateMatrixWorld(true);
+  if (p.ossos.Head) {
+    p.ossos.Head.getWorldPosition(destino);
+    destino.y += 0.10;
+  } else {
+    p.raiz.getWorldPosition(destino);
+    destino.y += p.alturaAlvo * 0.90;
+  }
+  return destino;
+}
+
+export function aplicarExpressao(p) {
+  const o = p.ossos;
+  if (!o.Head || !p.bindPose.Head) return;
+  rotacionarOssoNoEspacoPersonagem(o.Head, p.bindPose.Head, p.cabeca.rotation.x, p.cabeca.rotation.y, 0);
+}
+
+const _posMao = new THREE.Vector3();
+const _posCabeca = new THREE.Vector3();
+
+function tocarAcao(p, nome, t, peso = 1.0) {
+  if (!p.mixer || !p.acoes[nome]) return false;
+  const act = p.acoes[nome];
+  if (p.acaoAtivaNome !== nome) {
+    Object.entries(p.acoes).forEach(([k, a]) => {
+      if (k !== nome) a.stop();
+    });
+    act.reset().play();
+    p.acaoAtivaNome = nome;
+  }
+  act.enabled = true;
+  act.setEffectiveWeight(peso);
+  p.mixer.setTime(t);
+  return true;
+}
+
+// Parado: usa CharacterArmature|Idle_Neutral com pernas firmes e sem andar no lugar
+export function aplicarPosturaParada(p, t) {
+  const o = p.ossos;
+  const b = p.bindPose;
+  const modelo = p.suporteModelo.children[0];
+  if (!o.Hips || !modelo) return;
+
+  modelo.position.set(p.baseX, p.baseY, p.baseZ);
+
+  if (!tocarAcao(p, "idle", t, 1.0)) {
+    Object.entries(b).forEach(([nome, quat]) => {
+      if (o[nome]) o[nome].quaternion.copy(quat);
+    });
+  }
+
+  if (o.Head && b.Head) {
+    rotacionarOssoNoEspacoPersonagem(o.Head, o.Head.quaternion.clone(), p.cabeca.rotation.x, -p.cabeca.rotation.y, 0);
+  }
+
+  p.raiz.updateMatrixWorld(true);
+  atualizarAcessorio(p);
+}
+
+// Mulher agachada chorando na beira da cerca -> levantando devagar sem apoiar as maos
+export function animarFiguraAgachada(p, t, progressoLevantar = 0) {
+  const o = p.ossos;
+  const b = p.bindPose;
+  const modelo = p.suporteModelo.children[0];
+  if (!o.Hips || !modelo) return;
+
+  if (p.mixer && p.acaoAtivaNome) {
+    Object.values(p.acoes).forEach((a) => a.stop());
+    p.acaoAtivaNome = "";
+  }
+
+  const u = Math.max(0, Math.min(1, progressoLevantar));
+  const agachado = 1 - u;
+  const choro = agachado * Math.sin(t * 14) * 0.05;
+
+  Object.entries(b).forEach(([nome, quat]) => {
+    if (o[nome]) o[nome].quaternion.copy(quat);
+  });
+
+  modelo.position.set(p.baseX, p.baseY - agachado * 0.56, p.baseZ);
+
+  if (o.LeftUpLeg && b.LeftUpLeg) rotacionarOssoNoEspacoPersonagem(o.LeftUpLeg, b.LeftUpLeg, agachado * 1.45, -agachado * 0.12, 0);
+  if (o.RightUpLeg && b.RightUpLeg) rotacionarOssoNoEspacoPersonagem(o.RightUpLeg, b.RightUpLeg, agachado * 1.45, agachado * 0.12, 0);
+  if (o.LeftLeg && b.LeftLeg) rotacionarOssoNoEspacoPersonagem(o.LeftLeg, b.LeftLeg, -agachado * 2.10, 0, 0);
+  if (o.RightLeg && b.RightLeg) rotacionarOssoNoEspacoPersonagem(o.RightLeg, b.RightLeg, -agachado * 2.10, 0, 0);
+
+  if (o.Spine && b.Spine) rotacionarOssoNoEspacoPersonagem(o.Spine, b.Spine, agachado * 0.35 + choro, 0, 0);
+  if (o.Spine1 && b.Spine1) rotacionarOssoNoEspacoPersonagem(o.Spine1, b.Spine1, agachado * 0.32 + choro, 0, 0);
+
+  if (agachado > 0.02) {
+    if (o.LeftArm && b.LeftArm) rotacionarOssoNoEspacoPersonagem(o.LeftArm, b.LeftArm, agachado * 1.15, agachado * 0.25, -1.35 + agachado * 0.70);
+    if (o.RightArm && b.RightArm) rotacionarOssoNoEspacoPersonagem(o.RightArm, b.RightArm, agachado * 1.15, -agachado * 0.25, 1.35 - agachado * 0.70);
+    if (o.LeftForeArm && b.LeftForeArm) rotacionarOssoNoEspacoPersonagem(o.LeftForeArm, b.LeftForeArm, agachado * 1.55, 0, 0);
+    if (o.RightForeArm && b.RightForeArm) rotacionarOssoNoEspacoPersonagem(o.RightForeArm, b.RightForeArm, agachado * 1.55, 0, 0);
+  }
+
+  if (o.Head && b.Head) {
+    rotacionarOssoNoEspacoPersonagem(
+      o.Head,
+      b.Head,
+      agachado * 0.42 + p.cabeca.rotation.x,
+      p.cabeca.rotation.y,
+      u * 0.06
+    );
+  }
+
+  p.raiz.updateMatrixWorld(true);
+}
+
+export function animarPilotoMoto(p, t) {
+  const o = p.ossos;
+  const b = p.bindPose;
+  const modelo = p.suporteModelo.children[0];
+  if (!o.Hips || !modelo) return;
+
+  if (p.mixer && p.acaoAtivaNome) {
+    Object.values(p.acoes).forEach((a) => a.stop());
+    p.acaoAtivaNome = "";
+  }
+
+  Object.entries(b).forEach(([nome, quat]) => {
+    if (o[nome]) o[nome].quaternion.copy(quat);
+  });
+
+  modelo.position.set(p.baseX, p.baseY - 0.34, p.baseZ);
+
+  const vib = Math.sin(t * 42) * 0.007;
+  if (o.Spine && b.Spine) rotacionarOssoNoEspacoPersonagem(o.Spine, b.Spine, 0.20 + vib, 0, 0);
+  if (o.LeftUpLeg && b.LeftUpLeg) rotacionarOssoNoEspacoPersonagem(o.LeftUpLeg, b.LeftUpLeg, 0.82, -0.22, -0.18);
+  if (o.RightUpLeg && b.RightUpLeg) rotacionarOssoNoEspacoPersonagem(o.RightUpLeg, b.RightUpLeg, 0.82, 0.22, 0.18);
+  if (o.LeftLeg && b.LeftLeg) rotacionarOssoNoEspacoPersonagem(o.LeftLeg, b.LeftLeg, -1.20, 0, 0);
+  if (o.RightLeg && b.RightLeg) rotacionarOssoNoEspacoPersonagem(o.RightLeg, b.RightLeg, -1.20, 0, 0);
+
+  // Bracos e cotovelos projetados para frente segurando firme o guidao da moto
+  if (o.LeftArm && b.LeftArm) rotacionarOssoNoEspacoPersonagem(o.LeftArm, b.LeftArm, 0.95 + vib, 0.15, -0.55);
+  if (o.RightArm && b.RightArm) rotacionarOssoNoEspacoPersonagem(o.RightArm, b.RightArm, 0.95 + vib, -0.15, 0.55);
+  if (o.LeftForeArm && b.LeftForeArm) rotacionarOssoNoEspacoPersonagem(o.LeftForeArm, b.LeftForeArm, 0.78, 0.10, 0);
+  if (o.RightForeArm && b.RightForeArm) rotacionarOssoNoEspacoPersonagem(o.RightForeArm, b.RightForeArm, 0.78, -0.10, 0);
+
+  if (o.Head && b.Head) rotacionarOssoNoEspacoPersonagem(o.Head, b.Head, p.cabeca.rotation.x - 0.12, -p.cabeca.rotation.y, 0);
+
+  p.raiz.updateMatrixWorld(true);
+}
+
+function atualizarAcessorio(p) {
+  const o = p.ossos;
+  if (p.comLanterna && p.grupoLanterna && o.RightHand) {
+    o.RightHand.getWorldPosition(_posMao);
+    p.raiz.worldToLocal(_posMao);
+    p.grupoLanterna.position.copy(_posMao);
+    if (p.alvoLanterna) {
+      p.grupoLanterna.lookAt(p.alvoLanterna.position);
+    }
+  }
+  if (p.ehCriatura && p.grupoOlhos && o.Head) {
+    o.Head.getWorldPosition(_posCabeca);
+    p.raiz.worldToLocal(_posCabeca);
+    p.grupoOlhos.position.set(_posCabeca.x, _posCabeca.y + 0.10, _posCabeca.z - 0.12);
+  }
+}
+
+export function animarCaminhada(p, t, andando = true, freq = 6.5, pesoSuave = 1.0) {
+  const o = p.ossos;
+  const modelo = p.suporteModelo.children[0];
+  if (!o.Hips) return 0;
+
+  if (!andando || pesoSuave <= 0.02) {
+    aplicarPosturaParada(p, t);
+    return 0;
+  }
+
+  if (modelo) {
+    modelo.position.set(p.baseX, p.baseY, p.baseZ);
+  }
+
+  const nomeAcao = freq >= 9.5 ? "run" : "walk";
+  const vel = nomeAcao === "run" ? 1.35 : 1.05;
+  tocarAcao(p, nomeAcao, t * vel, pesoSuave);
+
+  if (o.Head) {
+    rotacionarOssoNoEspacoPersonagem(o.Head, o.Head.quaternion.clone(), p.cabeca.rotation.x, -p.cabeca.rotation.y, 0);
+  }
+
+  p.raiz.updateMatrixWorld(true);
+  atualizarAcessorio(p);
+  return 0;
+}
+=== engine\testar_modelo.html ===
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Inspetor de Modelo GLB</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #090d16; color: #f8fafc; font-family: "Courier New", monospace; overflow: hidden; }
+    #painel {
+      position: fixed; top: 14px; left: 14px; z-index: 10;
+      background: rgba(15, 23, 42, 0.94); border: 1px solid #334155;
+      border-radius: 8px; padding: 12px 14px; width: 320px; font-size: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    select, button {
+      background: #1e293b; color: #f8fafc; border: 1px solid #475569;
+      border-radius: 4px; padding: 6px 8px; font-family: inherit; font-size: 12px; cursor: pointer;
+    }
+    button.ativo { background: #0284c7; border-color: #38bdf8; }
+    #info { color: #94a3b8; line-height: 1.45; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/addons/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="painel">
+    <strong>INSPETOR DE MODELO .GLB</strong>
+    <div id="info">Carregando modelo...</div>
+    <label>Animação embutida:</label>
+    <select id="select-anim"><option value="-1">Nenhuma (Pose estática)</option></select>
+    <button id="btn-girar">Girar 180° (Testar frente)</button>
+    <button id="btn-terror">Clima Noturno / Lanterna: OFF</button>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x111827);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(1.6, 1.5, 3.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0.9, 0);
+    controls.update();
+
+    // Grade de referencia (1 quadrado = 1 metro; altura humana padrao ~ 1.8m)
+    const grid = new THREE.GridHelper(6, 6, 0x38bdf8, 0x1e293b);
+    scene.add(grid);
+
+    const luzEstudio = new THREE.HemisphereLight(0xffffff, 0x334155, 1.8);
+    const luzDir = new THREE.DirectionalLight(0xffffff, 1.4);
+    luzDir.position.set(3, 5, 4);
+    luzDir.castShadow = true;
+    const luzLanterna = new THREE.SpotLight(0xe0f2fe, 45, 15, Math.PI / 5, 0.45);
+    luzLanterna.position.set(0.6, 1.4, -2.5);
+    luzLanterna.visible = false;
+    scene.add(luzEstudio, luzDir, luzLanterna);
+
+    const params = new URLSearchParams(window.location.search);
+    const arquivo = params.get("modelo") || "protagonista.glb";
+    const info = document.getElementById("info");
+    const selectAnim = document.getElementById("select-anim");
+
+    let modeloRaiz = null;
+    let mixer = null;
+    let acaoAtual = null;
+    let clipes = [];
+
+    const loader = new GLTFLoader();
+    loader.load(
+      `/assets/personagens/${arquivo}`,
+      (gltf) => {
+        modeloRaiz = gltf.scene;
+
+        // Normaliza altura para 1.80m e apoia os pes em y = 0
+        const box = new THREE.Box3().setFromObject(modeloRaiz);
+        const tamanho = box.getSize(new THREE.Vector3());
+        const escala = 1.80 / (tamanho.y || 1);
+        modeloRaiz.scale.setScalar(escala);
+
+        const boxAjustada = new THREE.Box3().setFromObject(modeloRaiz);
+        const centro = boxAjustada.getCenter(new THREE.Vector3());
+        modeloRaiz.position.set(-centro.x, -boxAjustada.min.y, -centro.z);
+
+        let triangulos = 0;
+        modeloRaiz.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+            if (obj.geometry) {
+              const idx = obj.geometry.index;
+              triangulos += idx ? idx.count / 3 : obj.geometry.attributes.position.count / 3;
+            }
+          }
+        });
+
+        scene.add(modeloRaiz);
+
+        clipes = gltf.animations || [];
+        info.innerHTML = `Arquivo: <b>${arquivo}</b><br>Triângulos: <b>${Math.round(triangulos)}</b><br>Animações: <b>${clipes.length}</b>`;
+
+        if (clipes.length > 0) {
+          mixer = new THREE.AnimationMixer(modeloRaiz);
+          clipes.forEach((clip, i) => {
+            const opt = document.createElement("option");
+            opt.value = String(i);
+            opt.textContent = `${clip.name || "Anim_" + i} (${clip.duration.toFixed(1)}s)`;
+            selectAnim.appendChild(opt);
+          });
+          selectAnim.value = "0";
+          acaoAtual = mixer.clipAction(clipes[0]);
+          acaoAtual.play();
+        }
+      },
+      undefined,
+      (err) => {
+        info.innerHTML = `<span style="color:#f87171">Não encontrei <b>assets/personagens/${arquivo}</b>.<br>Mova o arquivo para essa pasta e recarregue.</span>`;
+        console.error(err);
+      }
+    );
+
+    selectAnim.addEventListener("change", () => {
+      if (!mixer) return;
+      if (acaoAtual) acaoAtual.stop();
+      const idx = parseInt(selectAnim.value, 10);
+      if (idx >= 0 && clipes[idx]) {
+        acaoAtual = mixer.clipAction(clipes[idx]);
+        acaoAtual.play();
+      }
+    });
+
+    document.getElementById("btn-girar").addEventListener("click", () => {
+      if (modeloRaiz) modeloRaiz.rotation.y += Math.PI;
+    });
+
+    let modoTerror = false;
+    document.getElementById("btn-terror").addEventListener("click", (e) => {
+      modoTerror = !modoTerror;
+      e.target.textContent = modoTerror ? "Clima Noturno / Lanterna: ON" : "Clima Noturno / Lanterna: OFF";
+      e.target.classList.toggle("ativo", modoTerror);
+      luzEstudio.intensity = modoTerror ? 0.35 : 1.8;
+      luzDir.intensity = modoTerror ? 0.25 : 1.4;
+      luzLanterna.visible = modoTerror;
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    function loop() {
+      const dt = clock.getDelta();
+      if (mixer) mixer.update(dt);
+      renderer.render(scene, camera);
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
+=== package.json ===
+{
+  "name": "github-3d",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "preview": "node scripts/preview.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "puppeteer": "^25.19.0",
+    "three": "^0.187.0"
+  }
+}
+
+=== roteiros\acude_pt1.json ===
+{
+  "titulo": "O Paredao do Acude - Parte 1",
+  "cenario": "paredao_acude",
+  "estilo": "vhs",
+  "voz": "pt-BR-AntonioNeural",
+  "rate": "+4%",
+  "duracaoTotal": 35.5,
+  "cenas": [
+    {
+      "inicio": 0.0,
+      "fim": 2.6,
+      "camera": "aerea",
+      "placa": "PAREDAO DO ACUDE - 02:00",
+      "legenda": "SE PASSAR PELO PAREDAO DO ACUDE DEPOIS DAS DUAS DA MANHA",
+      "destaques": ["PAREDAO DO ACUDE", "DUAS DA MANHA"]
+    },
+    {
+      "inicio": 2.6,
+      "fim": 5.0,
+      "camera": "pov_maos",
+      "legenda": "E VIR ALGUEM AGACHADO CHORANDO NA BEIRA DA CERCA",
+      "destaques": ["AGACHADO CHORANDO"]
+    },
+    {
+      "inicio": 5.0,
+      "fim": 7.0,
+      "camera": "close",
+      "legenda": "NAO FREIE A MOTO. EU FREEI.",
+      "destaques": ["NAO FREIE A MOTO", "EU FREEI"]
+    },
+    {
+      "inicio": 7.0,
+      "fim": 9.6,
+      "camera": "aerea",
+      "legenda": "PEGUEI O ATALHO DE PICARRA VOLTANDO DO TURNO NA OFICINA",
+      "destaques": ["ATALHO DE PICARRA", "OFICINA"]
+    },
+    {
+      "inicio": 9.6,
+      "fim": 12.0,
+      "camera": "pov_maos",
+      "legenda": "OS GRILOS PARARAM E O AR ESFRIOU PERTO DA AGUA PARADA",
+      "destaques": ["GRILOS PARARAM", "AGUA PARADA"]
+    },
+    {
+      "inicio": 12.0,
+      "fim": 14.6,
+      "camera": "plano_medio",
+      "legenda": "O FAROL AMARELO ILUMINOU UMA FIGURA MAGRA ENCOLHIDA NO CHAO",
+      "destaques": ["FAROL AMARELO", "FIGURA MAGRA"]
+    },
+    {
+      "inicio": 14.6,
+      "fim": 17.0,
+      "camera": "plano_medio",
+      "legenda": "ABRACANDO OS JOELHOS COM AS MAOS COBRINDO O ROSTO",
+      "destaques": ["COBRINDO O ROSTO"]
+    },
+    {
+      "inicio": 17.0,
+      "fim": 19.0,
+      "camera": "close",
+      "legenda": "ACHEI QUE FOSSE ACIDENTE OU ALGUEM PASSANDO MAL",
+      "destaques": ["ACIDENTE", "PASSANDO MAL"]
+    },
+    {
+      "inicio": 19.0,
+      "fim": 21.0,
+      "camera": "plano_medio",
+      "legenda": "PAREI A MOTO A QUATRO METROS COM O MOTOR LIGADO",
+      "destaques": ["QUATRO METROS", "MOTOR LIGADO"]
+    },
+    {
+      "inicio": 21.0,
+      "fim": 24.5,
+      "camera": "plano_medio",
+      "legenda": "E DEI DOIS PASSOS NA POEIRA CHAMANDO POR AJUDA",
+      "destaques": ["DOIS PASSOS", "POEIRA"]
+    },
+    {
+      "inicio": 24.5,
+      "fim": 26.8,
+      "camera": "close",
+      "legenda": "NAQUELE SEGUNDO, O CHORO CORTOU SECO",
+      "destaques": ["CORTOU SECO"]
+    },
+    {
+      "inicio": 26.8,
+      "fim": 29.2,
+      "camera": "plano_medio",
+      "legenda": "COMO QUEM ARRANCA UM RADIO DA TOMADA",
+      "destaques": ["RADIO DA TOMADA"]
+    },
+    {
+      "inicio": 29.2,
+      "fim": 31.8,
+      "camera": "plano_medio",
+      "legenda": "LEVANTOU DEVAGAR DEMAIS, SEM APOIAR AS MAOS NA TERRA",
+      "destaques": ["SEM APOIAR AS MAOS"]
+    },
+    {
+      "inicio": 31.8,
+      "fim": 33.6,
+      "camera": "plano_medio",
+      "legenda": "ABAIXOU OS BRACOS MOLES AO LADO DO CORPO",
+      "destaques": ["BRACOS MOLES"]
+    },
+    {
+      "inicio": 33.6,
+      "fim": 35.5,
+      "camera": "close_mulher",
+      "legenda": "E VIROU A CABECA DIRETO PARA A LUZ DO FAROL",
+      "destaques": ["LUZ DO FAROL"]
+    }
+  ]
+}
+=== roteiros\ep01.json ===
+{
+  "titulo": "Entrega de Madrugada no Sertao",
+  "cenario": "estrada_sertao",
+  "estilo": "vhs",
+  "voz": "pt-BR-AntonioNeural",
+  "rate": "+2%",
+  "duracaoTotal": 19.5,
+  "cenas": [
+    {
+      "inicio": 0,
+      "fim": 4,
+      "camera": "vista_aerea",
+      "expressao": "neutro",
+      "placa": "02:14 - ROTA DE ENTREGA",
+      "legenda": "O PEDIDO CAIU AS DUAS DA MANHA PARA UM SITIO NO SERTAO",
+      "destaques": ["DUAS DA MANHA", "SERTAO"]
+    },
+    {
+      "inicio": 4,
+      "fim": 8.5,
+      "camera": "corpo_inteiro",
+      "expressao": "tenso",
+      "legenda": "A MOTO ATOLOU E SEGUI A PE COM A BAG NAS COSTAS",
+      "destaques": ["A PE", "BAG NAS COSTAS"]
+    },
+    {
+      "inicio": 8.5,
+      "fim": 12.5,
+      "camera": "angulo_baixo_vulto",
+      "andando": false,
+      "expressao": "assustado",
+      "legenda": "TINHA ALGO PARADO ENTRE OS MANDACARUS",
+      "destaques": ["ALGO PARADO", "MANDACARUS"]
+    },
+    {
+      "inicio": 12.5,
+      "fim": 16,
+      "camera": "dolly_zoom",
+      "andando": false,
+      "expressao": "assustado",
+      "legenda": "AQUELES OLHOS VERMELHOS ACOMPANHAVAM CADA PASSO",
+      "destaques": ["OLHOS VERMELHOS"]
+    },
+    {
+      "inicio": 16,
+      "fim": 19.5,
+      "camera": "close_cabana",
+      "expressao": "tenso",
+      "legenda": "E A CASA DA ENTREGA ESTAVA COM A LUZ VERMELHA ACESA",
+      "destaques": ["LUZ VERMELHA ACESA"]
+    }
+  ]
+}
+=== roteiros\ep02.json ===
+{
+  "titulo": "A Luz no Fim da Estrada",
+  "voz": "pt-BR-AntonioNeural",
+  "rate": "+16%",
+  "estilo": "vhs",
+  "passos": {
+    "ativo": true,
+    "frequencia": 6.5,
+    "volume": 0.42
+  },
+  "fps": 30,
+  "blocos": [
+    {
+      "fala": "Às duas da manhã, a estrada sumia na névoa.",
+      "destaques": ["DUAS", "NÉVOA"],
+      "cenario": "estrada_sertao",
+      "camera": "aerea",
+      "ator": "protagonista",
+      "rival": "vulto",
+      "acao": "caminhando",
+      "acao_rival": "parado",
+      "expressao": "tenso",
+      "expressao_rival": "sombrio",
+      "prop": "lanterna"
+    },
+    {
+      "fala": "Uma janela vermelha acendeu sozinha no meio do mato.",
+      "destaques": ["VERMELHA", "MATO"],
+      "cenario": "estrada_sertao",
+      "camera": "plano_medio",
+      "ator": "protagonista",
+      "rival": "vulto",
+      "acao": "parado",
+      "acao_rival": "observando",
+      "expressao": "tenso",
+      "expressao_rival": "sombrio",
+      "prop": "lanterna"
+    },
+    {
+      "fala": "Eu não devia ter entrado naquela cabana.",
+      "destaques": ["NÃO DEVIA", "CABANA"],
+      "cenario": "interior_cabana",
+      "camera": "close",
+      "ator": "protagonista",
+      "personagem_fala": true,
+      "acao": "parado",
+      "expressao": "assustado",
+      "prop": "lanterna"
+    },
+    {
+      "fala": "O rádio chiou e um vulto surgiu no corredor.",
+      "destaques": ["CHIOU", "VULTO"],
+      "cenario": "interior_cabana",
+      "camera": "close_rival",
+      "ator": "protagonista",
+      "rival": "vulto",
+      "acao": "parado",
+      "acao_rival": "parado",
+      "expressao": "assustado",
+      "expressao_rival": "sombrio"
+    },
+    {
+      "fala": "A porta bateu atrás de mim no escuro.",
+      "destaques": ["BATEU", "ESCURO"],
+      "cenario": "interior_cabana",
+      "camera": "pov_primeira_pessoa",
+      "ator": "protagonista",
+      "personagem_fala": true,
+      "acao": "parado",
+      "expressao": "assustado",
+      "prop": "lanterna"
+    },
+    {
+      "fala": "Quando olhei para trás, ele corria na minha direção.",
+      "destaques": ["CORRIA", "DIREÇÃO"],
+      "cenario": "estrada_sertao",
+      "camera": "tracking_lateral",
+      "ator": "protagonista",
+      "rival": "vulto",
+      "escala_rival": 1.35,
+      "acao": "correndo",
+      "acao_rival": "atacando",
+      "placa": "02:17 • SEM SAÍDA",
+      "expressao": "assustado",
+      "expressao_rival": "sombrio",
+      "prop": "lanterna"
+    },
+    {
+      "fala": "A lanterna piscou uma vez e apagou de vez.",
+      "destaques": ["PISCOU", "APAGOU"],
+      "cenario": "interior_cabana",
+      "camera": "close",
+      "ator": "protagonista",
+      "personagem_fala": true,
+      "acao": "parado",
+      "expressao": "assustado"
+    },
+    {
+      "fala": "Comenta aqui se você teria coragem de abrir.",
+      "destaques": ["COMENTA", "CORAGEM"],
+      "cenario": "interior_cabana",
+      "camera": "plano_medio",
+      "ator": "protagonista",
+      "rival": "vulto",
+      "acao": "parado",
+      "acao_rival": "observando",
+      "expressao": "tenso",
+      "expressao_rival": "sombrio"
+    }
+  ]
+}
+=== scripts\gerar-folha.js ===
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import puppeteer from "puppeteer";
+
+const episodio = process.argv[2] || "acude_pt1";
+const raiz = process.cwd();
+const caminhoRoteiro = path.join(raiz, "roteiros", `${episodio}.json`);
+
+if (!fs.existsSync(caminhoRoteiro)) {
+  throw new Error(`Roteiro nao encontrado: ${caminhoRoteiro}`);
+}
+
+const roteiro = JSON.parse(fs.readFileSync(caminhoRoteiro, "utf8"));
+const tmpDir = path.join(raiz, "out", `tmp_folha_${episodio}`);
+fs.mkdirSync(tmpDir, { recursive: true });
+
+const mimeTypes = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".css": "text/css; charset=utf-8"
+};
+
+const server = http.createServer((req, res) => {
+  const urlLimpa = (req.url || "/").split("?")[0];
+  const filePath = path.join(raiz, urlLimpa === "/" ? "engine/palco.html" : urlLimpa);
+  if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    res.writeHead(404);
+    res.end("Not found");
+    return;
+  }
+  const ext = path.extname(filePath);
+  res.writeHead(200, { "Content-Type": mimeTypes[ext] || "application/octet-stream" });
+  fs.createReadStream(filePath).pipe(res);
+});
+
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const { port } = server.address();
+
+const browser = await puppeteer.launch({
+  headless: "new",
+  args: [
+    "--no-sandbox",
+    "--disable-setuid-sandbox",
+    "--disable-dev-shm-usage",
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--enable-webgl",
+    "--ignore-gpu-blocklist"
+  ]
+});
+
+try {
+  const page = await browser.newPage();
+  await page.setViewport({ width: 540, height: 960, deviceScaleFactor: 1 });
+  await page.goto(`http://127.0.0.1:${port}/engine/palco.html`, { waitUntil: "networkidle0" });
+  await page.waitForFunction(() => window.motorPronto === true);
+  await page.evaluate((dados) => window.carregarRoteiro(dados), roteiro);
+
+  let indice = 1;
+  for (const cena of roteiro.cenas) {
+    const dur = cena.fim - cena.inicio;
+    const pontos = [
+      cena.inicio + dur * 0.15,
+      cena.inicio + dur * 0.5,
+      cena.inicio + dur * 0.85
+    ];
+
+    for (const tempo of pontos) {
+      await page.evaluate((t) => window.renderizarInstante(t), tempo);
+      const nomeFrame = `frame_${String(indice).padStart(3, "0")}.png`;
+      await page.screenshot({ path: path.join(tmpDir, nomeFrame) });
+      indice++;
+    }
+  }
+
+  const saidaFolha = path.join(raiz, "out", `${episodio}-folha.png`);
+  execFileSync("ffmpeg", [
+    "-y",
+    "-i", path.join(tmpDir, "frame_%03d.png"),
+    "-vf", `tile=3x${roteiro.cenas.length}`,
+    saidaFolha
+  ], { stdio: "inherit" });
+
+  console.log(`Folha de contato gerada com sucesso: ${saidaFolha}`);
+} finally {
+  await browser.close();
+  server.close();
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+}
+=== scripts\gerar-sfx-base.js ===
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+
+export function garantirSonsBase(raiz = process.cwd()) {
+  const dirAudio = path.join(raiz, "audio");
+  const dirSfx = path.join(dirAudio, "sfx");
+  fs.mkdirSync(dirSfx, { recursive: true });
+
+  const sons = [
+    {
+      arquivo: path.join(dirAudio, "trilha.mp3"),
+      args: [
+        "-y",
+        "-f", "lavfi", "-i", "anoisesrc=color=brown:amplitude=0.18:d=30,lowpass=f=140",
+        "-f", "lavfi", "-i", "sine=frequency=52:duration=30",
+        "-f", "lavfi", "-i", "sine=frequency=55.5:duration=30",
+        "-filter_complex", "[0:a]volume=0.9[vento];[1:a]volume=0.22[sub1];[2:a]volume=0.18[sub2];[vento][sub1][sub2]amix=inputs=3:normalize=0,lowpass=f=180,afade=t=in:st=0:d=2",
+        "-c:a", "libmp3lame", "-q:a", "4"
+      ]
+    },
+    {
+      arquivo: path.join(dirSfx, "estatica_vhs.wav"),
+      args: [
+        "-y",
+        "-f", "lavfi", "-i", "anoisesrc=color=white:amplitude=0.35:d=0.6",
+        "-af", "bandpass=f=2200:width_type=h:w=1800,afade=t=in:st=0:d=0.05,afade=t=out:st=0.35:d=0.25"
+      ]
+    },
+    {
+      arquivo: path.join(dirSfx, "galho_quebrando.wav"),
+      args: [
+        "-y",
+        "-f", "lavfi", "-i", "anoisesrc=color=white:amplitude=0.85:d=0.35",
+        "-af", "highpass=f=900,lowpass=f=4500,afade=t=out:st=0.04:d=0.31"
+      ]
+    },
+    {
+      arquivo: path.join(dirSfx, "batida_grave.wav"),
+      args: [
+        "-y",
+        "-f", "lavfi", "-i", "sine=frequency=95:duration=1.8",
+        "-f", "lavfi", "-i", "anoisesrc=color=brown:amplitude=0.55:d=1.8",
+        "-filter_complex", "[0:a]asetrate=44100*0.55,aresample=44100,afade=t=out:st=0.2:d=1.6[boom];[1:a]lowpass=f=220,afade=t=out:st=0.1:d=1.5[impact];[boom][impact]amix=inputs=2:normalize=0"
+      ]
+    },
+    {
+      arquivo: path.join(dirSfx, "passo_terra_1.wav"),
+      args: [
+        "-y",
+        "-f", "lavfi", "-i", "anoisesrc=color=brown:amplitude=0.75:d=0.18",
+        "-f", "lavfi", "-i", "sine=frequency=90:duration=0.12",
+        "-filter_complex", "[0:a]bandpass=f=680:width_type=h:w=850,afade=t=in:st=0:d=0.015,afade=t=out:st=0.03:d=0.15[terra];[1:a]asetrate=44100*0.7,aresample=44100,volume=0.5,afade=t=out:st=0.02:d=0.10[peso];[terra][peso]amix=inputs=2:normalize=0"
+      ]
+    },
+    {
+      arquivo: path.join(dirSfx, "passo_terra_2.wav"),
+      args: [
+        "-y",
+        "-f", "lavfi", "-i", "anoisesrc=color=brown:amplitude=0.72:d=0.17",
+        "-f", "lavfi", "-i", "sine=frequency=98:duration=0.12",
+        "-filter_complex", "[0:a]bandpass=f=820:width_type=h:w=900,afade=t=in:st=0:d=0.015,afade=t=out:st=0.03:d=0.14[terra];[1:a]asetrate=44100*0.75,aresample=44100,volume=0.45,afade=t=out:st=0.02:d=0.10[peso];[terra][peso]amix=inputs=2:normalize=0"
+      ]
+    }
+  ];
+
+  for (const item of sons) {
+    if (!fs.existsSync(item.arquivo)) {
+      console.log(`Gerando audio base: ${path.basename(item.arquivo)}...`);
+      execFileSync("ffmpeg", [...item.args, item.arquivo], { stdio: "ignore" });
+    }
+  }
+}
+
+if (process.argv[1] && process.argv[1].endsWith("gerar-sfx-base.js")) {
+  try {
+    garantirSonsBase();
+    console.log("Sons base (incluindo passos na terra) prontos em audio/sfx/!");
+  } catch (err) {
+    console.log("FFmpeg local nao encontrado no PATH — os sons serao gerados automaticamente no GitHub Actions.");
+  }
+}
+=== scripts\preview.js ===
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { exec } from "node:child_process";
+
+const PORT = 3000;
+const ROOT = process.cwd();
+const EP = process.argv[2] || "ep01";
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".wav": "audio/wav",
+  ".mp3": "audio/mpeg",
+  ".png": "image/png"
+};
+
+const server = http.createServer((req, res) => {
+  const urlLimpa = (req.url || "/").split("?")[0];
+  let rel = urlLimpa === "/" ? "/engine/palco.html" : urlLimpa;
+  const filePath = path.join(ROOT, rel);
+
+  if (!filePath.startsWith(ROOT) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    res.writeHead(404);
+    res.end("Not found");
+    return;
+  }
+
+  const ext = path.extname(filePath).toLowerCase();
+  res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
+  fs.createReadStream(filePath).pipe(res);
+});
+
+server.listen(PORT, () => {
+  const url = `http://localhost:${PORT}/?ep=${EP}`;
+  console.log(`Preview rodando em: ${url}`);
+  const cmd = process.platform === "win32" ? `start "" "${url}"` : `xdg-open "${url}"`;
+  exec(cmd);
+});
+=== scripts\renderizar.js ===
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import puppeteer from "puppeteer";
+import { garantirSonsBase } from "./gerar-sfx-base.js";
+
+const episodio = process.argv[2] || "ep01";
+const raiz = process.cwd();
+const caminhoRoteiro = path.join(raiz, "roteiros", `${episodio}.json`);
+
+if (!fs.existsSync(caminhoRoteiro)) {
+  throw new Error(`Roteiro nao encontrado: ${caminhoRoteiro}`);
+}
+
+garantirSonsBase(raiz);
+
+const roteiro = JSON.parse(fs.readFileSync(caminhoRoteiro, "utf8"));
+const fps = roteiro.fps || 30;
+
+let duracaoTotal = roteiro.duracaoTotal || 12;
+const caminhoTimestamps = path.join(raiz, "audio", `${episodio}.timestamps.json`);
+if (fs.existsSync(caminhoTimestamps)) {
+  const ts = JSON.parse(fs.readFileSync(caminhoTimestamps, "utf8"));
+  if (Array.isArray(ts) && ts.length > 0) {
+    const ultimoFim = ts[ts.length - 1].end || ts[ts.length - 1].fim;
+    if (ultimoFim && ultimoFim > duracaoTotal) {
+      duracaoTotal = Math.ceil(ultimoFim + 0.8);
+    }
+  }
+}
+
+const totalFrames = Math.ceil(duracaoTotal * fps);
+const tmpDir = path.join(raiz, "out", `tmp_render_${episodio}`);
+fs.mkdirSync(tmpDir, { recursive: true });
+
+const mimeTypes = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".css": "text/css; charset=utf-8"
+};
+
+const server = http.createServer((req, res) => {
+  const urlLimpa = (req.url || "/").split("?")[0];
+  const filePath = path.join(raiz, urlLimpa === "/" ? "engine/palco.html" : urlLimpa);
+  if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    res.writeHead(404);
+    res.end("Not found");
+    return;
+  }
+  const ext = path.extname(filePath);
+  res.writeHead(200, { "Content-Type": mimeTypes[ext] || "application/octet-stream" });
+  fs.createReadStream(filePath).pipe(res);
+});
+
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const { port } = server.address();
+
+const browser = await puppeteer.launch({
+  headless: "new",
+  args: [
+    "--no-sandbox",
+    "--disable-setuid-sandbox",
+    "--disable-dev-shm-usage",
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--enable-webgl",
+    "--ignore-gpu-blocklist"
+  ]
+});
+
+try {
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
+  await page.goto(`http://127.0.0.1:${port}/engine/palco.html`, { waitUntil: "networkidle0" });
+  await page.waitForFunction(() => window.motorPronto === true);
+  await page.evaluate((dados) => window.carregarRoteiro(dados), { ...roteiro, duracaoTotal });
+
+  for (let f = 0; f < totalFrames; f++) {
+    const tempo = f / fps;
+    await page.evaluate((t) => window.renderizarInstante(t), tempo);
+    const nomeFrame = `frame_${String(f).padStart(5, "0")}.png`;
+    await page.screenshot({ path: path.join(tmpDir, nomeFrame) });
+  }
+
+  const saidaMp4 = path.join(raiz, "out", `${episodio}.mp4`);
+  const argsFfmpeg = [
+    "-y",
+    "-framerate", String(fps),
+    "-i", path.join(tmpDir, "frame_%05d.png")
+  ];
+
+  const filtros = [];
+  const canaisMix = [];
+  let inputIdx = 1;
+
+  const audioMp3 = path.join(raiz, "audio", `${episodio}.mp3`);
+  const audioWav = path.join(raiz, "audio", `${episodio}.wav`);
+  const narracao = fs.existsSync(audioMp3) ? audioMp3 : (fs.existsSync(audioWav) ? audioWav : null);
+
+  if (narracao) {
+    argsFfmpeg.push("-i", narracao);
+    filtros.push(`[${inputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=1.15,asplit=2[narr][narr_sc]`);
+    canaisMix.push("[narr]");
+    inputIdx++;
+  }
+
+  const nomeTrilha = roteiro.trilha || "trilha.mp3";
+  const caminhoTrilha = path.join(raiz, "audio", nomeTrilha);
+  if (fs.existsSync(caminhoTrilha)) {
+    argsFfmpeg.push("-stream_loop", "-1", "-i", caminhoTrilha);
+    const fadeInicio = Math.max(0, duracaoTotal - 1.5).toFixed(2);
+    if (narracao) {
+      filtros.push(`[${inputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=0.32,afade=t=out:st=${fadeInicio}:d=1.5[trilha_raw]`);
+      filtros.push(`[trilha_raw][narr_sc]sidechaincompress=threshold=0.03:ratio=6:attack=40:release=350[trilha]`);
+    } else {
+      filtros.push(`[${inputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=0.38,afade=t=out:st=${fadeInicio}:d=1.5[trilha]`);
+    }
+    canaisMix.push("[trilha]");
+    inputIdx++;
+  }
+
+  // Coleta gatilhos manuais de SFX das cenas
+  const listaSfx = [];
+  for (const cena of (roteiro.cenas || [])) {
+    for (const item of (cena.sfx || [])) {
+      const arquivoSfx = path.join(raiz, "audio", "sfx", item.som);
+      if (fs.existsSync(arquivoSfx)) {
+        listaSfx.push({
+          arquivo: arquivoSfx,
+          delayMs: Math.max(0, Math.round((item.em ?? cena.inicio) * 1000)),
+          volume: item.volume ?? 0.9
+        });
+      }
+    }
+  }
+
+  // Gera automaticamente os passos sincronizados com o ciclo de caminhada
+  const configPassos = roteiro.passos || {};
+  if (configPassos.ativo !== false) {
+    const freq = configPassos.frequencia || 6.5;
+    const tInicio = configPassos.inicio ?? 0;
+    const tFim = configPassos.fim ?? Math.min(duracaoTotal, (1.5 - (-15.49)) / 1.45);
+    const volPasso = configPassos.volume ?? 0.42;
+
+    for (let k = 0; ; k++) {
+      const tPasso = (Math.PI / 2 + k * Math.PI) / freq;
+      if (tPasso > tFim) break;
+      if (tPasso < tInicio) continue;
+
+      const cenaNoInstante = (roteiro.cenas || []).find(c => tPasso >= c.inicio && tPasso < c.fim);
+      if (cenaNoInstante && cenaNoInstante.andando === false) continue;
+
+      const arquivoPasso = path.join(raiz, "audio", "sfx", k % 2 === 0 ? "passo_terra_1.wav" : "passo_terra_2.wav");
+      if (fs.existsSync(arquivoPasso)) {
+        listaSfx.push({
+          arquivo: arquivoPasso,
+          delayMs: Math.round(tPasso * 1000),
+          volume: volPasso
+        });
+      }
+    }
+  }
+
+  listaSfx.forEach((sfx, idxSfx) => {
+    argsFfmpeg.push("-i", sfx.arquivo);
+    const label = `sfx_${idxSfx}`;
+    filtros.push(`[${inputIdx}:a]aformat=sample_rates=44100:channel_layouts=stereo,adelay=${sfx.delayMs}|${sfx.delayMs},volume=${sfx.volume}[${label}]`);
+    canaisMix.push(`[${label}]`);
+    inputIdx++;
+  });
+
+  if (canaisMix.length > 0) {
+    if (canaisMix.length === 1) {
+      const unica = canaisMix[0].replace("[", "").replace("]", "");
+      filtros.push(`[${unica}]apad,atrim=0:${duracaoTotal}[aout]`);
+    } else {
+      filtros.push(`${canaisMix.join("")}amix=inputs=${canaisMix.length}:duration=longest:normalize=0,apad,atrim=0:${duracaoTotal}[aout]`);
+    }
+    argsFfmpeg.push(
+      "-filter_complex", filtros.join(";"),
+      "-map", "0:v",
+      "-map", "[aout]",
+      "-c:v", "libx264",
+      "-pix_fmt", "yuv420p",
+      "-c:a", "aac",
+      "-b:a", "192k",
+      "-movflags", "+faststart",
+      saidaMp4
+    );
+  } else {
+    argsFfmpeg.push("-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", saidaMp4);
+  }
+
+  execFileSync("ffmpeg", argsFfmpeg, { stdio: "inherit" });
+  console.log(`Video renderizado com audio mixado e passos sincronizados: ${saidaMp4}`);
+} finally {
+  await browser.close();
+  server.close();
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+}

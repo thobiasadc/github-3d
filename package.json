@@ -1,18 +1,21 @@
-{
-  "name": "github-3d",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "preview": "node scripts/preview.js"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "module",
-  "dependencies": {
-    "puppeteer": "^25.19.0",
-    "three": "^0.187.0"
-  }
+﻿{
+    "name":  "github-3d",
+    "version":  "1.0.0",
+    "description":  "",
+    "main":  "index.js",
+    "scripts":  {
+                    "test":  "echo \"Error: no test specified\" \u0026\u0026 exit 1",
+                    "preview":  "node scripts/preview.js",
+                    "estudio":  "node scripts/preview.js estudio"
+                },
+    "keywords":  [
+
+                 ],
+    "author":  "",
+    "license":  "ISC",
+    "type":  "module",
+    "dependencies":  {
+                         "puppeteer":  "^25.19.0",
+                         "three":  "^0.187.0"
+                     }
 }
