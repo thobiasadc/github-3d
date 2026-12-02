@@ -1,148 +1,244 @@
-﻿{
-    "titulo":  "O Paredao do Acude - Parte 1",
-    "cenario":  "paredao_acude",
-    "estilo":  "vhs",
-    "voz":  "pt-BR-AntonioNeural",
-    "rate":  "+5%",
-    "duracaoTotal":  52.0,
-    "passos":  {
-                   "ativo":  true,
-                   "frequencia":  5.2,
-                   "inicio":  28.5,
-                   "fim":  33.5,
-                   "volume":  0.48
-               },
-    "cenas":  [
-                  {
-                      "inicio":  0.0,
-                      "fim":  3.2,
-                      "camera":  "aerea",
-                      "placa":  "PAREDAO DO ACUDE - 02:00",
-                      "legenda":  "E SE VOCE PASSASSE PELO PAREDAO DO ACUDE DEPOIS DAS DUAS DA MANHA",
-                      "destaques":  [
-                                        "PAREDAO DO ACUDE",
-                                        "DUAS DA MANHA"
-                                    ]
-                  },
-                  {
-                      "inicio":  3.2,
-                      "fim":  6.0,
-                      "camera":  "pov_maos",
-                      "legenda":  "E VISSE ALGUEM DE COCORAS CHORANDO NA BEIRA DA CERCA?",
-                      "destaques":  [
-                                        "DE COCORAS CHORANDO"
-                                    ]
-                  },
-                  {
-                      "inicio":  6.0,
-                      "fim":  8.5,
-                      "camera":  "close",
-                      "legenda":  "NAO FREIE A MOTO. EU FREEI.",
-                      "destaques":  [
-                                        "NAO FREIE A MOTO",
-                                        "EU FREEI"
-                                    ]
-                  },
-                  {
-                      "inicio":  8.5,
-                      "fim":  12.5,
-                      "camera":  "lateral_moto",
-                      "legenda":  "ERAM QUASE DUAS DA MADRUGADA VOLTANDO DO TURNO NA OFICINA",
-                      "destaques":  [
-                                        "DUAS DA MADRUGADA",
-                                        "OFICINA"
-                                    ]
-                  },
-                  {
-                      "inicio":  12.5,
-                      "fim":  16.5,
-                      "camera":  "agua_parada",
-                      "legenda":  "OS GRILOS CALARAM DE VEZ E O AR ESFRIOU PERTO DA AGUA PARADA",
-                      "destaques":  [
-                                        "GRILOS CALARAM",
-                                        "AGUA PARADA"
-                                    ]
-                  },
-                  {
-                      "inicio":  16.5,
-                      "fim":  21.5,
-                      "camera":  "over_shoulder",
-                      "legenda":  "QUANDO O FAROL AMARELO BATEU NA RETA, ILUMINOU UMA MULHER ENCOLHIDA",
-                      "destaques":  [
-                                        "FAROL AMARELO",
-                                        "MULHER ENCOLHIDA"
-                                    ]
-                  },
-                  {
-                      "inicio":  21.5,
-                      "fim":  25.5,
-                      "camera":  "plano_medio",
-                      "legenda":  "ABRACANDO OS JOELHOS, COM AS DUAS MAOS COBRINDO O ROSTO",
-                      "destaques":  [
-                                        "DUAS MAOS COBRINDO O ROSTO"
-                                    ]
-                  },
-                  {
-                      "inicio":  25.5,
-                      "fim":  28.5,
-                      "camera":  "close",
-                      "legenda":  "ACHEI QUE FOSSE ACIDENTE. PAREI A MOTO A QUATRO METROS",
-                      "destaques":  [
-                                        "ACIDENTE",
-                                        "QUATRO METROS"
-                                    ]
-                  },
-                  {
-                      "inicio":  28.5,
-                      "fim":  33.5,
-                      "camera":  "plano_medio",
-                      "legenda":  "DEI DOIS PASSOS NA POEIRA CHAMANDO POR AJUDA",
-                      "destaques":  [
-                                        "DOIS PASSOS",
-                                        "AJUDA"
-                                    ]
-                  },
-                  {
-                      "inicio":  33.5,
-                      "fim":  37.5,
-                      "camera":  "close",
-                      "legenda":  "NAQUELE SEGUNDO, O CHORO CORTOU SECO, COMO UM RADIO FORA DA TOMADA",
-                      "destaques":  [
-                                        "CORTOU SECO",
-                                        "RADIO FORA DA TOMADA"
-                                    ]
-                  },
-                  {
-                      "inicio":  37.5,
-                      "fim":  44.5,
-                      "camera":  "plano_medio",
-                      "legenda":  "ELA LEVANTOU DEVAGAR DEMAIS, SEM APOIAR AS MAOS NA TERRA",
-                      "destaques":  [
-                                        "DEVAGAR DEMAIS",
-                                        "SEM APOIAR AS MAOS"
-                                    ]
-                  },
-                  {
-                      "inicio":  44.5,
-                      "fim":  49.5,
-                      "camera":  "close_mulher",
-                      "legenda":  "ABAIXOU OS BRACOS MOLES E VIROU A CABECA DIRETO PARA O FAROL",
-                      "destaques":  [
-                                        "BRACOS MOLES",
-                                        "DIRETO PARA O FAROL"
-                                    ]
-                  },
-                  {
-                      "inicio":  49.5,
-                      "fim":  52.0,
-                      "camera":  "close",
-                      "legenda":  "COMENTA \u0027ACUDE\u0027 SE VOCE TERIA ACELERADO NA HORA. PARTE 2 JA SAI.",
-                      "destaques":  [
-                                        "COMENTA \u0027ACUDE\u0027",
-                                        "PARTE 2"
-                                    ]
-                  }
-              ],
-    "narracao":  "/assets/audio/narracao_pt1_acude.wav",
-    "sfx":  "/assets/audio/acude_pt1_sfx.wav"
+{
+  "titulo": "O Paredao do Acude - Parte 1",
+  "cenario": "paredao_acude",
+  "estilo": "vhs",
+  "voz": "pt-BR-AntonioNeural",
+  "rate": "+5%",
+  "duracaoTotal": 52,
+  "passos": {
+    "ativo": true,
+    "frequencia": 5.2,
+    "inicio": 28.5,
+    "fim": 33.5,
+    "volume": 0.48
+  },
+  "cenas": [
+    {
+      "inicio": 0,
+      "fim": 11.18,
+      "camera": "aerea",
+      "placa": "PAREDAO DO ACUDE - 02:00",
+      "legenda": "E SE VOCE PASSASSE PELO PAREDAO DO ACUDE DEPOIS DAS DUAS DA MANHA",
+      "destaques": [
+        "PAREDAO DO ACUDE",
+        "DUAS DA MANHA"
+      ],
+      "narracaoTrecho": "E se você passasse pelo paredão do açude depois das duas da manhã e visse alguém de cócoras chorando na beira da cerca, não freia a moto."
+    },
+    {
+      "inicio": 0,
+      "fim": 11.18,
+      "camera": "pov_maos",
+      "legenda": "E VISSE ALGUEM DE COCORAS CHORANDO NA BEIRA DA CERCA?",
+      "destaques": [
+        "DE COCORAS CHORANDO"
+      ],
+      "narracaoTrecho": "E se você passasse pelo paredão do açude depois das duas da manhã e visse alguém de cócoras chorando na beira da cerca, não freia a moto."
+    },
+    {
+      "inicio": 11.18,
+      "fim": 14.2,
+      "camera": "close",
+      "legenda": "NAO FREIE A MOTO. EU FREEI.",
+      "destaques": [
+        "NAO FREIE A MOTO",
+        "EU FREEI"
+      ],
+      "narracaoTrecho": "Eu freiei."
+    },
+    {
+      "inicio": 11.18,
+      "fim": 14.2,
+      "camera": "lateral_moto",
+      "legenda": "ERAM QUASE DUAS DA MADRUGADA VOLTANDO DO TURNO NA OFICINA",
+      "destaques": [
+        "DUAS DA MADRUGADA",
+        "OFICINA"
+      ],
+      "narracaoTrecho": "Eu freiei."
+    },
+    {
+      "inicio": 14.2,
+      "fim": 23.06,
+      "camera": "agua_parada",
+      "legenda": "OS GRILOS CALARAM DE VEZ E O AR ESFRIOU PERTO DA AGUA PARADA",
+      "destaques": [
+        "GRILOS CALARAM",
+        "AGUA PARADA"
+      ],
+      "narracaoTrecho": "Eram quase duas da madrugada, de uma quinta-feira seca, quando peguei o atalho de piçarra voltando de um turno dobrado na oficina."
+    },
+    {
+      "inicio": 23.06,
+      "fim": 29.6,
+      "camera": "over_shoulder",
+      "legenda": "QUANDO O FAROL AMARELO BATEU NA RETA, ILUMINOU UMA MULHER ENCOLHIDA",
+      "destaques": [
+        "FAROL AMARELO",
+        "MULHER ENCOLHIDA"
+      ],
+      "narracaoTrecho": "Pouco antes da curva do sangradouro, os grilos pararam de cantar de uma vez e o ar esfriou."
+    },
+    {
+      "inicio": 23.06,
+      "fim": 29.6,
+      "camera": "plano_medio",
+      "legenda": "ABRACANDO OS JOELHOS, COM AS DUAS MAOS COBRINDO O ROSTO",
+      "destaques": [
+        "DUAS MAOS COBRINDO O ROSTO"
+      ],
+      "narracaoTrecho": "Pouco antes da curva do sangradouro, os grilos pararam de cantar de uma vez e o ar esfriou."
+    },
+    {
+      "inicio": 29.6,
+      "fim": 45.86,
+      "camera": "close",
+      "legenda": "ACHEI QUE FOSSE ACIDENTE. PAREI A MOTO A QUATRO METROS",
+      "destaques": [
+        "ACIDENTE",
+        "QUATRO METROS"
+      ],
+      "narracaoTrecho": "Perto da água parada, quando o farol amarelo bateu na reta de pedra, iluminou uma figura magra encolhida no chão, abraçando os joelhos com as duas mãos cobrindo o rosto e os ombros sacudindo num choro baixo."
+    },
+    {
+      "inicio": 29.6,
+      "fim": 45.86,
+      "camera": "plano_medio",
+      "legenda": "DEI DOIS PASSOS NA POEIRA CHAMANDO POR AJUDA",
+      "destaques": [
+        "DOIS PASSOS",
+        "AJUDA"
+      ],
+      "narracaoTrecho": "Perto da água parada, quando o farol amarelo bateu na reta de pedra, iluminou uma figura magra encolhida no chão, abraçando os joelhos com as duas mãos cobrindo o rosto e os ombros sacudindo num choro baixo."
+    },
+    {
+      "inicio": 45.86,
+      "fim": 55.78,
+      "camera": "close",
+      "legenda": "NAQUELE SEGUNDO, O CHORO CORTOU SECO, COMO UM RADIO FORA DA TOMADA",
+      "destaques": [
+        "CORTOU SECO",
+        "RADIO FORA DA TOMADA"
+      ],
+      "narracaoTrecho": "Achei que fosse acidente ou alguém da região passando mal. Parei a moto a quatro metros, deixei o motor ligado e dei dois passos na poeira, chamando por ajuda."
+    },
+    {
+      "inicio": 55.78,
+      "fim": 73.18,
+      "camera": "plano_medio",
+      "legenda": "ELA LEVANTOU DEVAGAR DEMAIS, SEM APOIAR AS MAOS NA TERRA",
+      "destaques": [
+        "DEVAGAR DEMAIS",
+        "SEM APOIAR AS MAOS"
+      ],
+      "narracaoTrecho": "Naquele exato segundo, o choro cortou seco, como quem arranca um rádio da tomada. A pessoa levantou o corpo devagar demais, sem apoiar as mãos na terra, abaixou os braços mole ao lado do corpo e virou a cabeça direto para a luz do farol."
+    },
+    {
+      "inicio": 55.78,
+      "fim": 73.18,
+      "camera": "close_mulher",
+      "legenda": "ABAIXOU OS BRACOS MOLES E VIROU A CABECA DIRETO PARA O FAROL",
+      "destaques": [
+        "BRACOS MOLES",
+        "DIRETO PARA O FAROL"
+      ],
+      "narracaoTrecho": "Naquele exato segundo, o choro cortou seco, como quem arranca um rádio da tomada. A pessoa levantou o corpo devagar demais, sem apoiar as mãos na terra, abaixou os braços mole ao lado do corpo e virou a cabeça direto para a luz do farol."
+    },
+    {
+      "inicio": 73.18,
+      "fim": 78,
+      "camera": "close",
+      "legenda": "COMENTA 'ACUDE' SE VOCE TERIA ACELERADO NA HORA. PARTE 2 JA SAI.",
+      "destaques": [
+        "COMENTA 'ACUDE'",
+        "PARTE 2"
+      ],
+      "narracaoTrecho": "Comenta açude se você teria acelerado na hora, a parte dois já vai sair."
+    }
+  ],
+  "narracao": "/assets/audio/narracao_pt1_acude.wav",
+  "sfx": "/assets/audio/acude_pt1_sfx.wav",
+  "duracao": 78,
+  "legendas": [
+    {
+      "inicio": 0,
+      "fim": 5.34,
+      "texto": "E se você passasse pelo paredão do açude depois das duas da manhã e visse alguém de"
+    },
+    {
+      "inicio": 5.34,
+      "fim": 11.18,
+      "texto": "cócoras chorando na beira da cerca, não freia a moto."
+    },
+    {
+      "inicio": 11.18,
+      "fim": 14.2,
+      "texto": "Eu freiei."
+    },
+    {
+      "inicio": 14.2,
+      "fim": 20.16,
+      "texto": "Eram quase duas da madrugada, de uma quinta-feira seca, quando peguei o atalho de piçarra"
+    },
+    {
+      "inicio": 20.16,
+      "fim": 23.06,
+      "texto": "voltando de um turno dobrado na oficina."
+    },
+    {
+      "inicio": 23.06,
+      "fim": 29.6,
+      "texto": "Pouco antes da curva do sangradouro, os grilos pararam de cantar de uma vez e o ar esfriou."
+    },
+    {
+      "inicio": 29.6,
+      "fim": 36.38,
+      "texto": "Perto da água parada, quando o farol amarelo bateu na reta de pedra, iluminou uma figura"
+    },
+    {
+      "inicio": 36.38,
+      "fim": 42.86,
+      "texto": "magra encolhida no chão, abraçando os joelhos com as duas mãos cobrindo o rosto e os ombros"
+    },
+    {
+      "inicio": 42.86,
+      "fim": 45.86,
+      "texto": "sacudindo num choro baixo."
+    },
+    {
+      "inicio": 45.86,
+      "fim": 50.02,
+      "texto": "Achei que fosse acidente ou alguém da região passando mal."
+    },
+    {
+      "inicio": 50.02,
+      "fim": 54.78,
+      "texto": "Parei a moto a quatro metros, deixei o motor ligado e dei dois passos na poeira, chamando"
+    },
+    {
+      "inicio": 54.78,
+      "fim": 55.78,
+      "texto": "por ajuda."
+    },
+    {
+      "inicio": 55.78,
+      "fim": 61.74,
+      "texto": "Naquele exato segundo, o choro cortou seco, como quem arranca um rádio da tomada."
+    },
+    {
+      "inicio": 61.74,
+      "fim": 68.22,
+      "texto": "A pessoa levantou o corpo devagar demais, sem apoiar as mãos na terra, abaixou os braços"
+    },
+    {
+      "inicio": 68.22,
+      "fim": 73.18,
+      "texto": "mole ao lado do corpo e virou a cabeça direto para a luz do farol."
+    },
+    {
+      "inicio": 73.18,
+      "fim": 77.74,
+      "texto": "Comenta açude se você teria acelerado na hora, a parte dois já vai sair."
+    }
+  ]
 }

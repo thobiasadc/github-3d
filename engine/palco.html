@@ -517,6 +517,13 @@
   badge.textContent = "Audio: carregando...";
   document.body.appendChild(badge);
 
+  const boxLegenda = document.createElement("div");
+  boxLegenda.id = "legenda-whisper-box";
+  boxLegenda.style.cssText = "position:fixed;bottom:68px;left:50%;transform:translateX(-50%);z-index:99998;max-width:82vw;background:rgba(2,6,23,0.82);color:#f8fafc;border:1px solid rgba(56,189,248,0.35);padding:10px 18px;border-radius:8px;font:600 18px/1.35 system-ui,sans-serif;text-align:center;text-shadow:0 2px 6px #000;pointer-events:none;transition:opacity 0.12s;";
+  boxLegenda.style.opacity = "0";
+  document.body.appendChild(boxLegenda);
+
+
   const params = new URLSearchParams(location.search);
   const ep = params.get("ep") || "acude_pt1";
   let roteiro = null;
@@ -617,6 +624,17 @@
 
     sincronizarFaixa(audioVoz, t, pausado);
     sincronizarFaixa(audioSfx, t, pausado);
+
+    if (roteiro && Array.isArray(roteiro.legendas)) {
+      const atual = roteiro.legendas.find((l) => t >= l.inicio && t <= l.fim + 0.15);
+      if (atual && atual.texto) {
+        boxLegenda.textContent = atual.texto;
+        boxLegenda.style.opacity = "1";
+      } else {
+        boxLegenda.style.opacity = "0";
+      }
+    }
+
 
     badge.style.color = "#4ade80";
     badge.textContent = "Voz + SFX: " + (pausado ? "Pausado" : "Tocando") + " (" + t.toFixed(1) + "s)";
