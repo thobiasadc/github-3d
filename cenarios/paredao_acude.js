@@ -280,11 +280,17 @@ export function criarCenarioParedaoAcude(scene) {
     const tempoChoro = t < 55.78 ? t : 55.78;
     animarFiguraAgachada(mulher, tempoChoro, progLevantar);
 
-    // Entre 68.22s e 73.18s ("virou a cabeca direto para a luz do farol")
+    // Entre 68.22s e 73.18s: tranco seco e antinatural no pescoco direto para a luz do farol + tremor de terror
     if (t > tInicioCabeca) {
-      const uCabeca = easeOutCubic(Math.min(1, (t - tInicioCabeca) / (tFimCabeca - tInicioCabeca)));
-      mulher.cabeca.rotation.y = lerp(0, -1.25, uCabeca);
-      mulher.cabeca.rotation.x = lerp(0, 0.04, uCabeca);
+      const dtCab = t - tInicioCabeca;
+      const uTranco = Math.min(1, dtCab / 0.55);
+      const easeSnap = 1 - Math.pow(1 - uTranco, 4);
+      const espasmo = dtCab < 1.2 ? Math.sin(dtCab * 42) * 0.045 * (1 - dtCab / 1.2) : 0;
+      mulher.cabeca.rotation.y = lerp(0, -1.32, easeSnap) + espasmo;
+      mulher.cabeca.rotation.x = lerp(0, -0.06, easeSnap);
+      mulher.cabeca.rotation.z = lerp(0, 0.14, easeSnap) - espasmo * 0.6;
+      // Farol oscila em tensao quando ela encara a luz
+      farol.intensity = 46 * (0.72 + 0.28 * Math.abs(Math.sin(t * 29)));
     }
 
     for (let i = 0; i < totalParticulas; i++) {
@@ -399,11 +405,11 @@ export function criarCenarioParedaoAcude(scene) {
       alvoY = _posCabecaMulher.y - 0.13;
       alvoZ = _posCabecaMulher.z;
 
-      luzClose.intensity = 1.75;
-      luzClose.color.setHex(0xfde047);
+      luzClose.intensity = t > 68.22 ? 2.45 : 1.75;
+      luzClose.color.setHex(t > 68.22 ? 0xfef08a : 0xfde047);
       luzClose.position.set(camX + 0.3, camY + 0.25, camZ + 0.4);
-      nivelTremor = 0.004;
-      fov = 38;
+      nivelTremor = t > 68.22 ? 0.016 : 0.004;
+      fov = t > 68.22 ? lerp(42, 31, pSmooth) : 38;
     } else {
       camX = lerp(2.35, 1.95, pSmooth);
       camY = 1.68;

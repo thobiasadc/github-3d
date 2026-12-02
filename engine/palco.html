@@ -387,7 +387,45 @@
       if (barra) barra.max = String(roteiroAtual.duracaoTotal || 20);
     };
 
-    window.renderizarInstante = (t) => {
+    
+  // __LEGENDA_DINAMICA_1LINHA__: desenha 1 linha branca com a palavra falada em amarelo direto no canvas final
+  function desenharLegendaDinamica(ctx, w, h, t, roteiro) {
+    if (!roteiro || !Array.isArray(roteiro.legendasDinamicas)) return;
+    const bloco = roteiro.legendasDinamicas.find((b) => t >= b.inicio && t <= b.fim + 0.08);
+    if (!bloco || !bloco.palavras || bloco.palavras.length === 0) return;
+
+    ctx.save();
+    const fontSize = Math.round(w * 0.048);
+    ctx.font = `900 ${fontSize}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    ctx.textBaseline = "middle";
+
+    const itens = bloco.palavras.map((pw, idx) => {
+      const texto = pw.palavra.toUpperCase() + (idx < bloco.palavras.length - 1 ? " " : "");
+      const ativa = t >= pw.inicio && t <= pw.fim + 0.12;
+      return { texto, ativa, largura: ctx.measureText(texto).width };
+    });
+
+    const larguraTotal = itens.reduce((acc, it) => acc + it.largura, 0);
+    let x = (w - larguraTotal) / 2;
+    const y = h * 0.84;
+
+    ctx.lineJoin = "round";
+    ctx.lineWidth = Math.max(6, Math.round(fontSize * 0.22));
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.92)";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+    ctx.shadowBlur = 12;
+
+    for (const it of itens) {
+      ctx.strokeText(it.texto, x, y);
+      ctx.fillStyle = it.ativa ? "#facc15" : "#ffffff";
+      ctx.fillText(it.texto, x, y);
+      x += it.largura;
+    }
+    ctx.restore();
+  }
+    if (typeof desenharLegendaDinamica === 'function') desenharLegendaDinamica(ctx, overlay.width, overlay.height, t, roteiro);
+
+  window.renderizarInstante = (t) => {
       const cena = roteiroAtual.cenas.find(c => t >= c.inicio && t < c.fim)
         || roteiroAtual.cenas[roteiroAtual.cenas.length - 1];
 
@@ -517,11 +555,7 @@
   badge.textContent = "Audio: carregando...";
   document.body.appendChild(badge);
 
-  const boxLegenda = document.createElement("div");
-  boxLegenda.id = "legenda-whisper-box";
-  boxLegenda.style.cssText = "position:fixed;bottom:68px;left:50%;transform:translateX(-50%);z-index:99998;max-width:82vw;background:rgba(2,6,23,0.82);color:#f8fafc;border:1px solid rgba(56,189,248,0.35);padding:10px 18px;border-radius:8px;font:600 18px/1.35 system-ui,sans-serif;text-align:center;text-shadow:0 2px 6px #000;pointer-events:none;transition:opacity 0.12s;";
-  boxLegenda.style.opacity = "0";
-  document.body.appendChild(boxLegenda);
+  
 
 
   const params = new URLSearchParams(location.search);
@@ -624,15 +658,7 @@
     sincronizarFaixa(audioVoz, t, pausado);
     if (audioSfx) sincronizarFaixa(audioSfx, t, pausado);
 
-    if (roteiro && Array.isArray(roteiro.legendas)) {
-      const atual = roteiro.legendas.find((l) => t >= l.inicio && t <= l.fim + 0.15);
-      if (atual && atual.texto) {
-        boxLegenda.textContent = atual.texto;
-        boxLegenda.style.opacity = "1";
-      } else {
-        boxLegenda.style.opacity = "0";
-      }
-    }
+    
 
 
     badge.style.color = "#4ade80";

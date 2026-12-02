@@ -37,6 +37,9 @@ const suspiroMulher = acharArquivo(pastaLib, "Gasp - Female 1.MP3");
 const passosPoeira = acharArquivo(pastaLib, "Footsteps - Creepy.MP3") || acharArquivo(pastaLib, "Footsteps.MP3");
 const boomCorte = acharArquivo(pastaLib, "BOOM IMPACT (23).wav");
 const braamLevantar = acharArquivo(pastaLib, "critical-tension-cinematic-braam-impact-184273.mp3");
+const riserSubida = acharArquivo(pastaLib, "Riser Dark.wav") || acharArquivo(pastaLib, "360-riser-impact-370401.mp3");
+const subdropPescoco = acharArquivo(pastaLib, "Subdrop") || acharArquivo(pastaLib, "BOOM IMPACT (23).wav");
+const gritoDistante = acharArquivo(pastaLib, "jusatti890-scream-horror-sfx-490908.mp3");
 const stingerFarol = acharArquivo(pastaLib, "gd_salman-tension-stinger-ambience-355381.mp3");
 
 const trilhas = [
@@ -53,7 +56,10 @@ const efeitos = [
   { nome: "Dois passos na poeira chamando por ajuda",  arq: passosPoeira, inicio: 52.20, duracao: 3.55, volume: 0.68, fadeIn: 0.08, fadeOut: 0.25, loop: false },
   { nome: "Corte seco + impacto grave (55.78s)",       arq: boomCorte,   inicio: 55.78, duracao: 5.20,  volume: 0.78, fadeIn: 0.02, fadeOut: 0.60, loop: false },
   { nome: "Braam ao levantar sem apoiar as maos",      arq: braamLevantar, inicio: 61.74, duracao: 6.40, volume: 0.65, fadeIn: 0.15, fadeOut: 0.60, loop: false },
-  { nome: "Stinger final ao virar a cabeca ao farol",  arq: stingerFarol, inicio: 68.22, duracao: 9.50, volume: 0.78, fadeIn: 0.10, fadeOut: 0.80, loop: false }
+  { nome: "Riser sombrio enquanto ela levanta (61.74s)", arq: riserSubida, inicio: 61.74, duracao: 6.48, volume: 0.68, fadeIn: 0.20, fadeOut: 0.05, loop: false },
+  { nome: "Subdrop seco no tranco do pescoco (68.22s)", arq: subdropPescoco, inicio: 68.22, duracao: 4.50, volume: 0.92, fadeIn: 0.01, fadeOut: 0.60, loop: false },
+  { nome: "Stinger final ao virar a cabeca ao farol",  arq: stingerFarol, inicio: 68.22, duracao: 9.50, volume: 0.88, fadeIn: 0.05, fadeOut: 0.80, loop: false },
+  { nome: "Efeito horror distante na encarada (68.60s)", arq: gritoDistante, inicio: 68.60, duracao: 7.50, volume: 0.42, fadeIn: 0.15, fadeOut: 0.90, loop: false }
 ];
 
 console.log("=== MIXAGEM 100% REAL (ZERO PROCEDURAL) ===");
