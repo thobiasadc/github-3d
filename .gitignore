@@ -4,3 +4,6 @@ out/
 *.wav
 *.mp3
 .DS_Store
+
+assets/sfx_biblioteca/
+
