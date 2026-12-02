@@ -512,21 +512,79 @@
       requestAnimationFrame(loopPreview);
     }
   </script>
-<script>
-window.__AUDIO_SYNC_PREVIEW__ = (() => {
-  let audioNarracao = null;
-  let ultimoTempo = -1;
-  const sfxDisparados = new Set();
 
-  function iniciar(roteiro) {
-    if (!roteiro || !roteiro.narracao || audioNarracao) return;
+<script>
+(async () => {
+  const badge = document.createElement("div");
+  badge.style.cssText = "position:fixed;top:12px;right:12px;z-index:99999;background:rgba(15,23,42,0.9);color:#38bdf8;border:1px solid #334155;padding:6px 10px;border-radius:6px;font:12px monospace;pointer-events:none;";
+  badge.textContent = "Audio: carregando roteiro...";
+  document.body.appendChild(badge);
+
+  const params = new URLSearchParams(location.search);
+  const ep = params.get("ep") || "acude_pt1";
+  let roteiro = null;
+  try {
+    const r = await fetch(`/roteiros/${ep}.json?v=${Date.now()}`);
+    if (r.ok) roteiro = await r.json();
+  } catch (e) {}
+
+  let audioNarracao = null;
+  let desbloqueado = false;
+  let ultimoTempo = -1;
+  const sfxTocadas = new Set();
+
+  if (roteiro && roteiro.narracao) {
     audioNarracao = new Audio(roteiro.narracao);
     audioNarracao.preload = "auto";
+    audioNarracao.addEventListener("error", () => {
+      badge.style.color = "#f87171";
+      badge.textContent = "Erro ao abrir audio: " + roteiro.narracao;
+    });
   }
 
-  function atualizar(t, pausado, roteiro) {
+  const desbloquear = () => {
+    desbloqueado = true;
+    if (audioNarracao && audioNarracao.paused) {
+      audioNarracao.play().then(() => audioNarracao.pause()).catch(() => {});
+    }
+  };
+  window.addEventListener("pointerdown", desbloquear, { once: true });
+  window.addEventListener("keydown", desbloquear, { once: true });
+
+  function obterEstadoPlayer() {
+    const slider = document.querySelector('input[type="range"]');
+    const btnPlay = Array.from(document.querySelectorAll("button")).find(b => /play|paus|continuar|▶|⏸/i.test(b.textContent));
+    const t = slider ? parseFloat(slider.value) || 0 : 0;
+    const textoBtn = btnPlay ? btnPlay.textContent.trim() : "";
+    const pausado = /play|continuar|▶/i.test(textoBtn);
+    return { t, pausado, temSlider: Boolean(slider) };
+  }
+
+  function tick() {
+    requestAnimationFrame(tick);
     if (!roteiro) return;
-    iniciar(roteiro);
+
+    const { t, pausado, temSlider } = obterEstadoPlayer();
+    if (!temSlider) return;
+
+    const qtdSfx = Array.isArray(roteiro.cenas)
+      ? roteiro.cenas.filter(c => c.sfx || c.som).length
+      : 0;
+
+    if (!audioNarracao && qtdSfx === 0) {
+      badge.style.color = "#fbbf24";
+      badge.textContent = "Audio: sem narracao/SFX no JSON";
+      return;
+    }
+
+    if (!desbloqueado) {
+      badge.style.color = "#fbbf24";
+      badge.textContent = "Audio pronto (clique na tela para liberar)";
+      return;
+    }
+
+    badge.style.color = "#4ade80";
+    badge.textContent = `Audio: ${pausado ? "pausado" : "tocando"} (${t.toFixed(1)}s)`;
 
     if (audioNarracao) {
       if (pausado) {
@@ -535,31 +593,31 @@ window.__AUDIO_SYNC_PREVIEW__ = (() => {
         if (Math.abs(audioNarracao.currentTime - t) > 0.35) {
           audioNarracao.currentTime = Math.max(0, t);
         }
-        if (audioNarracao.paused && t < (audioNarracao.duration || 999)) {
+        if (audioNarracao.paused && (!audioNarracao.duration || t < audioNarracao.duration)) {
           audioNarracao.play().catch(() => {});
         }
       }
     }
 
     if (!pausado && Array.isArray(roteiro.cenas)) {
-      if (t < ultimoTempo - 0.5) sfxDisparados.clear();
+      if (t < ultimoTempo - 0.5) sfxTocadas.clear();
       ultimoTempo = t;
 
       roteiro.cenas.forEach((c, idx) => {
         const inicio = c.inicio ?? c.t ?? 0;
-        const arqSfx = c.sfx || (c.som ? `/audio/${c.som}.wav` : null);
-        const chave = `${idx}_${arqSfx}`;
-        if (arqSfx && t >= inicio && t < inicio + 0.25 && !sfxDisparados.has(chave)) {
-          sfxDisparados.add(chave);
-          const s = new Audio(arqSfx);
-          s.volume = 0.65;
+        const arq = c.sfx || (c.som ? `/audio/${c.som}.wav` : null);
+        const chave = `${idx}_${arq}`;
+        if (arq && t >= inicio && t < inicio + 0.3 && !sfxTocadas.has(chave)) {
+          sfxTocadas.add(chave);
+          const s = new Audio(arq);
+          s.volume = 0.7;
           s.play().catch(() => {});
         }
       });
     }
   }
 
-  return { atualizar };
+  requestAnimationFrame(tick);
 })();
 </script>
 </body>

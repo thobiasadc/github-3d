@@ -1,11 +1,12 @@
-import http from "node:http";
+﻿import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { exec } from "node:child_process";
 
 const PORT = 3000;
 const ROOT = process.cwd();
-const EP = process.argv[2] || "ep01";
+const arg = process.argv[2] || "acude_pt1";
+const ehEstudio = arg === "--estudio" || arg === "estudio";
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -19,7 +20,7 @@ const MIME = {
 
 const server = http.createServer((req, res) => {
   const urlLimpa = (req.url || "/").split("?")[0];
-  let rel = urlLimpa === "/" ? "/engine/palco.html" : urlLimpa;
+  let rel = urlLimpa === "/" ? (ehEstudio ? "/engine/estudio.html" : "/engine/palco.html") : urlLimpa;
   const filePath = path.join(ROOT, rel);
 
   if (!filePath.startsWith(ROOT) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
@@ -34,8 +35,8 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, () => {
-  const url = `http://localhost:${PORT}/?ep=${EP}`;
-  console.log(`Preview rodando em: ${url}`);
+  const url = ehEstudio ? `http://localhost:${PORT}/engine/estudio.html` : `http://localhost:${PORT}/?ep=${arg}`;
+  console.log(`Servidor rodando em: ${url}`);
   const cmd = process.platform === "win32" ? `start "" "${url}"` : `xdg-open "${url}"`;
   exec(cmd);
 });
