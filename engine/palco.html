@@ -532,35 +532,46 @@
     const lista = (typeof roteiro !== "undefined" && roteiro && Array.isArray(roteiro.legendasDinamicas))
       ? roteiro.legendasDinamicas
       : [];
-    const bloco = lista.find((b) => tempoAtual >= b.inicio && tempoAtual <= b.fim + 0.08);
+    const bloco = lista.find((b) => tempoAtual >= b.inicio && tempoAtual <= b.fim + 0.06);
     if (!bloco || !Array.isArray(bloco.palavras) || bloco.palavras.length === 0) return;
 
     ctxLegenda.save();
     const w = canvasLegenda.width;
     const h = canvasLegenda.height;
-    const fontSize = 50;
-    ctxLegenda.font = `700 ${fontSize}px "Courier New", Consolas, monospace`;
+    let fontSize = 56;
+    ctxLegenda.font = `900 ${fontSize}px Impact, "Arial Black", "Segoe UI Black", sans-serif`;
     ctxLegenda.textBaseline = "middle";
 
     const itens = bloco.palavras.map((pw, idx) => {
       const texto = String(pw.palavra || "").toUpperCase() + (idx < bloco.palavras.length - 1 ? " " : "");
-      const ativa = tempoAtual >= pw.inicio && tempoAtual <= pw.fim + 0.12;
+      const ativa = tempoAtual >= pw.inicio && tempoAtual <= pw.fim + 0.08;
       return { texto, ativa, largura: ctxLegenda.measureText(texto).width };
     });
 
-    const larguraTotal = itens.reduce((acc, it) => acc + it.largura, 0);
+    let larguraTotal = itens.reduce((acc, it) => acc + it.largura, 0);
+    // Garante que nunca ultrapasse 88% da largura do frame vertical
+    if (larguraTotal > w * 0.88) {
+      const escala = (w * 0.88) / larguraTotal;
+      fontSize = Math.floor(fontSize * escala);
+      ctxLegenda.font = `900 ${fontSize}px Impact, "Arial Black", "Segoe UI Black", sans-serif`;
+      itens.forEach((it) => { it.largura = ctxLegenda.measureText(it.texto).width; });
+      larguraTotal = itens.reduce((acc, it) => acc + it.largura, 0);
+    }
+
     let x = (w - larguraTotal) / 2;
-    const y = h * 0.84;
+    const y = h * 0.83;
 
     ctxLegenda.lineJoin = "round";
-    ctxLegenda.lineWidth = 12;
-    ctxLegenda.strokeStyle = "rgba(0, 0, 0, 0.94)";
-    ctxLegenda.shadowColor = "rgba(127, 29, 29, 0.75)";
-    ctxLegenda.shadowBlur = 14;
+    ctxLegenda.miterLimit = 2;
+    ctxLegenda.lineWidth = Math.round(fontSize * 0.16);
+    ctxLegenda.strokeStyle = "#05070d";
+    ctxLegenda.shadowColor = "rgba(0, 0, 0, 0.95)";
+    ctxLegenda.shadowBlur = 8;
+    ctxLegenda.shadowOffsetY = 5;
 
     for (const it of itens) {
       ctxLegenda.strokeText(it.texto, x, y);
-      ctxLegenda.fillStyle = it.ativa ? "#facc15" : "#ffffff";
+      ctxLegenda.fillStyle = it.ativa ? "#facc15" : "#f8fafc";
       ctxLegenda.fillText(it.texto, x, y);
       x += it.largura;
     }
