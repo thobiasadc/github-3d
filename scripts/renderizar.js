@@ -66,7 +66,18 @@ const browser = await puppeteer.launch({
 try {
   const page = await browser.newPage();
   await page.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
-  await page.goto(`http://127.0.0.1:${port}/engine/palco.html?ep=${episodio}&render=1`, { waitUntil: "networkidle0" });
+  await page.setRequestInterception(true);
+  page.on("request", (req) => {
+    if (/\.(wav|mp3|ogg|m4a)(\?|$)/i.test(req.url())) {
+      req.abort();
+    } else {
+      req.continue();
+    }
+  });
+  await page.goto(`http://127.0.0.1:${port}/engine/palco.html?ep=${episodio}&render=1`, {
+    waitUntil: "domcontentloaded",
+    timeout: 0
+  });
   await page.waitForFunction(() => window.motorPronto === true);
   await page.evaluate(async (dados) => await window.carregarRoteiro(dados), { ...roteiro, duracaoTotal });
 
