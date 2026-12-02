@@ -167,31 +167,24 @@ export function criarCenarioParedaoAcude(scene) {
   const { moto, farol, alvoFarol } = criarMotoLowPoly({ corTanque: 0x991b1b, comLuzFarol: true });
   grupo.add(moto);
 
-  // Retrovisor esquerdo dedicado com 5 marcas de dedos de barro seco (visivel no ato final da Parte 2)
-  const retrovisorOficina = new THREE.Group();
-  const molduraEspelho = new THREE.Mesh(
-    new THREE.BoxGeometry(0.22, 0.13, 0.025),
-    new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5, flatShading: true })
-  );
-  const vidroEspelho = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.195, 0.108),
-    new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.12, metalness: 0.88 })
-  );
-  vidroEspelho.position.z = 0.015;
-  retrovisorOficina.add(molduraEspelho, vidroEspelho);
-
+  // 5 marcas pequenas de dedos de barro seco coladas diretamente no espelho esquerdo real da moto
+  const marcasBarroEsq = new THREE.Group();
   const matBarro = new THREE.MeshStandardMaterial({ color: 0x5c3d28, roughness: 0.96 });
   for (let i = 0; i < 5; i++) {
     const dedo = new THREE.Mesh(
-      new THREE.BoxGeometry(0.019, 0.068 + (i === 2 ? 0.015 : 0), 0.008),
+      new THREE.BoxGeometry(0.011, 0.038 + (i === 2 ? 0.009 : 0), 0.004),
       matBarro
     );
-    dedo.position.set(-0.055 + i * 0.027, -0.004 + Math.sin(i * 1.4) * 0.007, 0.020);
+    dedo.position.set(-0.032 + i * 0.016, -0.002 + Math.sin(i * 1.4) * 0.004, 0.014);
     dedo.rotation.z = -0.18 + i * 0.07;
-    retrovisorOficina.add(dedo);
+    marcasBarroEsq.add(dedo);
   }
-  retrovisorOficina.visible = false;
-  grupo.add(retrovisorOficina);
+  marcasBarroEsq.visible = false;
+  if (moto.userData.ancoras && moto.userData.ancoras.retrovisorEsq) {
+    moto.userData.ancoras.retrovisorEsq.add(marcasBarroEsq);
+  } else {
+    grupo.add(marcasBarroEsq);
+  }
 
   const _paramsCenario = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
   const _modeloMulher = _paramsCenario.get("modelo_mulher") || _paramsCenario.get("modelo") || "protagonista.glb";
@@ -235,7 +228,7 @@ export function criarCenarioParedaoAcude(scene) {
     new THREE.MeshBasicMaterial({ color: 0x050304 })
   );
   bocaMulher.scale.set(0.85, 0.15, 0.45);
-  bocaMulher.position.set(0, -0.048, -0.105);
+  bocaMulher.position.set(0, 0.092, -0.116);
   bocaMulher.visible = false;
   if (mulher && mulher.cabeca) {
     mulher.cabeca.add(bocaMulher);
@@ -595,11 +588,15 @@ export function criarCenarioParedaoAcude(scene) {
         moto.updateMatrixWorld(true);
 
         moto.userData.ancoras.conjuntoGuidao.getWorldPosition(_posGuidaoMundo);
-        retrovisorOficina.visible = true;
-        retrovisorOficina.position.set(_posGuidaoMundo.x - 0.38, _posGuidaoMundo.y + 0.22, _posGuidaoMundo.z - 0.02);
-        retrovisorOficina.rotation.set(-0.06, 0.18, 0.03);
+        marcasBarroEsq.visible = true;
 
-        camX = lerp(-1.55, -1.25, pSmooth);
+        const _posRetroMundo = new THREE.Vector3();
+        if (moto.userData.ancoras && moto.userData.ancoras.retrovisorEsq) {
+          moto.userData.ancoras.retrovisorEsq.getWorldPosition(_posRetroMundo);
+        } else {
+          _posRetroMundo.set(_posGuidaoMundo.x - 0.40, _posGuidaoMundo.y + 0.24, _posGuidaoMundo.z + 0.02);
+        }
+        camX = lerp(-1.45, -1.15, pSmooth);
         camY = 1.38;
         camZ = lerp(-9.3, -9.7, pSmooth);
         alvoX = 0.22;
@@ -625,19 +622,23 @@ export function criarCenarioParedaoAcude(scene) {
         moto.updateMatrixWorld(true);
 
         moto.userData.ancoras.conjuntoGuidao.getWorldPosition(_posGuidaoMundo);
-        retrovisorOficina.visible = true;
-        retrovisorOficina.position.set(_posGuidaoMundo.x - 0.38, _posGuidaoMundo.y + 0.22, _posGuidaoMundo.z - 0.02);
-        retrovisorOficina.rotation.set(-0.06, 0.18, 0.03);
+        marcasBarroEsq.visible = true;
 
-        const distEsp = lerp(0.72, 0.54, pSmooth);
-        camX = retrovisorOficina.position.x + 0.06;
-        camY = retrovisorOficina.position.y + 0.02;
-        camZ = retrovisorOficina.position.z + distEsp;
-        alvoX = retrovisorOficina.position.x;
-        alvoY = retrovisorOficina.position.y - 0.02;
-        alvoZ = retrovisorOficina.position.z;
+        const _posRetroClose = new THREE.Vector3();
+        if (moto.userData.ancoras && moto.userData.ancoras.retrovisorEsq) {
+          moto.userData.ancoras.retrovisorEsq.getWorldPosition(_posRetroClose);
+        } else {
+          _posRetroClose.set(_posGuidaoMundo.x - 0.40, _posGuidaoMundo.y + 0.24, _posGuidaoMundo.z + 0.02);
+        }
+        const distEsp = lerp(0.56, 0.38, pSmooth);
+        camX = _posRetroClose.x + 0.04;
+        camY = _posRetroClose.y + 0.01;
+        camZ = _posRetroClose.z + distEsp;
+        alvoX = _posRetroClose.x;
+        alvoY = _posRetroClose.y;
+        alvoZ = _posRetroClose.z;
         nivelTremor = 0.001;
-        fov = 34;
+        fov = 32;
       }
 
       aplicarCameraCinematografica({

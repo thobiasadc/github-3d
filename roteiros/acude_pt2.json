@@ -18,7 +18,7 @@
   "cenas": [
     {
       "inicio": 0,
-      "fim": 2.2,
+      "fim": 9.65,
       "camera": "over_shoulder",
       "modo_pt2": "encarando_farol",
       "placa": "PAREDAO DO ACUDE - 02:02",
@@ -26,23 +26,23 @@
       "destaques": []
     },
     {
-      "inicio": 2.2,
-      "fim": 9.65,
-      "camera": "close_mulher",
-      "modo_pt2": "close_rosto_palido",
-      "legenda": "",
-      "destaques": []
-    },
-    {
       "inicio": 9.65,
-      "fim": 20.34,
+      "fim": 12.69,
       "camera": "close",
       "modo_pt2": "close_piloto_tensao",
       "legenda": "",
       "destaques": []
     },
     {
-      "inicio": 20.34,
+      "inicio": 12.69,
+      "fim": 23.05,
+      "camera": "close_mulher",
+      "modo_pt2": "close_rosto_palido",
+      "legenda": "",
+      "destaques": []
+    },
+    {
+      "inicio": 23.05,
       "fim": 25.19,
       "camera": "plano_medio",
       "modo_pt2": "passos_arrastados",

@@ -193,7 +193,7 @@ export function criarMotoLowPoly({ corTanque = 0x991b1b, comLuzFarol = true } = 
 
   moto.userData.ancoras = {
     assento,
-    conjuntoGuidao,
+    conjuntoGuidao, retrovisorEsq, retrovisorDir,
     manoplaEsq,
     manoplaDir,
     pedaleiraEsq,
@@ -202,7 +202,9 @@ export function criarMotoLowPoly({ corTanque = 0x991b1b, comLuzFarol = true } = 
   };
 
   
-  // __DOIS_RETROVISORES__ - Retrovisor esquerdo e direito no guidao
+  // __DOIS_RETROVISORES__ - Dois retrovisores identicos ancorados no guidao
+  let retrovisorEsq = null;
+  let retrovisorDir = null;
   if (conjuntoGuidao) {
     const matHasteRetro = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.3 });
     const matCarcacaRetro = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55, flatShading: true });
@@ -210,20 +212,22 @@ export function criarMotoLowPoly({ corTanque = 0x991b1b, comLuzFarol = true } = 
 
     [-1, 1].forEach((lado) => {
       const grpRetro = new THREE.Group();
+      grpRetro.position.set(lado * 0.40, 0.24, 0.02);
+      grpRetro.rotation.y = -lado * 0.18;
+
       const haste = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.22, 6), matHasteRetro);
-      haste.position.set(lado * 0.34, 0.14, 0.02);
+      haste.position.set(-lado * 0.06, -0.10, 0);
       haste.rotation.z = -lado * 0.28;
 
       const carcaca = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.09, 0.022), matCarcacaRetro);
-      carcaca.position.set(lado * 0.40, 0.24, 0.02);
-      carcaca.rotation.y = -lado * 0.18;
-
       const espelho = new THREE.Mesh(new THREE.PlaneGeometry(0.132, 0.074), matEspelhoRetro);
-      espelho.position.set(lado * 0.40, 0.24, 0.032);
-      espelho.rotation.y = -lado * 0.18;
+      espelho.position.set(0, 0, 0.012);
 
       grpRetro.add(haste, carcaca, espelho);
       conjuntoGuidao.add(grpRetro);
+
+      if (lado === -1) retrovisorEsq = grpRetro;
+      if (lado === 1) retrovisorDir = grpRetro;
     });
   }
   return { moto, farol, alvoFarol };
