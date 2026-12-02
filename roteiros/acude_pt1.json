@@ -126,12 +126,12 @@
     {
       "inicio": 0,
       "fim": 5.34,
-      "texto": "E se voc? passasse pelo pared?o do a?ude depois das duas da manh? e visse algu?m de"
+      "texto": "E se você passasse pelo paredão do açude depois das duas da manhã e visse alguém de"
     },
     {
       "inicio": 5.34,
       "fim": 11.18,
-      "texto": "c?coras chorando na beira da cerca, n?o freie a moto."
+      "texto": "cócoras chorando na beira da cerca, não freie a moto."
     },
     {
       "inicio": 11.18,
@@ -141,7 +141,7 @@
     {
       "inicio": 14.2,
       "fim": 20.16,
-      "texto": "Eram quase duas da madrugada, de uma quinta-feira seca, quando peguei o atalho de pi?arra"
+      "texto": "Eram quase duas da madrugada, de uma quinta-feira seca, quando peguei o atalho de piçarra"
     },
     {
       "inicio": 20.16,
@@ -156,12 +156,12 @@
     {
       "inicio": 29.6,
       "fim": 36.38,
-      "texto": "Perto da ?gua parada, quando o farol amarelo bateu na reta de pedra, iluminou uma figura"
+      "texto": "Perto da água parada, quando o farol amarelo bateu na reta de pedra, iluminou uma figura"
     },
     {
       "inicio": 36.38,
       "fim": 42.86,
-      "texto": "magra encolhida no ch?o, abra?ando os joelhos com as duas m?os cobrindo o rosto e os ombros"
+      "texto": "magra encolhida no chão, abraçando os joelhos com as duas mãos cobrindo o rosto e os ombros"
     },
     {
       "inicio": 42.86,
@@ -171,7 +171,7 @@
     {
       "inicio": 45.86,
       "fim": 50.02,
-      "texto": "Achei que fosse acidente ou algu?m da regi?o passando mal."
+      "texto": "Achei que fosse acidente ou alguém da região passando mal."
     },
     {
       "inicio": 50.02,
@@ -186,22 +186,22 @@
     {
       "inicio": 55.78,
       "fim": 61.74,
-      "texto": "Naquele exato segundo, o choro cortou seco, como quem arranca um r?dio da tomada."
+      "texto": "Naquele exato segundo, o choro cortou seco, como quem arranca um rádio da tomada."
     },
     {
       "inicio": 61.74,
       "fim": 68.22,
-      "texto": "A pessoa levantou o corpo devagar demais, sem apoiar as m?os na terra, abaixou os bra?os"
+      "texto": "A pessoa levantou o corpo devagar demais, sem apoiar as mãos na terra, abaixou os braços"
     },
     {
       "inicio": 68.22,
       "fim": 73.18,
-      "texto": "mole ao lado do corpo e virou a cabe?a direto para a luz do farol."
+      "texto": "mole ao lado do corpo e virou a cabeça direto para a luz do farol."
     },
     {
       "inicio": 73.18,
       "fim": 77.74,
-      "texto": "Comenta a?ude se voc? teria acelerado na hora, a parte dois j? vai sair."
+      "texto": "Comenta açude se você teria acelerado na hora, a parte dois já vai sair."
     }
   ],
   "sfx": "/assets/audio/acude_pt1_sfx.wav",
@@ -221,7 +221,7 @@
           "fim": 0.31
         },
         {
-          "palavra": "voc?",
+          "palavra": "você",
           "inicio": 0.31,
           "fim": 0.62
         },
@@ -242,7 +242,7 @@
           "fim": 1.55
         },
         {
-          "palavra": "pared?o",
+          "palavra": "paredão",
           "inicio": 1.55,
           "fim": 2.09
         },
@@ -252,7 +252,7 @@
           "fim": 2.24
         },
         {
-          "palavra": "a?ude",
+          "palavra": "açude",
           "inicio": 2.24,
           "fim": 2.63
         }
@@ -289,7 +289,7 @@
       "fim": 5.19,
       "palavras": [
         {
-          "palavra": "manh?",
+          "palavra": "manhã",
           "inicio": 3.79,
           "fim": 4.18
         },
@@ -304,7 +304,7 @@
           "fim": 4.72
         },
         {
-          "palavra": "algu?m",
+          "palavra": "alguém",
           "inicio": 4.72,
           "fim": 5.19
         }
@@ -326,7 +326,7 @@
       "fim": 8.33,
       "palavras": [
         {
-          "palavra": "c?coras",
+          "palavra": "cócoras",
           "inicio": 5.34,
           "fim": 6.29
         },
@@ -362,7 +362,7 @@
           "fim": 9.28
         },
         {
-          "palavra": "n?o",
+          "palavra": "não",
           "inicio": 9.28,
           "fim": 9.69
         },
@@ -504,7 +504,7 @@
       "fim": 20.16,
       "palavras": [
         {
-          "palavra": "pi?arra",
+          "palavra": "piçarra",
           "inicio": 19.59,
           "fim": 20.16
         }
@@ -692,7 +692,7 @@
           "fim": 30.26
         },
         {
-          "palavra": "?gua",
+          "palavra": "água",
           "inicio": 30.26,
           "fim": 30.64
         },
@@ -801,7 +801,7 @@
           "fim": 37.74
         },
         {
-          "palavra": "ch?o,",
+          "palavra": "chão,",
           "inicio": 37.74,
           "fim": 38.09
         }
@@ -812,7 +812,7 @@
       "fim": 39.88,
       "palavras": [
         {
-          "palavra": "abra?ando",
+          "palavra": "abraçando",
           "inicio": 38.09,
           "fim": 38.85
         },
@@ -848,7 +848,7 @@
           "fim": 40.39
         },
         {
-          "palavra": "m?os",
+          "palavra": "mãos",
           "inicio": 40.39,
           "fim": 40.73
         },
@@ -958,7 +958,7 @@
           "fim": 47.85
         },
         {
-          "palavra": "algu?m",
+          "palavra": "alguém",
           "inicio": 47.85,
           "fim": 48.37
         },
@@ -968,7 +968,7 @@
           "fim": 48.55
         },
         {
-          "palavra": "regi?o",
+          "palavra": "região",
           "inicio": 48.55,
           "fim": 49.07
         }
@@ -1193,7 +1193,7 @@
           "fim": 60.57
         },
         {
-          "palavra": "r?dio",
+          "palavra": "rádio",
           "inicio": 60.57,
           "fim": 61.02
         }
@@ -1282,7 +1282,7 @@
           "fim": 65.91
         },
         {
-          "palavra": "m?os",
+          "palavra": "mãos",
           "inicio": 65.91,
           "fim": 66.27
         },
@@ -1313,7 +1313,7 @@
           "fim": 67.69
         },
         {
-          "palavra": "bra?os",
+          "palavra": "braços",
           "inicio": 67.69,
           "fim": 68.22
         }
@@ -1376,7 +1376,7 @@
       "fim": 72.26,
       "palavras": [
         {
-          "palavra": "cabe?a",
+          "palavra": "cabeça",
           "inicio": 70.61,
           "fim": 71.16
         },
@@ -1428,7 +1428,7 @@
           "fim": 73.73
         },
         {
-          "palavra": "a?ude",
+          "palavra": "açude",
           "inicio": 73.73,
           "fim": 74.12
         },
@@ -1438,7 +1438,7 @@
           "fim": 74.28
         },
         {
-          "palavra": "voc?",
+          "palavra": "você",
           "inicio": 74.28,
           "fim": 74.6
         }
@@ -1490,7 +1490,7 @@
           "fim": 77.03
         },
         {
-          "palavra": "j?",
+          "palavra": "já",
           "inicio": 77.03,
           "fim": 77.19
         }

@@ -538,8 +538,8 @@
     ctxLegenda.save();
     const w = canvasLegenda.width;
     const h = canvasLegenda.height;
-    let fontSize = 56;
-    ctxLegenda.font = `900 ${fontSize}px Impact, "Arial Black", "Segoe UI Black", sans-serif`;
+    let fontSize = 50;
+    ctxLegenda.font = `900 ${fontSize}px system-ui, -apple-system, "Segoe UI", sans-serif`;
     ctxLegenda.textBaseline = "middle";
 
     const itens = bloco.palavras.map((pw, idx) => {
@@ -553,7 +553,7 @@
     if (larguraTotal > w * 0.88) {
       const escala = (w * 0.88) / larguraTotal;
       fontSize = Math.floor(fontSize * escala);
-      ctxLegenda.font = `900 ${fontSize}px Impact, "Arial Black", "Segoe UI Black", sans-serif`;
+      ctxLegenda.font = `900 ${fontSize}px system-ui, -apple-system, "Segoe UI", sans-serif`;
       itens.forEach((it) => { it.largura = ctxLegenda.measureText(it.texto).width; });
       larguraTotal = itens.reduce((acc, it) => acc + it.largura, 0);
     }
@@ -563,11 +563,11 @@
 
     ctxLegenda.lineJoin = "round";
     ctxLegenda.miterLimit = 2;
-    ctxLegenda.lineWidth = Math.round(fontSize * 0.16);
+    ctxLegenda.lineWidth = 10;
     ctxLegenda.strokeStyle = "#05070d";
     ctxLegenda.shadowColor = "rgba(0, 0, 0, 0.95)";
-    ctxLegenda.shadowBlur = 8;
-    ctxLegenda.shadowOffsetY = 5;
+    ctxLegenda.shadowBlur = 10;
+    ctxLegenda.shadowOffsetY = 3;
 
     for (const it of itens) {
       ctxLegenda.strokeText(it.texto, x, y);
