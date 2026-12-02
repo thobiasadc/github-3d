@@ -177,6 +177,21 @@
       }
     }
   </script>
+
+<style id="estilo-render-limpo">
+  body.modo-render *:not(canvas):not(html):not(body) {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+  }
+</style>
+<script>
+  if (location.search.includes("render=1")) {
+    document.addEventListener("DOMContentLoaded", () => document.body.classList.add("modo-render"));
+    if (document.body) document.body.classList.add("modo-render");
+  }
+</script>
+
 </head>
 <body>
 <script>
