@@ -538,8 +538,8 @@
     ctxLegenda.save();
     const w = canvasLegenda.width;
     const h = canvasLegenda.height;
-    const fontSize = 54;
-    ctxLegenda.font = `900 ${fontSize}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    const fontSize = 50;
+    ctxLegenda.font = `700 ${fontSize}px "Courier New", Consolas, monospace`;
     ctxLegenda.textBaseline = "middle";
 
     const itens = bloco.palavras.map((pw, idx) => {
@@ -555,8 +555,8 @@
     ctxLegenda.lineJoin = "round";
     ctxLegenda.lineWidth = 12;
     ctxLegenda.strokeStyle = "rgba(0, 0, 0, 0.94)";
-    ctxLegenda.shadowColor = "rgba(0, 0, 0, 0.85)";
-    ctxLegenda.shadowBlur = 10;
+    ctxLegenda.shadowColor = "rgba(127, 29, 29, 0.75)";
+    ctxLegenda.shadowBlur = 14;
 
     for (const it of itens) {
       ctxLegenda.strokeText(it.texto, x, y);

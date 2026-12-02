@@ -213,7 +213,7 @@
         {
           "palavra": "E",
           "inicio": 0,
-          "fim": 0.12
+          "fim": 0.14
         },
         {
           "palavra": "se",
@@ -221,7 +221,7 @@
           "fim": 0.25
         },
         {
-          "palavra": "você",
+          "palavra": "voc?",
           "inicio": 0.25,
           "fim": 0.79
         }
@@ -242,7 +242,7 @@
           "fim": 1.44
         },
         {
-          "palavra": "paredão",
+          "palavra": "pared?o",
           "inicio": 1.44,
           "fim": 1.73
         }
@@ -258,7 +258,7 @@
           "fim": 1.87
         },
         {
-          "palavra": "açude",
+          "palavra": "a?ude",
           "inicio": 1.87,
           "fim": 2.15
         },
@@ -292,55 +292,61 @@
     },
     {
       "inicio": 3.95,
-      "fim": 4.81,
+      "fim": 4.53,
       "palavras": [
         {
-          "palavra": "manhã",
+          "palavra": "manh?",
           "inicio": 3.95,
           "fim": 4.53
-        },
+        }
+      ]
+    },
+    {
+      "inicio": 4.53,
+      "fim": 5.16,
+      "palavras": [
         {
           "palavra": "e",
           "inicio": 4.53,
-          "fim": 4.65
+          "fim": 4.67
         },
         {
           "palavra": "visse",
           "inicio": 4.53,
           "fim": 4.81
+        },
+        {
+          "palavra": "algu?m",
+          "inicio": 4.81,
+          "fim": 5.16
         }
       ]
     },
     {
-      "inicio": 4.81,
-      "fim": 5.46,
+      "inicio": 5.16,
+      "fim": 5.99,
       "palavras": [
-        {
-          "palavra": "alguém",
-          "inicio": 4.81,
-          "fim": 5.16
-        },
         {
           "palavra": "de",
           "inicio": 5.16,
           "fim": 5.34
         },
         {
-          "palavra": "cócoras",
+          "palavra": "c?coras",
           "inicio": 5.34,
-          "fim": 5.46
-        }
-      ]
-    },
-    {
-      "inicio": 5.34,
-      "fim": 7.45,
-      "palavras": [
+          "fim": 5.48
+        },
         {
           "palavra": "chorando",
           "inicio": 5.34,
           "fim": 5.99
-        },
+        }
+      ]
+    },
+    {
+      "inicio": 5.99,
+      "fim": 8.1,
+      "palavras": [
         {
           "palavra": "na",
           "inicio": 5.99,
@@ -350,39 +356,39 @@
           "palavra": "beira",
           "inicio": 6.71,
           "fim": 7.45
-        }
-      ]
-    },
-    {
-      "inicio": 7.45,
-      "fim": 9.87,
-      "palavras": [
+        },
         {
           "palavra": "da",
           "inicio": 7.45,
           "fim": 8.1
-        },
+        }
+      ]
+    },
+    {
+      "inicio": 8.1,
+      "fim": 10.2,
+      "palavras": [
         {
           "palavra": "cerca,",
           "inicio": 8.1,
           "fim": 8.95
         },
         {
-          "palavra": "não",
+          "palavra": "n?o",
           "inicio": 8.95,
           "fim": 9.87
+        },
+        {
+          "palavra": "freie",
+          "inicio": 9.87,
+          "fim": 10.2
         }
       ]
     },
     {
-      "inicio": 9.87,
+      "inicio": 10.2,
       "fim": 11.18,
       "palavras": [
-        {
-          "palavra": "freia",
-          "inicio": 9.87,
-          "fim": 10.2
-        },
         {
           "palavra": "a",
           "inicio": 10.2,
@@ -405,7 +411,7 @@
           "fim": 12.55
         },
         {
-          "palavra": "freiei.",
+          "palavra": "freei.",
           "inicio": 12.55,
           "fim": 14.2
         }
@@ -418,7 +424,7 @@
         {
           "palavra": "Eram",
           "inicio": 14.2,
-          "fim": 14.32
+          "fim": 14.34
         },
         {
           "palavra": "quase",
@@ -486,7 +492,7 @@
         {
           "palavra": "peguei",
           "inicio": 18.66,
-          "fim": 18.78
+          "fim": 18.8
         },
         {
           "palavra": "o",
@@ -576,7 +582,7 @@
         {
           "palavra": "Pouco",
           "inicio": 23.06,
-          "fim": 23.18
+          "fim": 23.2
         },
         {
           "palavra": "antes",
@@ -592,7 +598,7 @@
     },
     {
       "inicio": 23.91,
-      "fim": 25.27,
+      "fim": 25.02,
       "palavras": [
         {
           "palavra": "curva",
@@ -602,96 +608,96 @@
         {
           "palavra": "do",
           "inicio": 24.34,
-          "fim": 24.68
+          "fim": 24.51
         },
         {
           "palavra": "sangradouro,",
-          "inicio": 24.68,
-          "fim": 25.27
+          "inicio": 24.51,
+          "fim": 25.02
         }
       ]
     },
     {
-      "inicio": 25.27,
-      "fim": 26.46,
+      "inicio": 25.02,
+      "fim": 26.12,
       "palavras": [
         {
           "palavra": "os",
-          "inicio": 25.27,
-          "fim": 25.61
+          "inicio": 25.02,
+          "fim": 25.44
         },
         {
           "palavra": "grilos",
-          "inicio": 25.61,
-          "fim": 25.95
+          "inicio": 25.44,
+          "fim": 25.82
         },
         {
           "palavra": "pararam",
-          "inicio": 25.95,
-          "fim": 26.46
+          "inicio": 25.82,
+          "fim": 26.12
         }
       ]
     },
     {
-      "inicio": 26.46,
-      "fim": 27.75,
+      "inicio": 26.12,
+      "fim": 27.59,
       "palavras": [
         {
           "palavra": "de",
-          "inicio": 26.46,
-          "fim": 26.72
+          "inicio": 26.12,
+          "fim": 26.46
         },
         {
           "palavra": "cantar",
-          "inicio": 26.72,
-          "fim": 27.57
+          "inicio": 26.46,
+          "fim": 27.06
         },
         {
           "palavra": "de",
-          "inicio": 27.57,
-          "fim": 27.75
+          "inicio": 27.06,
+          "fim": 27.59
         }
       ]
     },
     {
-      "inicio": 27.75,
-      "fim": 28.76,
+      "inicio": 27.59,
+      "fim": 28.63,
       "palavras": [
         {
           "palavra": "uma",
-          "inicio": 27.75,
-          "fim": 28.17
+          "inicio": 27.59,
+          "fim": 27.91
         },
         {
           "palavra": "vez",
-          "inicio": 28.17,
-          "fim": 28.53
+          "inicio": 27.91,
+          "fim": 28.49
         },
         {
           "palavra": "e",
-          "inicio": 28.53,
-          "fim": 28.76
+          "inicio": 28.49,
+          "fim": 28.63
         }
       ]
     },
     {
-      "inicio": 28.76,
-      "fim": 29.66,
+      "inicio": 28.53,
+      "fim": 29.68,
       "palavras": [
         {
           "palavra": "o",
+          "inicio": 28.53,
+          "fim": 28.76
+        },
+        {
+          "palavra": "ar",
           "inicio": 28.76,
           "fim": 29.24
         },
         {
-          "palavra": "ar",
-          "inicio": 29.24,
-          "fim": 29.54
-        },
-        {
           "palavra": "esfriou.",
           "inicio": 29.54,
-          "fim": 29.66
+          "fim": 29.68
         }
       ]
     },
@@ -702,7 +708,7 @@
         {
           "palavra": "Perto",
           "inicio": 29.6,
-          "fim": 29.72
+          "fim": 29.74
         },
         {
           "palavra": "da",
@@ -710,7 +716,7 @@
           "fim": 30.05
         },
         {
-          "palavra": "água",
+          "palavra": "?gua",
           "inicio": 30.05,
           "fim": 30.59
         }
@@ -831,12 +837,12 @@
           "fim": 37.32
         },
         {
-          "palavra": "chão,",
+          "palavra": "ch?o,",
           "inicio": 37.32,
           "fim": 37.75
         },
         {
-          "palavra": "abraçando",
+          "palavra": "abra?ando",
           "inicio": 37.75,
           "fim": 38.09
         }
@@ -878,7 +884,7 @@
           "fim": 40.22
         },
         {
-          "palavra": "mãos",
+          "palavra": "m?os",
           "inicio": 40.22,
           "fim": 40.9
         }
@@ -907,7 +913,7 @@
     },
     {
       "inicio": 41.81,
-      "fim": 42.95,
+      "fim": 42.97,
       "palavras": [
         {
           "palavra": "e",
@@ -922,7 +928,7 @@
         {
           "palavra": "ombros",
           "inicio": 42.83,
-          "fim": 42.95
+          "fim": 42.97
         }
       ]
     },
@@ -933,7 +939,7 @@
         {
           "palavra": "sacudindo",
           "inicio": 42.86,
-          "fim": 42.98
+          "fim": 43
         },
         {
           "palavra": "num",
@@ -965,7 +971,7 @@
         {
           "palavra": "Achei",
           "inicio": 45.86,
-          "fim": 45.98
+          "fim": 46
         },
         {
           "palavra": "que",
@@ -994,7 +1000,7 @@
           "fim": 47.54
         },
         {
-          "palavra": "alguém",
+          "palavra": "algu?m",
           "inicio": 47.54,
           "fim": 48.2
         }
@@ -1010,7 +1016,7 @@
           "fim": 48.34
         },
         {
-          "palavra": "região",
+          "palavra": "regi?o",
           "inicio": 48.34,
           "fim": 49.14
         },
@@ -1034,12 +1040,12 @@
     },
     {
       "inicio": 50.02,
-      "fim": 50.46,
+      "fim": 50.48,
       "palavras": [
         {
           "palavra": "Parei",
           "inicio": 50.02,
-          "fim": 50.14
+          "fim": 50.16
         },
         {
           "palavra": "a",
@@ -1049,13 +1055,13 @@
         {
           "palavra": "moto",
           "inicio": 50.34,
-          "fim": 50.46
+          "fim": 50.48
         }
       ]
     },
     {
       "inicio": 50.4,
-      "fim": 51.63,
+      "fim": 51.64,
       "palavras": [
         {
           "palavra": "a",
@@ -1070,7 +1076,7 @@
         {
           "palavra": "metros,",
           "inicio": 51.5,
-          "fim": 51.63
+          "fim": 51.64
         }
       ]
     },
@@ -1247,7 +1253,7 @@
           "fim": 60.56
         },
         {
-          "palavra": "rádio",
+          "palavra": "r?dio",
           "inicio": 60.56,
           "fim": 60.88
         }
@@ -1276,7 +1282,7 @@
         {
           "palavra": "A",
           "inicio": 61.74,
-          "fim": 61.86
+          "fim": 61.88
         },
         {
           "palavra": "pessoa",
@@ -1342,7 +1348,7 @@
           "fim": 66.16
         },
         {
-          "palavra": "mãos",
+          "palavra": "m?os",
           "inicio": 66.16,
           "fim": 66.33
         },
@@ -1376,22 +1382,22 @@
     },
     {
       "inicio": 68.2,
-      "fim": 68.34,
+      "fim": 68.36,
       "palavras": [
         {
-          "palavra": "braços",
+          "palavra": "bra?os",
           "inicio": 68.2,
-          "fim": 68.32
+          "fim": 68.34
         },
         {
           "palavra": "mole",
           "inicio": 68.22,
-          "fim": 68.34
+          "fim": 68.36
         },
         {
           "palavra": "ao",
           "inicio": 68.22,
-          "fim": 68.34
+          "fim": 68.36
         }
       ]
     },
@@ -1418,12 +1424,12 @@
     },
     {
       "inicio": 69.75,
-      "fim": 70.45,
+      "fim": 70.47,
       "palavras": [
         {
           "palavra": "e",
           "inicio": 69.75,
-          "fim": 69.87
+          "fim": 69.89
         },
         {
           "palavra": "virou",
@@ -1433,7 +1439,7 @@
         {
           "palavra": "a",
           "inicio": 70.33,
-          "fim": 70.45
+          "fim": 70.47
         }
       ]
     },
@@ -1442,7 +1448,7 @@
       "fim": 71.92,
       "palavras": [
         {
-          "palavra": "cabeça",
+          "palavra": "cabe?a",
           "inicio": 70.38,
           "fim": 71.29
         },
@@ -1460,7 +1466,7 @@
     },
     {
       "inicio": 71.92,
-      "fim": 72.87,
+      "fim": 72.89,
       "palavras": [
         {
           "palavra": "a",
@@ -1475,7 +1481,7 @@
         {
           "palavra": "do",
           "inicio": 72.75,
-          "fim": 72.87
+          "fim": 72.89
         }
       ]
     },
@@ -1492,95 +1498,101 @@
     },
     {
       "inicio": 73.18,
-      "fim": 73.83,
+      "fim": 73.43,
       "palavras": [
         {
           "palavra": "Comenta",
           "inicio": 73.18,
-          "fim": 73.3
+          "fim": 73.32
         },
         {
           "palavra": "a?ude",
           "inicio": 73.18,
-          "fim": 73.69
-        },
-        {
-          "palavra": "se",
-          "inicio": 73.69,
-          "fim": 73.83
+          "fim": 73.43
         }
       ]
     },
     {
       "inicio": 73.83,
-      "fim": 74.83,
+      "fim": 74.18,
       "palavras": [
         {
-          "palavra": "você",
+          "palavra": "se",
           "inicio": 73.83,
-          "fim": 74.03
+          "fim": 73.97
         },
         {
-          "palavra": "teria",
-          "inicio": 74.03,
+          "palavra": "voc?",
+          "inicio": 73.9,
           "fim": 74.18
+        }
+      ]
+    },
+    {
+      "inicio": 74.18,
+      "fim": 75.29,
+      "palavras": [
+        {
+          "palavra": "teria",
+          "inicio": 74.18,
+          "fim": 74.55
         },
         {
           "palavra": "acelerado",
-          "inicio": 74.18,
-          "fim": 74.83
+          "inicio": 74.55,
+          "fim": 74.97
+        },
+        {
+          "palavra": "na",
+          "inicio": 74.97,
+          "fim": 75.29
         }
       ]
     },
     {
-      "inicio": 74.83,
-      "fim": 75.94,
+      "inicio": 75.29,
+      "fim": 76.12,
       "palavras": [
-        {
-          "palavra": "na",
-          "inicio": 74.83,
-          "fim": 75.29
-        },
         {
           "palavra": "hora,",
           "inicio": 75.29,
-          "fim": 75.51
+          "fim": 75.62
         },
         {
           "palavra": "a",
-          "inicio": 75.51,
+          "inicio": 75.62,
           "fim": 75.94
-        }
-      ]
-    },
-    {
-      "inicio": 75.94,
-      "fim": 76.78,
-      "palavras": [
+        },
         {
           "palavra": "parte",
           "inicio": 75.94,
-          "fim": 76.06
-        },
-        {
-          "palavra": "dois",
-          "inicio": 76.05,
-          "fim": 76.48
-        },
-        {
-          "palavra": "já",
-          "inicio": 76.48,
-          "fim": 76.78
+          "fim": 76.12
         }
       ]
     },
     {
-      "inicio": 76.78,
+      "inicio": 76.12,
+      "fim": 76.91,
+      "palavras": [
+        {
+          "palavra": "dois",
+          "inicio": 76.12,
+          "fim": 76.48
+        },
+        {
+          "palavra": "j?",
+          "inicio": 76.48,
+          "fim": 76.91
+        }
+      ]
+    },
+    {
+      "inicio": 76.91,
       "fim": 77.74,
       "palavras": [
         {
           "palavra": "vai",
-          "inicio": 76.78,
+          "inicio": 76.91,
           "fim": 77.13
         },
         {
