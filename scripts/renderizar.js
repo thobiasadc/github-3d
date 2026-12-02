@@ -139,6 +139,7 @@ try {
 
   console.log("Codificando MP4 final com FFmpeg...");
   execFileSync("ffmpeg", argsFfmpeg, { stdio: "inherit" });
+  execFileSync("node", [path.join(raiz, "scripts", "queimar-legenda.js"), episodio], { stdio: "inherit" });
   console.log(`\nVIDEO PRONTO PARA POSTAR: ${saidaMp4}`);
 } finally {
   await browser.close();
