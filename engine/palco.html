@@ -537,47 +537,12 @@
   const sfxTocadas = new Set();
 
   // Sintetizador Web Audio de garantia caso o .wav nao exista em /audio/
-  function tocarSintetizado(tipo) {
-    if (!audioCtx) return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-
-    if (/moto|motor/i.test(tipo)) {
-      osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(68, now);
-      osc.frequency.linearRampToValueAtTime(95, now + 0.6);
-      gain.gain.setValueAtTime(0.18, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
-      osc.start(now);
-      osc.stop(now + 1.2);
-    } else if (/passo/i.test(tipo)) {
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(110, now);
-      osc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
-      gain.gain.setValueAtTime(0.25, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-      osc.start(now);
-      osc.stop(now + 0.16);
-    } else {
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(180, now);
-      osc.frequency.exponentialRampToValueAtTime(90, now + 0.5);
-      gain.gain.setValueAtTime(0.15, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-      osc.start(now);
-      osc.stop(now + 0.55);
-    }
-  }
-
   function tocarArquivoOuSynth(url, label) {
-    ultimoEvento = label;
-    if (!url) {
-      tocarSintetizado(label);
-      return;
-    }
+  if (!url) return;
+  const s = new Audio(url);
+  s.volume = 0.85;
+  s.play().then(() => { ultimoEvento = label; }).catch(() => {});
+}
     const s = new Audio(url);
     s.volume = 0.85;
     s.play().catch(() => {
