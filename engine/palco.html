@@ -178,12 +178,18 @@
     }
   </script>
 
+
 <style id="estilo-render-limpo">
   body.modo-render button,
   body.modo-render input,
-  body.modo-render #badge-audio-status,
-  body.modo-render .controles {
+  body.modo-render div[style*="right:"],
+  body.modo-render div[style*="right :"] {
     display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+  }
+  #canvas-legenda-dinamica {
+    z-index: 9999 !important;
   }
 </style>
 <script>
@@ -545,9 +551,8 @@
   function atualizarLegendaDinamica1Linha(tempoAtual) {
     if (!ctxLegenda) return;
     ctxLegenda.clearRect(0, 0, canvasLegenda.width, canvasLegenda.height);
-    const lista = (typeof roteiro !== "undefined" && roteiro && Array.isArray(roteiro.legendasDinamicas))
-      ? roteiro.legendasDinamicas
-      : [];
+    const rAtivo = window.__ROTEIRO_ATUAL__ || (typeof roteiro !== "undefined" ? roteiro : null);
+    const lista = (rAtivo && Array.isArray(rAtivo.legendasDinamicas)) ? rAtivo.legendasDinamicas : [];
     const bloco = lista.find((b) => tempoAtual >= b.inicio && tempoAtual <= b.fim + 0.06);
     if (!bloco || !Array.isArray(bloco.palavras) || bloco.palavras.length === 0) return;
 
