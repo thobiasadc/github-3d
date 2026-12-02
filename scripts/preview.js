@@ -19,6 +19,32 @@ const MIME = {
 };
 
 const server = http.createServer((req, res) => {
+
+  // __SERVE_ASSETS_AUDIO__: garante entrega direta de /assets/ (wav, mp3, glb, etc.)
+  const urlLimpa = decodeURIComponent((req.url || "/").split("?")[0]);
+  if (urlLimpa.startsWith("/assets/")) {
+    const arqAsset = path.join(process.cwd(), urlLimpa.replace(/^\//, ""));
+    if (fs.existsSync(arqAsset) && fs.statSync(arqAsset).isFile()) {
+      const ext = path.extname(arqAsset).toLowerCase();
+      const mimes = {
+        ".wav": "audio/wav",
+        ".mp3": "audio/mpeg",
+        ".ogg": "audio/ogg",
+        ".glb": "model/gltf-binary",
+        ".json": "application/json",
+        ".png": "image/png",
+        ".jpg": "image/jpeg"
+      };
+      res.writeHead(200, {
+        "Content-Type": mimes[ext] || "application/octet-stream",
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "no-cache"
+      });
+      fs.createReadStream(arqAsset).pipe(res);
+      return;
+    }
+  }
+
   const urlLimpa = (req.url || "/").split("?")[0];
   let rel = urlLimpa === "/" ? (ehEstudio ? "/engine/estudio.html" : "/engine/palco.html") : urlLimpa;
   const filePath = path.join(ROOT, rel);
