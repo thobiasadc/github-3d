@@ -179,341 +179,6 @@
   </script>
 </head>
 <body>
-<script>
-  window.addEventListener("error", (e) => {
-    const div = document.createElement("div");
-    div.style.cssText = "position:fixed;top:10px;left:10px;right:10px;z-index:99999;background:#7f1d1d;color:#fff;padding:12px;font:14px monospace;border-radius:6px;";
-    div.textContent = "ERRO NO PALCO: " + (e.message || e.error);
-    document.body.appendChild(div);
-  });
-</script>
-  <div id="hud-preview">
-    <div class="linha-controle">
-      <button id="btn-play">Pausar</button>
-      <input id="barra-tempo" type="range" min="0" max="20" step="0.05" value="0" />
-      <span id="texto-tempo">0.0s</span>
-    </div>
-    <div class="linha-controle">
-      <button id="btn-terror" class="btn-ferramenta">Terror FX: ON</button>
-      <button id="btn-luz" class="btn-ferramenta">Luz Estúdio: OFF</button>
-    </div>
-  </div>
-
-  <div id="palco-container">
-    <div id="vinheta"></div>
-    <div id="scanlines"></div>
-    <canvas id="grain-canvas" width="180" height="320"></canvas>
-    <div id="hud-vhs">
-      <span><span id="ponto-rec"></span>REC</span>
-      <span id="relogio-vhs">02:14:00</span>
-    </div>
-    <div id="placa-cena"></div>
-    <div id="legenda-cena"></div>
-  </div>
-
-  <script type="module">
-    import * as THREE from "/node_modules/three/build/three.module.js";
-    import { criarPersonagem } from "/engine/personagens.js";
-    import { carregarCenario } from "/cenarios/index.js";
-
-    const container = document.getElementById("palco-container");
-    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    renderer.domElement.className = "webgl-3d";
-    renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    container.insertBefore(renderer.domElement, container.firstChild);
-
-    const grainCanvas = document.getElementById("grain-canvas");
-    const grainCtx = grainCanvas.getContext("2d");
-    const grainImg = grainCtx.createImageData(grainCanvas.width, grainCanvas.height);
-    let ultimoQuadroGrain = -1;
-
-    function atualizarFilmGrain(t) {
-      const quadroGrain = Math.floor(t * 24);
-      if (quadroGrain === ultimoQuadroGrain) return;
-      ultimoQuadroGrain = quadroGrain;
-
-      const data = grainImg.data;
-      let seed = (quadroGrain + 1) * 2654435761;
-      for (let i = 0; i < data.length; i += 4) {
-        seed ^= seed << 13;
-        seed ^= seed >>> 17;
-        seed ^= seed << 5;
-        const val = (seed >>> 24);
-        data[i] = val;
-        data[i + 1] = val;
-        data[i + 2] = val;
-        data[i + 3] = 255;
-      }
-      grainCtx.putImageData(grainImg, 0, 0);
-    }
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(48, container.clientWidth / container.clientHeight, 0.1, 120);
-
-    const luzInspecao = new THREE.HemisphereLight(0xf8fafc, 0x64748b, 1.85);
-    luzInspecao.visible = false;
-    scene.add(luzInspecao);
-
-    const estadoInspecao = {
-      desativarTerrorFx: false,
-      clarearCena: false
-    };
-
-    window.addEventListener("resize", () => {
-      camera.aspect = container.clientWidth / container.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
-    });
-
-    const protagonista = criarPersonagem({
-      corPele: 0xdba886,
-      corCasaco: 0x2d3f59,
-      corCalca: 0x1a2230,
-      corOlho: 0xf8fafc,
-      comLanterna: true,
-      comMochila: false,
-      scene
-    });
-    scene.add(protagonista.raiz);
-
-    const vulto = criarPersonagem({
-      tipo: "criatura",
-      corPele: 0x090c12,
-      corCasaco: 0x090c12,
-      corCalca: 0x090c12,
-      corOlho: 0xff2424,
-      corCabelo: 0x05070a,
-      comLanterna: false,
-      comMochila: false,
-      scene
-    });
-    scene.add(vulto.raiz);
-
-    const MAPA_CENARIOS = {
-      sala_3d: "interior_cabana",
-      arena_3d: "estrada_sertao",
-      estrada_sertao: "estrada_sertao",
-      interior_cabana: "interior_cabana",
-      paredao_acude: "paredao_acude"
-    };
-
-    let nomeCenarioAtual = "estrada_sertao";
-    let cenarioAtual = carregarCenario(scene, nomeCenarioAtual);
-
-    async function garantirCenario(nomeDesejado) {
-      const alvo = MAPA_CENARIOS[nomeDesejado] || "estrada_sertao";
-      if (alvo !== nomeCenarioAtual) {
-        if (cenarioAtual && cenarioAtual.grupo) {
-          scene.remove(cenarioAtual.grupo);
-        }
-        nomeCenarioAtual = alvo;
-        cenarioAtual = carregarCenario(scene, nomeCenarioAtual);
-      }
-      if (cenarioAtual && cenarioAtual.pronto) {
-        await cenarioAtual.pronto;
-      }
-    }
-
-    function normalizarRoteiro(dados) {
-      if (Array.isArray(dados.cenas)) return dados;
-
-      // Converte formato declarativo "blocos" com cortes rapidos (1.8s - 3.0s)
-      const rateNum = parseFloat(String(dados.rate || "0").replace("%", "")) || 0;
-      const fatorVelocidade = 1 + rateNum / 100;
-      let cursor = 0;
-
-      const cenas = (dados.blocos || []).map((b, idx) => {
-        const palavras = String(b.fala || "").trim().split(/\s+/).filter(Boolean).length;
-        const durBruta = (palavras / (3.1 * fatorVelocidade)) + 0.35;
-        const duracao = Math.max(1.8, Math.min(3.0, Number(durBruta.toFixed(2))));
-        const inicio = Number(cursor.toFixed(2));
-        const fim = Number((cursor + duracao).toFixed(2));
-        cursor = fim;
-
-        return {
-          ...b,
-          id: idx + 1,
-          inicio,
-          fim,
-          legenda: b.fala || "",
-          falando: Boolean(b.personagem_fala),
-          rival_falando: Boolean(b.rival_fala)
-        };
-      });
-
-      return {
-        ...dados,
-        estilo: dados.estilo || "vhs",
-        duracaoTotal: Number(cursor.toFixed(2)) || 18,
-        cenas
-      };
-    }
-
-    function formatarLegendaComDestaques(texto, destaques = []) {
-      const div = document.createElement("div");
-      div.textContent = texto || "";
-      let html = div.innerHTML;
-
-      (destaques || []).forEach((termo) => {
-        if (!termo) return;
-        const escapado = termo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const regex = new RegExp(`(${escapado})`, "gi");
-        html = html.replace(regex, '<span class="destaque">$1</span>');
-      });
-      return html;
-    }
-
-    let roteiroAtual = normalizarRoteiro({
-      cenario: "estrada_sertao",
-      estilo: "vhs",
-      duracaoTotal: 19.5,
-      cenas: [
-        { inicio: 0, fim: 4, camera: "vista_aerea", expressao: "neutro", legenda: "02:14 - A ESTRADA PARA O SITIO" },
-        { inicio: 4, fim: 8.5, camera: "corpo_inteiro", expressao: "neutro", legenda: "NINGUEM PASSAVA POR ALI DE MADRUGADA" },
-        { inicio: 8.5, fim: 12.5, camera: "angulo_baixo_vulto", andando: false, expressao: "assustado", legenda: "ALGO OBSERVAVA ENTRE AS ARVORES" },
-        { inicio: 12.5, fim: 16, camera: "dolly_zoom", andando: false, expressao: "assustado", legenda: "ELE NAO ESTAVA SOZINHO" },
-        { inicio: 16, fim: 19.5, camera: "close_cabana", expressao: "tenso", legenda: "A LUZ VERMELHA AINDA ESTAVA ACESA" }
-      ]
-    });
-
-    window.carregarRoteiro = async (novoRoteiro) => {
-      roteiroAtual = normalizarRoteiro(novoRoteiro);
-      await garantirCenario(roteiroAtual.cenario || (roteiroAtual.cenas[0] && roteiroAtual.cenas[0].cenario));
-      const barra = document.getElementById("barra-tempo");
-      if (barra) barra.max = String(roteiroAtual.duracaoTotal || 20);
-    };
-
-    window.renderizarInstante = async (t) => {
-      const cena = roteiroAtual.cenas.find(c => t >= c.inicio && t < c.fim)
-        || roteiroAtual.cenas[roteiroAtual.cenas.length - 1];
-
-      await garantirCenario(cena.cenario || roteiroAtual.cenario);
-
-      const legendaEl = document.getElementById("legenda-cena");
-      legendaEl.innerHTML = formatarLegendaComDestaques(cena.legenda || cena.fala || "", cena.destaques);
-
-      const placaEl = document.getElementById("placa-cena");
-      if (cena.placa) {
-        placaEl.style.display = "block";
-        placaEl.textContent = cena.placa;
-      } else {
-        placaEl.style.display = "none";
-      }
-
-      const ehVhs = roteiroAtual.estilo === "vhs";
-      const esconderFx = !navigator.webdriver && estadoInspecao.desativarTerrorFx;
-
-      document.getElementById("vinheta").style.display = esconderFx ? "none" : "block";
-      grainCanvas.style.display = esconderFx ? "none" : "block";
-      document.getElementById("hud-vhs").style.display = (ehVhs && !esconderFx) ? "flex" : "none";
-      document.getElementById("scanlines").style.display = (ehVhs && !esconderFx) ? "block" : "none";
-      renderer.domElement.style.filter = esconderFx ? "none" : "contrast(1.12) saturate(0.88)";
-
-      if (ehVhs && !esconderFx) {
-        const seg = Math.floor(t);
-        const ss = String(seg % 60).padStart(2, "0");
-        document.getElementById("relogio-vhs").textContent = `02:14:${ss}`;
-        document.getElementById("ponto-rec").style.opacity = Math.sin(t * 6) > 0 ? "1" : "0.2";
-      }
-
-      if (!esconderFx) {
-        atualizarFilmGrain(t);
-      }
-
-      cenarioAtual.atualizar(t, cena, { protagonista, vulto }, camera);
-
-      const modoClaro = !navigator.webdriver && estadoInspecao.clarearCena;
-      luzInspecao.visible = modoClaro;
-      renderer.toneMappingExposure = modoClaro ? 1.65 : 1.15;
-      if (modoClaro && scene.fog) {
-        scene.fog.density = 0.004;
-      }
-
-      renderer.render(scene, camera);
-      return true;
-    };
-
-    await Promise.all([protagonista.pronto, vulto.pronto, cenarioAtual && cenarioAtual.pronto].filter(Boolean));
-    window.renderizarInstante(0);
-    window.motorPronto = true;
-
-    if (!navigator.webdriver) {
-      const hud = document.getElementById("hud-preview");
-      const btnPlay = document.getElementById("btn-play");
-      const btnTerror = document.getElementById("btn-terror");
-      const btnLuz = document.getElementById("btn-luz");
-      const barra = document.getElementById("barra-tempo");
-      const textoTempo = document.getElementById("texto-tempo");
-      hud.style.display = "flex";
-
-      const params = new URLSearchParams(window.location.search);
-      const ep = params.get("ep") || "acude_pt1";
-
-      fetch(`/roteiros/${ep}.json`)
-        .then(r => r.ok ? r.json() : null)
-        .then(async dados => {
-          if (dados) {
-            await window.carregarRoteiro(dados);
-            window.renderizarInstante(tempoAtual);
-          }
-        })
-        .catch(() => {});
-
-      let tocando = true;
-      let tempoAtual = 0;
-      let ultimoTick = performance.now();
-
-      btnPlay.addEventListener("click", () => {
-        tocando = !tocando;
-        btnPlay.textContent = tocando ? "Pausar" : "Play";
-        ultimoTick = performance.now();
-      });
-
-      btnTerror.addEventListener("click", () => {
-        estadoInspecao.desativarTerrorFx = !estadoInspecao.desativarTerrorFx;
-        const ligado = !estadoInspecao.desativarTerrorFx;
-        btnTerror.textContent = ligado ? "Terror FX: ON" : "Terror FX: OFF";
-        btnTerror.classList.toggle("ativo", !ligado);
-        window.renderizarInstante(tempoAtual);
-      });
-
-      btnLuz.addEventListener("click", () => {
-        estadoInspecao.clarearCena = !estadoInspecao.clarearCena;
-        const claro = estadoInspecao.clarearCena;
-        btnLuz.textContent = claro ? "Luz Estúdio: ON" : "Luz Estúdio: OFF";
-        btnLuz.classList.toggle("ativo", claro);
-        window.renderizarInstante(tempoAtual);
-      });
-
-      barra.addEventListener("input", () => {
-        tempoAtual = parseFloat(barra.value);
-        window.renderizarInstante(tempoAtual);
-        textoTempo.textContent = `${tempoAtual.toFixed(1)}s`;
-      });
-
-      function loopPreview(agora) {
-        const dt = (agora - ultimoTick) / 1000;
-        ultimoTick = agora;
-        const dur = roteiroAtual.duracaoTotal || 20;
-
-        if (tocando) {
-          tempoAtual += dt;
-          if (tempoAtual >= dur) tempoAtual = 0;
-          barra.value = String(tempoAtual);
-          textoTempo.textContent = `${tempoAtual.toFixed(1)}s`;
-          window.renderizarInstante(tempoAtual);
-        }
-        requestAnimationFrame(loopPreview);
-      }
-      requestAnimationFrame(loopPreview);
-    }
-  </script>
-
-
 
 <script>
 (async () => {
@@ -526,12 +191,12 @@
   const ep = params.get("ep") || "acude_pt1";
   let roteiro = null;
   try {
-    const r = await fetch(`/roteiros/${ep}.json?v=${Date.now()}`);
+    const r = await fetch("/roteiros/" + ep + ".json?v=" + Date.now());
     if (r.ok) roteiro = await r.json();
   } catch (e) {}
 
-  const urlVoz = (roteiro && roteiro.narracao) || `/assets/audio/narracao_pt1_acude.wav`;
-  const urlSfx = (roteiro && roteiro.sfx) || `/assets/audio/acude_pt1_sfx.wav`;
+  const urlVoz = (roteiro && roteiro.narracao) || "/assets/audio/narracao_pt1_acude.wav";
+  const urlSfx = (roteiro && roteiro.sfx) || "/assets/audio/acude_pt1_sfx.wav";
 
   const audioVoz = new Audio(urlVoz);
   audioVoz.preload = "auto";
@@ -558,10 +223,10 @@
 
   function obterEstadoPlayer() {
     const slider = document.querySelector('input[type="range"]');
-    const btnPlay = Array.from(document.querySelectorAll("button")).find(b => /play|paus|continuar|▶|⏸/i.test(b.textContent));
+    const btnPlay = Array.from(document.querySelectorAll("button")).find((b) => /play|paus|continuar|?|?/i.test(b.textContent));
     const t = slider ? parseFloat(slider.value) || 0 : 0;
     const textoBtn = btnPlay ? btnPlay.textContent.trim() : "";
-    const pausado = /play|continuar|▶/i.test(textoBtn);
+    const pausado = /play|continuar|?/i.test(textoBtn);
     return { t, pausado, temSlider: Boolean(slider) };
   }
 
@@ -603,7 +268,7 @@
     sincronizarFaixa(audioSfx, t, pausado);
 
     badge.style.color = "#4ade80";
-    badge.textContent = `Voz + SFX: ${pausado ? "Pausado" : "Tocando"} (${t.toFixed(1)}s)`;
+    badge.textContent = "Voz + SFX: " + (pausado ? "Pausado" : "Tocando") + " (" + t.toFixed(1) + "s)";
   }
 
   requestAnimationFrame(tick);
