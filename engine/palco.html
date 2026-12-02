@@ -553,10 +553,10 @@
 
   function obterEstadoPlayer() {
     const slider = document.querySelector('input[type="range"]');
-    const btnPlay = Array.from(document.querySelectorAll("button")).find((b) => /play|paus|continuar|?|?/i.test(b.textContent));
+    const btnPlay = Array.from(document.querySelectorAll("button")).find((b) => /play|paus|continuar|\u25b6|\u23f8/i.test(b.textContent));
     const t = slider ? parseFloat(slider.value) || 0 : 0;
     const textoBtn = btnPlay ? btnPlay.textContent.trim() : "";
-    const pausado = /play|continuar|?/i.test(textoBtn);
+    const pausado = /play|continuar|\u25b6/i.test(textoBtn);
     return { t, pausado, temSlider: Boolean(slider) };
   }
 
