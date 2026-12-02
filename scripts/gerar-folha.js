@@ -57,7 +57,7 @@ try {
   await page.setViewport({ width: 540, height: 960, deviceScaleFactor: 1 });
   await page.goto(`http://127.0.0.1:${port}/engine/palco.html`, { waitUntil: "networkidle0" });
   await page.waitForFunction(() => window.motorPronto === true);
-  await page.evaluate((dados) => window.carregarRoteiro(dados), roteiro);
+  await page.evaluate(async (dados) => await window.carregarRoteiro(dados), roteiro);
 
   let indice = 1;
   for (const cena of roteiro.cenas) {
@@ -69,7 +69,7 @@ try {
     ];
 
     for (const tempo of pontos) {
-      await page.evaluate((t) => window.renderizarInstante(t), tempo);
+      await page.evaluate(async (t) => await window.renderizarInstante(t), tempo);
       const nomeFrame = `frame_${String(indice).padStart(3, "0")}.png`;
       await page.screenshot({ path: path.join(tmpDir, nomeFrame) });
       indice++;

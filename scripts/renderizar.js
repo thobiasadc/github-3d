@@ -75,11 +75,11 @@ try {
   await page.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
   await page.goto(`http://127.0.0.1:${port}/engine/palco.html`, { waitUntil: "networkidle0" });
   await page.waitForFunction(() => window.motorPronto === true);
-  await page.evaluate((dados) => window.carregarRoteiro(dados), { ...roteiro, duracaoTotal });
+  await page.evaluate(async (dados) => await window.carregarRoteiro(dados), { ...roteiro, duracaoTotal });
 
   for (let f = 0; f < totalFrames; f++) {
     const tempo = f / fps;
-    await page.evaluate((t) => window.renderizarInstante(t), tempo);
+    await page.evaluate(async (t) => await window.renderizarInstante(t), tempo);
     const nomeFrame = `frame_${String(f).padStart(5, "0")}.png`;
     await page.screenshot({ path: path.join(tmpDir, nomeFrame) });
   }
