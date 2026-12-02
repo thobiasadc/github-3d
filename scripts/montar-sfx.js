@@ -6,125 +6,166 @@ const pastaLib = path.resolve("assets/sfx_biblioteca");
 const roteiroPath = path.resolve("roteiros/acude_pt1.json");
 const saidaSfx = path.resolve("assets/audio/acude_pt1_sfx.wav");
 const narracaoPath = path.resolve("assets/audio/narracao_pt1_acude.wav");
+const EXTS = new Set([".wav", ".mp3", ".ogg", ".m4a", ".flac", ".aac"]);
 
-const EXTS = new Set([".wav", ".mp3", ".ogg", ".m4a", ".flac"]);
+const normalizar = (str) =>
+  str
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[_\-\.\/\\]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
-function listarAudios(dir) {
-  let lista = [];
-  if (!fs.existsSync(dir)) return lista;
+const mapaPastas = new Map();
+const catalogo = [];
+
+function varrer(dir) {
+  if (!fs.existsSync(dir)) return;
   for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, item.name);
     if (item.isDirectory()) {
-      lista = lista.concat(listarAudios(full));
+      varrer(full);
     } else if (EXTS.has(path.extname(item.name).toLowerCase())) {
-      const rel = path.relative(pastaLib, full).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      lista.push({ full, rel, nome: item.name });
+      const rel = path.relative(pastaLib, full);
+      const pastaRel = path.dirname(rel) === "." ? "(raiz)" : path.dirname(rel);
+      mapaPastas.set(pastaRel, (mapaPastas.get(pastaRel) || 0) + 1);
+      catalogo.push({
+        full,
+        rel,
+        nome: item.name,
+        tokens: normalizar(rel)
+      });
     }
   }
-  return lista;
 }
 
-const catalogo = listarAudios(pastaLib);
-console.log(`Catalogo SFX: ${catalogo.length} arquivos encontrados em assets/sfx_biblioteca/`);
+varrer(pastaLib);
+
+console.log("=========================================================");
+console.log(`RAIO-X DA BIBLIOTECA SFX: ${catalogo.length} ARQUIVOS EM ${mapaPastas.size} PASTAS`);
+console.log("=========================================================");
+for (const [pasta, qtd] of [...mapaPastas.entries()].sort((a, b) => b[1] - a[1])) {
+  console.log(`  [${qtd.toString().padStart(4, " ")} arqs] ${pasta}`);
+}
 
 if (catalogo.length === 0) {
-  console.log("AVISO: Coloque suas pastas de efeitos dentro de assets/sfx_biblioteca/ e rode: node scripts/montar-sfx.js");
+  console.log("\n[AVISO] Nenhum arquivo de audio encontrado dentro de assets/sfx_biblioteca/.");
   process.exit(0);
 }
 
-function buscarMelhor(palavrasChave, excluir = []) {
-  let melhor = null;
-  let melhorScore = 0;
+// Salva indice completo em JSON leve para reuso instantaneo nos proximos episodios
+fs.writeFileSync(
+  path.resolve("assets/catalogo-sfx.json"),
+  JSON.stringify({ total: catalogo.length, pastas: Object.fromEntries(mapaPastas), arquivos: catalogo.map(c => c.rel) }, null, 2),
+  "utf8"
+);
+
+function ranquearCandidatos(palavrasChave, excluir = [], limite = 3) {
+  const rank = [];
   for (const arq of catalogo) {
-    if (excluir.some((ex) => arq.rel.includes(ex))) continue;
+    if (excluir.some((ex) => arq.tokens.includes(ex))) continue;
     let score = 0;
     for (const kw of palavrasChave) {
-      if (arq.rel.includes(kw)) score += kw.length;
+      const kNorm = normalizar(kw);
+      if (arq.tokens.includes(kNorm)) {
+        score += kNorm.length * 2;
+        if (normalizar(arq.nome).includes(kNorm)) score += 4;
+      }
     }
-    if (score > melhorScore) {
-      melhorScore = score;
-      melhor = arq;
-    }
+    if (score > 0) rank.push({ arq, score });
   }
-  return melhor;
+  rank.sort((a, b) => b.score - a.score);
+  return rank.slice(0, limite).map((r) => r.arq);
 }
 
-// Eventos sonoros amarrados aos timestamps exatos do Whisper (78.0s)
+// Eventos amarrados aos timestamps exatos do Whisper (78.0s)
 const eventos = [
   {
-    nome: "Moto andando na picarra (0s - 48s)",
+    nome: "Moto rodando na picarra",
     inicio: 0.0,
     duracao: 48.5,
-    volume: 0.34,
+    volume: 0.32,
     loop: true,
-    arq: buscarMelhor(["motorcycle", "motorbike", "moto", "engine idle", "motor", "dirt bike"], ["horn", "crash"])
+    candidatos: ranquearCandidatos(["motorcycle", "motorbike", "moto", "engine", "motor", "dirt bike", "scooter"], ["horn", "crash", "car"])
   },
   {
-    nome: "Grilos da noite antes do sangradouro (0s - 23.06s)",
+    nome: "Grilos da noite antes da curva do sangradouro",
     inicio: 0.0,
     duracao: 23.06,
-    volume: 0.28,
+    volume: 0.26,
     loop: true,
-    arq: buscarMelhor(["cricket", "grilo", "night ambience", "noite", "cicada"])
+    candidatos: ranquearCandidatos(["cricket", "grilo", "cicada", "night", "noite", "insect", "forest night"])
   },
   {
-    nome: "Vento frio noturno no paredao (23.06s - 78.0s)",
+    nome: "Vento frio e atmosfera sombria apos o ar esfriar",
     inicio: 23.06,
     duracao: 54.9,
-    volume: 0.30,
+    volume: 0.28,
     loop: true,
-    arq: buscarMelhor(["wind", "vento", "eerie", "atmosphere", "drone", "dark ambient"])
+    candidatos: ranquearCandidatos(["wind", "vento", "dark ambient", "drone", "eerie", "atmosphere", "suspense"])
   },
   {
-    nome: "Freada da moto na terra/cascalho (47.5s)",
-    inicio: 47.5,
+    nome: "Freada da moto na terra/cascalho",
+    inicio: 47.4,
     duracao: 2.8,
     volume: 0.55,
     loop: false,
-    arq: buscarMelhor(["skid", "brake", "freio", "gravel stop", "tire dirt", "slide"])
+    candidatos: ranquearCandidatos(["skid", "brake", "freio", "gravel", "slide", "tire", "stop"])
   },
   {
-    nome: "Choro feminino baixo perto da cerca (33.0s - 55.78s)",
+    nome: "Choro feminino baixo perto da cerca",
     inicio: 33.0,
     duracao: 22.78,
-    volume: 0.42,
+    volume: 0.40,
     loop: true,
-    arq: buscarMelhor(["woman cry", "female cry", "crying", "sobbing", "choro", "weep", "girl cry"], ["baby", "bebe"])
+    candidatos: ranquearCandidatos(["woman cry", "female cry", "crying", "sobbing", "choro", "weep", "girl cry", "sob"], ["baby", "bebe", "laugh"])
   },
   {
-    nome: "Dois passos na poeira (52.2s - 55.7s)",
+    nome: "Dois passos na poeira chamando por ajuda",
     inicio: 52.2,
     duracao: 3.5,
     volume: 0.65,
     loop: false,
-    arq: buscarMelhor(["footstep", "passos", "dirt walk", "gravel step", "walking dirt"])
+    candidatos: ranquearCandidatos(["footstep", "passos", "dirt", "gravel", "walking", "step"])
   },
   {
-    nome: "Corte seco + impacto grave de tensao (55.78s)",
+    nome: "Corte seco + impacto grave (radio fora da tomada)",
     inicio: 55.78,
     duracao: 5.5,
     volume: 0.72,
     loop: false,
-    arq: buscarMelhor(["boom", "impact", "stinger", "hit", "suspense", "horror", "sub drop"])
+    candidatos: ranquearCandidatos(["boom", "impact", "stinger", "hit", "sub", "punch", "horror"])
   },
   {
-    nome: "Subida de terror ao virar a cabeca para o farol (68.22s)",
+    nome: "Tensao final ao levantar e virar a cabeca para o farol",
     inicio: 68.22,
     duracao: 9.5,
     volume: 0.75,
     loop: false,
-    arq: buscarMelhor(["riser", "terror", "scary", "tension", "horror", "stinger", "dark hit"])
+    candidatos: ranquearCandidatos(["riser", "terror", "scary", "tension", "horror", "stinger", "scream", "drone"])
   }
 ];
 
-const validos = eventos.filter((e) => e.arq);
-console.log("\n=== EFEITOS SELECIONADOS DA SUA BIBLIOTECA ===");
-for (const e of eventos) {
-  console.log(`- [${e.inicio}s] ${e.nome}: ${e.arq ? e.arq.rel : "(nenhum correspondente encontrado)"}`);
+console.log("\n=========================================================");
+console.log("MAPEAMENTO AUTOMATICO POR TIMESTAMP (ACUDE_PT1 - 78.0s)");
+console.log("=========================================================");
+for (const ev of eventos) {
+  const escolhido = ev.candidatos[0];
+  console.log(`\n[${ev.inicio.toFixed(2)}s -> ${(ev.inicio + ev.duracao).toFixed(2)}s] ${ev.nome}`);
+  if (escolhido) {
+    console.log(`  ESCOLHIDO : ${escolhido.rel}`);
+    if (ev.candidatos.length > 1) {
+      console.log(`  ALTERNAT. : ${ev.candidatos.slice(1).map((c) => c.rel).join(" | ")}`);
+    }
+  } else {
+    console.log("  ESCOLHIDO : (nenhum correspondente direto)");
+  }
 }
 
+const validos = eventos.filter((e) => e.candidatos.length > 0);
 if (validos.length === 0) {
-  console.log("Nenhum arquivo bateu com as palavras-chave. Me envie a lista de pastas para ajustar.");
+  console.log("\n[AVISO] Nenhum arquivo correspondeu as palavras-chave. Veja a lista de pastas acima.");
   process.exit(0);
 }
 
@@ -133,8 +174,9 @@ const filtros = [];
 const labels = [];
 
 validos.forEach((ev, idx) => {
+  const arq = ev.candidatos[0];
   if (ev.loop) args.push("-stream_loop", "-1");
-  args.push("-i", ev.arq.full);
+  args.push("-i", arq.full);
 
   const delayMs = Math.round(ev.inicio * 1000);
   const fadeOutStart = Math.max(0.1, ev.duracao - 0.35);
@@ -148,7 +190,6 @@ validos.forEach((ev, idx) => {
 const mixInputIdx = validos.length;
 let filterComplex = filtros.join(";") + `;${labels.join("")}amix=inputs=${validos.length}:duration=longest:normalize=0[sfxraw]`;
 
-// Se existir narracao, aplica sidechaincompress para abaixar levemente os SFX enquanto voce fala
 if (fs.existsSync(narracaoPath)) {
   args.push("-i", narracaoPath);
   filterComplex += `;[sfxraw][${mixInputIdx}:a]sidechaincompress=threshold=0.03:ratio=3:attack=25:release=250[sfxout]`;
@@ -158,9 +199,10 @@ if (fs.existsSync(narracaoPath)) {
 
 args.push("-filter_complex", filterComplex, "-map", "[sfxout]", "-t", "78.0", "-ar", "44100", "-ac", "2", saidaSfx);
 
+console.log("\nGerando mixagem masterizada com FFmpeg...");
 execFileSync("ffmpeg", args, { stdio: "inherit" });
 
 const roteiro = JSON.parse(fs.readFileSync(roteiroPath, "utf8"));
 roteiro.sfx = "/assets/audio/acude_pt1_sfx.wav";
 fs.writeFileSync(roteiroPath, JSON.stringify(roteiro, null, 2), "utf8");
-console.log("\nMixagem final salva em assets/audio/acude_pt1_sfx.wav e vinculada ao roteiro!");
+console.log("CONCLUIDO: assets/audio/acude_pt1_sfx.wav gerado e conectado ao roteiros/acude_pt1.json!");
