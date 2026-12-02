@@ -387,45 +387,7 @@
       if (barra) barra.max = String(roteiroAtual.duracaoTotal || 20);
     };
 
-    
-  // __LEGENDA_DINAMICA_1LINHA__: desenha 1 linha branca com a palavra falada em amarelo direto no canvas final
-  function desenharLegendaDinamica(ctx, w, h, t, roteiro) {
-    if (!roteiro || !Array.isArray(roteiro.legendasDinamicas)) return;
-    const bloco = roteiro.legendasDinamicas.find((b) => t >= b.inicio && t <= b.fim + 0.08);
-    if (!bloco || !bloco.palavras || bloco.palavras.length === 0) return;
-
-    ctx.save();
-    const fontSize = Math.round(w * 0.048);
-    ctx.font = `900 ${fontSize}px system-ui, -apple-system, "Segoe UI", sans-serif`;
-    ctx.textBaseline = "middle";
-
-    const itens = bloco.palavras.map((pw, idx) => {
-      const texto = pw.palavra.toUpperCase() + (idx < bloco.palavras.length - 1 ? " " : "");
-      const ativa = t >= pw.inicio && t <= pw.fim + 0.12;
-      return { texto, ativa, largura: ctx.measureText(texto).width };
-    });
-
-    const larguraTotal = itens.reduce((acc, it) => acc + it.largura, 0);
-    let x = (w - larguraTotal) / 2;
-    const y = h * 0.84;
-
-    ctx.lineJoin = "round";
-    ctx.lineWidth = Math.max(6, Math.round(fontSize * 0.22));
-    ctx.strokeStyle = "rgba(0, 0, 0, 0.92)";
-    ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
-    ctx.shadowBlur = 12;
-
-    for (const it of itens) {
-      ctx.strokeText(it.texto, x, y);
-      ctx.fillStyle = it.ativa ? "#facc15" : "#ffffff";
-      ctx.fillText(it.texto, x, y);
-      x += it.largura;
-    }
-    ctx.restore();
-  }
-    if (typeof desenharLegendaDinamica === 'function') desenharLegendaDinamica(ctx, overlay.width, overlay.height, t, roteiro);
-
-  window.renderizarInstante = (t) => {
+    window.renderizarInstante = (t) => {
       const cena = roteiroAtual.cenas.find(c => t >= c.inicio && t < c.fim)
         || roteiroAtual.cenas[roteiroAtual.cenas.length - 1];
 
@@ -555,6 +517,57 @@
   badge.textContent = "Audio: carregando...";
   document.body.appendChild(badge);
 
+  // Canvas autonomo de legenda dinamica em 1 linha (branco + palavra falada em amarelo)
+  const canvasLegenda = document.createElement("canvas");
+  canvasLegenda.id = "canvas-legenda-dinamica";
+  canvasLegenda.width = 1080;
+  canvasLegenda.height = 1920;
+  canvasLegenda.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain;pointer-events:none;z-index:50;";
+  document.body.appendChild(canvasLegenda);
+  const ctxLegenda = canvasLegenda.getContext("2d");
+
+  function atualizarLegendaDinamica1Linha(tempoAtual) {
+    if (!ctxLegenda) return;
+    ctxLegenda.clearRect(0, 0, canvasLegenda.width, canvasLegenda.height);
+    const lista = (typeof roteiro !== "undefined" && roteiro && Array.isArray(roteiro.legendasDinamicas))
+      ? roteiro.legendasDinamicas
+      : [];
+    const bloco = lista.find((b) => tempoAtual >= b.inicio && tempoAtual <= b.fim + 0.08);
+    if (!bloco || !Array.isArray(bloco.palavras) || bloco.palavras.length === 0) return;
+
+    ctxLegenda.save();
+    const w = canvasLegenda.width;
+    const h = canvasLegenda.height;
+    const fontSize = 54;
+    ctxLegenda.font = `900 ${fontSize}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    ctxLegenda.textBaseline = "middle";
+
+    const itens = bloco.palavras.map((pw, idx) => {
+      const texto = String(pw.palavra || "").toUpperCase() + (idx < bloco.palavras.length - 1 ? " " : "");
+      const ativa = tempoAtual >= pw.inicio && tempoAtual <= pw.fim + 0.12;
+      return { texto, ativa, largura: ctxLegenda.measureText(texto).width };
+    });
+
+    const larguraTotal = itens.reduce((acc, it) => acc + it.largura, 0);
+    let x = (w - larguraTotal) / 2;
+    const y = h * 0.84;
+
+    ctxLegenda.lineJoin = "round";
+    ctxLegenda.lineWidth = 12;
+    ctxLegenda.strokeStyle = "rgba(0, 0, 0, 0.94)";
+    ctxLegenda.shadowColor = "rgba(0, 0, 0, 0.85)";
+    ctxLegenda.shadowBlur = 10;
+
+    for (const it of itens) {
+      ctxLegenda.strokeText(it.texto, x, y);
+      ctxLegenda.fillStyle = it.ativa ? "#facc15" : "#ffffff";
+      ctxLegenda.fillText(it.texto, x, y);
+      x += it.largura;
+    }
+    ctxLegenda.restore();
+  }
+
+
   
 
 
@@ -656,6 +669,7 @@
     }
 
     sincronizarFaixa(audioVoz, t, pausado);
+    atualizarLegendaDinamica1Linha(t);
     if (audioSfx) sincronizarFaixa(audioSfx, t, pausado);
 
     
